@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | Lojas 1000 |
 | **Versão do documento** | 1.1 (consolidação das respostas à v1.0; a v1.0 segue salva em `GDD_v1.0.md`) |
-| **Última atualização** | 08/12/2026 |
+| **Última atualização** | 09/12/2026 |
 | **Status do projeto** | Prototipagem: protótipo jogável em HTML, CSS e JavaScript, no navegador de celular e tablet (D-101). Desenvolvimento só pelo celular e tablet por enquanto (D-435); Unity no futuro (D-436). 1ª etapa: ter o jogo rodando (D-432). Sem lançamento antes de estar 100% (D-431) |
 | **Prioridade atual** | Gestão e evolução de **uma única loja** (D-033); mecânicas de gameplay antes do refinamento gráfico (D-102) |
 | **Fora do escopo inicial** | Filiais (ideia de longo prazo) e expansão física da loja (fora do escopo atual, passível de reconsideração; D-134). Ver seção 13. Versão para PC: depois (D-438). Rankings entre jogadores: descartados (D-430) |
@@ -13,6 +13,8 @@
 ---
 
 ## Notas da versão 1.1 (08/12/2026)
+
+**Atualização vigente de 09/12/2026 (D-450 a D-452):** o modelo de estoque quantitativo e compra/reposição de mercadorias é substituído por despesas mensais. Produtos genéricos têm custo mensal fixo por unidade exposta; produtos de marca têm despesa proporcional às vendas. Não há controle de quantidade em estoque nem falta de mercadorias. Regras anteriores incompatíveis permanecem como histórico, não como regras vigentes. Valores, fórmula proporcional, eventual incidência cumulativa do custo fixo sobre marcas e destino físico do depósito e das animações de reposição ainda precisam ser definidos.
 
 Esta versão **consolida as respostas do responsável** aos comentários de linha da v1.0 (feitos em 07/12 e 08/12/2026). A v1.0 continua salva, sem alterações, em `GDD_v1.0.md`. O protótipo **não foi alterado** nesta etapa.
 
@@ -1679,6 +1681,8 @@ Esta é a seção central do jogo: a loja é o centro da experiência de desenvo
 
 ## 8. Estoque e reposição mensal
 
+**Atualização vigente de 09/12/2026 (D-450 a D-452):** o modelo de estoque quantitativo e compra/reposição de mercadorias é substituído por despesas mensais. Produtos genéricos têm custo mensal fixo por unidade exposta; produtos de marca têm despesa proporcional às vendas. Não há controle de quantidade em estoque nem falta de mercadorias. Regras anteriores incompatíveis permanecem como histórico, não como regras vigentes. Valores, fórmula proporcional, eventual incidência cumulativa do custo fixo sobre marcas e destino físico do depósito e das animações de reposição ainda precisam ser definidos.
+
 ### Decisões confirmadas
 - ✅ O jogo possui **estoque** e **reposição mensal** (D-005).
 - ✅ O **estoque restante é transferido automaticamente** para o mês seguinte (D-014).
@@ -1732,6 +1736,8 @@ Esta é a seção central do jogo: a loja é o centro da experiência de desenvo
 ---
 
 ## 9. Economia: faturamento e despesas
+
+**Atualização vigente de 09/12/2026 (D-450 a D-452):** o modelo de estoque quantitativo e compra/reposição de mercadorias é substituído por despesas mensais. Produtos genéricos têm custo mensal fixo por unidade exposta; produtos de marca têm despesa proporcional às vendas. Não há controle de quantidade em estoque nem falta de mercadorias. Regras anteriores incompatíveis permanecem como histórico, não como regras vigentes. Valores, fórmula proporcional, eventual incidência cumulativa do custo fixo sobre marcas e destino físico do depósito e das animações de reposição ainda precisam ser definidos.
 
 ### Decisões confirmadas
 - ✅ A economia envolve **faturamento** e **despesas** (base do projeto).
@@ -2637,6 +2643,9 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-447 | 08/12/2026 | **Caixa: quem passa e fila única:** só os clientes que efetivamente realizaram uma compra passam pelo caixa; quem não compra encerra a visita e sai da loja. A fila é única para todos os postos de caixa, e o próximo cliente vai ao primeiro caixa disponível. | 6, 7 | Confirma as duas dúvidas de D-446 e resolve a pergunta de fila de D-362/D-263. Quem desiste impaciente e a perda de reputação continuam a confirmar (D-279). |
 | D-448 | 08/12/2026 | **Custo das exposições (P-23 e P-24 aprovadas, opção A; valores provisórios de teste):** o preço do setor é a base do setor mais o preço por módulo de exposição. TV: módulo = prateleira de 1×2 (R$ 300; 6 TVs simples); 1×2 = R$ 1.000, 1×4 = R$ 1.500, 1×6 = R$ 1.900 (bases 700, 900 e 1.000). Geladeira: módulo de 1×2 = R$ 400, com 1 módulo no 1×2, 2 no 1×4 e 3 no 1×6; 1×2 = R$ 1.100, 1×4 = R$ 1.700, 1×6 = R$ 2.200. Na evolução, a prateleira troca junto e o valor já está no preço da evolução. Bases, preços dos módulos e preços finais são valores provisórios de teste, não balanceamento definitivo. | 5, 9 | Resposta à P-23/P-24. 🔄 D-189 (refrigerador simples: 1×2 de 800 para 1.100 e 1×4 de 1.600 para 1.700; o 1×6 fica 2.200). Detalha D-253, D-314 (resolve geladeiras no 1×4 e 1×6) e D-260. O retorno do investimento (0,53 a 0,92 ciclo) é só hipótese de balanceamento. As bases de 700/900/1.000 foram derivadas para bater com D-189. |
 | D-449 | 08/12/2026 | **Estoque × escada (esclarece D-348; alternativa A escolhida):** a escada chega perto do estoque, no canto superior esquerdo do andar de cima. A "porta do estoque a 4 tiles da escada" (D-348) passa a ser medida assim: a distância começa no tile de chegada da escada no andar superior (onde o funcionário termina de subir) e termina no tile ocupado pela porta do estoque; é contada em passos pelo caminho caminhável mais curto (não em linha reta), sem incluir o tile de partida e incluindo o tile da porta, em 4 direções (sem diagonais); com a escada de 3 tiles de largura, a medição começa pelo tile de chegada mais próximo da porta; a distância deve ser de 4 tiles. | 5, 8, 13 | Resposta ao desenho de layout de 08/12. 🔄 D-348 (frase do estoque); a chegada no canto inferior direito do croqui não respeita os 4 tiles e não vale. Coerente com D-242 (diagonal não vale), D-353 e D-317. A confirmar: posição exata da escada e da porta em colunas e linhas; a movimentação real (diagonais) continua a confirmar. |
+| D-450 | 09/12/2026 | **Produtos genéricos: custo mensal fixo por unidade exposta.** | 8, 9 | Valor a definir. |
+| D-451 | 09/12/2026 | **Produtos de marca: despesa proporcional às vendas.** | 8, 9 | Desestimular concentração em marcas. Fórmula, valores e eventual custo fixo cumulativo a confirmar. |
+| D-452 | 09/12/2026 | **Remoção do controle quantitativo de estoque e da possibilidade de falta de mercadorias.** | 8, 9 | 🔄 Substitui regras anteriores incompatíveis de estoque, compra e falta de mercadorias; remover opção Estoque. Destino físico do depósito e animações a definir. |
 
 ---
 
