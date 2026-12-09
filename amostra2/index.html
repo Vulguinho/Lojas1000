@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Lojas 1000 — Amostra jogável 2</title>
+<meta name="claude:search" content="Amostra jogável de um jogo tycoon de loja de departamentos em visão isométrica, com térreo e andar superior. O jogador arrasta a câmera e usa pinça para alternar entre três níveis de zoom; o pavimento visível muda conforme o zoom. Desenho em blocos simples com HUD inferior escura e dourada.">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div id="app">
+  <div id="jogo" aria-label="Loja: arraste para mover a câmera e use pinça para o zoom">
+    <svg id="tela" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs id="defs"></defs><g id="cam"></g></svg>
+  </div>
+  <div id="selo" role="status" aria-live="polite"></div>
+  <div id="marca">Amostra 2 · etapa 1</div>
+  <div id="aviso" role="status"></div>
+  <nav id="barra" aria-label="HUD"></nav>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/render.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

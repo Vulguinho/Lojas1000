@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lojas 1000 — Separação variável com escada constante (posição C, régua L2)</title>
+<meta name="claude:search" content="Estudo visual de um jogo de loja em 2.5D isométrico com dois pavimentos. O andar de cima se separa do térreo conforme o zoom (explodido de longe, prédio no meio, escondido de perto). Há um controle de zoom, vistas em retrato e paisagem de celular, o corte lateral da escada e a planta do andar com o vão. Tudo é ilustrativo, sem valores definitivos.">
+<style>
+:root{--bg:#f4f1ea;--ink:#232018;--mut:#6b6558;--card:#fffdf8;--line:#d8d0be;--ok:#1f7a4d;--bad:#b3261e;--warn:#9a6700}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}h3{font-size:15px;margin:0 0 6px}
+p,li{max-width:80ch}.mut{color:var(--mut)}.note{background:#fff4d6;border:1px solid #ecd48a;border-radius:10px;padding:8px 12px;margin:10px 0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.phone{background:#1b1b1b;border-radius:22px;padding:8px;margin:6px auto 8px;max-width:300px}
+.phone svg{display:block;width:100%;height:auto;background:#cfe3ee;border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{background:#efe9da}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.m td:first-child{white-space:nowrap}.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+svg text{font:11px system-ui,sans-serif}.legend span{display:inline-block;margin:2px 10px 2px 0;font-size:12.5px}.legend i{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-2px;margin-right:4px}
+input[type=range]{width:220px;vertical-align:middle}
+</style>
+</head>
+<body>
+<h1>Separação variável com o zoom e escada constante: posição C, régua L2</h1>
+<p class="mut">Só estudo. Nada aqui é decisão registrada, e o GDD e o protótipo não foram alterados. A projeção é a do protótipo (tile de 32×16 px), e os valores de arte e câmera são ilustrativos <b>(a definir)</b>.</p>
+<div class="note"><b>Régua L2:</b> pelo menos 408 dos 612 tiles da loja (térreo 360 + andar 252) legíveis <b>no zoom afastado</b>. <b>Posição C:</b> andar 14×18 nas colunas 2–15 e linhas 1–18 do térreo 15×24. "Legível" aqui é contagem de tiles não escondidos. Ela não prova que o conteúdo é reconhecível, então confira as imagens.</div>
+
+<h2>1. Zoom ao vivo</h2>
+<p>Mova o controle de <b>afastado</b> (esquerda) para <b>aproximado</b> (direita). <b>A escada tem sempre a altura real (H) e a mesma inclinação.</b> Quando o andar de cima sobe além de H, só a conexão gráfica auxiliar o liga à escada.</p>
+<div class="row" style="align-items:center">
+ <label>Zoom: <input type="range" id="t" min="0" max="100" value="0" style="width:260px"></label>
+ <button id="play">Reproduzir</button>
+ <label><input type="radio" name="o" value="p" checked> retrato</label><label><input type="radio" name="o" value="l"> paisagem</label>
+</div>
+<div class="row" style="align-items:center;margin-top:6px"><b>Conexão auxiliar:</b>
+ <label><input type="radio" name="c" value="none"> nenhuma</label>
+ <label><input type="radio" name="c" value="dash" checked> linha tracejada com setas</label>
+ <label><input type="radio" name="c" value="shaft"> poço translúcido</label>
+ &nbsp; <label><input type="checkbox" id="pil" checked> pilar elástico (liga os dois andares)</label></div>
+<div class="row" style="margin-top:10px"><div style="width:min(100%,640px)"><div class="phone" id="live" style="max-width:640px"></div></div><div id="liveinfo" style="flex:1;min-width:240px"></div></div>
+
+<h2>2. Os três níveis de zoom: retrato e paisagem</h2>
+<div class="grid3" id="cardsP"></div>
+<div class="grid3" id="cardsL" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"></div>
+<div id="tab"></div>
+
+<h2>3. Continua parecendo uma loja de dois andares?</h2>
+<div id="txt"></div>
+
+<h2>4. Geometria vertical, fórmula de K e área comercial</h2>
+<p>Hipóteses (a definir), em unidades de "1 tile de lado" (suposição: 1 unidade de altura ≈ 19,6 px na projeção 2:1 do protótipo).</p>
+<p>H (altura entre pavimentos) = <input type="range" id="H" min="2" max="3.5" step="0.1" value="2.5"> <b id="Hv"></b> u &nbsp;
+ Hc (altura livre para a cabeça) = <input type="range" id="Hc" min="1.5" max="2.2" step="0.1" value="1.8"> <b id="Hcv"></b> u &nbsp;
+ e (espessura do piso, a definir) = <input type="range" id="E" min="0" max="0.5" step="0.1" value="0"> <b id="Ev"></b> u</p>
+<svg id="sec" width="700" height="250" style="max-width:100%;background:#fffdf8;border:1px solid var(--line);border-radius:10px"></svg>
+<div id="geo" class="note"></div>
+<h3>Demonstração passo a passo</h3>
+<div id="proof"></div>
+<h3 style="margin-top:14px">A escada real e a conexão auxiliar em cada nível (corte lateral)</h3>
+<div class="grid3" id="minis"></div>
+<h3 style="margin-top:14px">Área comercial para cada K</h3>
+<div id="ktab"></div>
+<h3 style="margin-top:14px">Quanto K dá em outras hipóteses (K em degraus, espessura e = valor do controle)</h3>
+<div id="kgrid"></div>
+<h3 style="margin-top:14px">Planta do andar de cima com o vão</h3>
+<div class="row">
+ <div><svg id="plan" width="360" height="456"></svg></div>
+ <div style="flex:1;min-width:280px"><div class="legend" id="legend"></div><div id="count"></div></div>
+</div>
+<div id="d449" class="note"></div>
+<script>
+const I=(x,y,z=0)=>[(x-y)*16,(x+y)*8-z];
+const UPX=19.6;                       // px por unidade de altura (projeção 2:1, elevação ≈ 30°; a definir)
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const poly=(a,f,e='')=>`<polygon points="${pts(a)}" fill="${f}" ${e}/>`;
+const flat=(x,y,w,h,z,f,e='')=>poly([I(x,y,z),I(x+w,y,z),I(x+w,y+h,z),I(x,y+h,z)],f,e);
+function shade(c,f){const n=parseInt(c.slice(1),16);const g=v=>Math.min(255,Math.round(v*f));return`rgb(${g(n>>16)},${g(n>>8&255)},${g(n&255)})`}
+function box(x,y,w,h,z0,ht,c,e='stroke="#0002" stroke-width=".5"'){const z1=z0+ht;
+ return poly([I(x+w,y,z1),I(x+w,y+h,z1),I(x+w,y+h,z0),I(x+w,y,z0)],shade(c,.8),e)+poly([I(x,y+h,z1),I(x+w,y+h,z1),I(x+w,y+h,z0),I(x,y+h,z0)],shade(c,.65),e)+poly([I(x,y,z1),I(x+w,y,z1),I(x+w,y+h,z1),I(x,y+h,z1)],c,e)}
+const TV='#4a90d9',FR='#3aa6a0';
+const G=[[5,2,4,1,TV],[5,5,4,1,TV],[11,2,1,4,TV],[11,8,1,5,FR],[5,14,4,1,TV],[11,15,3,1,FR],[6,16,3,1,TV],[2,20,1,3,TV],[11,20,1,3,TV],[4,21,3,1,TV],[8,21,3,1,FR]];
+const GPIL=[7,11,2,2],STAIR={x:1,y:6,w:3,n:9},UPIL=[6,11,2,2];
+const state={Hu:2.5,Hcu:1.8,e:0,conn:'dash',pil:true};
+const Hpx=()=>state.Hu*UPX;
+function kOf(Hu,Hcu,e=state.e){let k=0;for(let i=1;i<=8;i++){if(Hu-e-i*Hu/9<Hcu-1e-9)k++}return k}
+function upperObjs(){return[[0,0,3,3,'#5b6575',20],[9,1,5,1,'#222222',10],[3,3,1,1,'#4f86c6',8],[4,3,1,1,'#d9d9d9',8],[5,3,1,1,'#f2f2f2',14],[5,4,2,1,'#8b5a2b',7],[4,4,1,1,'#c0392b',5],[7,4,1,1,'#c0392b',5],[5,5,1,1,'#c0392b',5],[6,5,1,1,'#c0392b',5],
+ [4,8,1,4,TV,10],[9,8,4,1,TV,10],[9,11,4,1,FR,10],[1,13,4,1,TV,10],[3,15,6,1,TV,10],[10,16,2,1,FR,10]]}
+function hiddenGround(z){const s=z/16;const wx=Math.max(0,(15-s)-Math.max(0,1-s));const hy=Math.max(0,Math.min(24,18-s));return Math.round(wx*hy)}
+function groundSVG(zp){let s=flat(0,0,15,24,0,'#d9d2c3','stroke="#8a826f" stroke-width="1"');
+ let g='';for(let i=1;i<15;i++){const a=I(i,0),b=I(i,24);g+=`M${a[0]},${a[1]}L${b[0]},${b[1]}`}
+ for(let j=1;j<24;j++){const a=I(0,j),b=I(15,j);g+=`M${a[0]},${a[1]}L${b[0]},${b[1]}`}
+ s+=`<path d="${g}" stroke="#0000001a" stroke-width=".6" fill="none"/>`+flat(6,23,3,1,0,'#b33a3a');
+ const items=G.map(o=>({k:o[0]+o[1],h:()=>box(o[0],o[1],o[2],o[3],0,10,o[4])}));
+ for(let i=1;i<=8;i++){const y=STAIR.y+STAIR.n-i;items.push({k:STAIR.x+y,h:()=>box(STAIR.x,y,STAIR.w,1,0,i*Hpx()/9,'#a1887f')})}
+ items.push({k:GPIL[0]+GPIL[1],h:()=>box(GPIL[0],GPIL[1],GPIL[2],GPIL[3],0,zp,'#8a8a8a')});
+ items.sort((a,b)=>a.k-b.k);return s+items.map(o=>o.h()).join('')}
+function slabSVG(z,k,op){if(op<=0.001)return'';let s=`<g opacity="${op.toFixed(3)}">`;
+ s+=poly([I(15,0,z),I(15,18,z),I(15,18,z-6),I(15,0,z-6)],'#a79b82')+poly([I(1,18,z),I(15,18,z),I(15,18,z-6),I(1,18,z-6)],'#8f846c');
+ s+=flat(1,0,14,18,z,'#efe8d8','stroke="#8a826f" stroke-width="1"')+flat(10,3,5,3,z,'#cfe6ff','opacity=".7"')+flat(4,3,5,3,z,'#f3e1b5')+flat(10,0,5,1,z,'#d8d2c2')+flat(2,3,1,3,z,'#6fcf97')+flat(1,6,3,1,z,'#f2c94c')+flat(1,7,3,k,z,'#262626')+flat(2,2,1,1,z,'#8d5524');
+ const o=upperObjs().map(a=>({k:a[0]+a[1],h:()=>box(a[0]+1,a[1],a[2],a[3],z,a[5],a[4])}));
+ o.push({k:UPIL[0]+UPIL[1]+1,h:()=>box(UPIL[0]+1,UPIL[1],UPIL[2],UPIL[3],z,32,'#8a8a8a')});
+ o.sort((a,b)=>a.k-b.k);return s+o.map(a=>a.h()).join('')+'</g>'}
+function guides(z,op){if(z<Hpx()+12||op<=0.001)return'';return[[1,0],[15,0],[15,18]].map(p=>{const a=I(p[0],p[1],0),b=I(p[0],p[1],z-6);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#555" stroke-width="1" stroke-dasharray="4 4" opacity=".55"/>`}).join('')}
+function connSVG(z,op,mode){const H=Hpx();if(mode==='none'||op<=0.001||z<H+6)return'';const a=I(2.5,6.5,H),b=I(2.5,6.5,z-0);const f=clamp((z-H)/60)*op;
+ if(mode==='shaft'){const q=[I(1,6,H),I(4,6,H),I(4,6,z),I(1,6,z)];const r=[I(4,6,H),I(4,7,H),I(4,7,z),I(4,6,z)];
+  return poly(q,'#7fb7ff','opacity="'+(0.22*f).toFixed(2)+'" stroke="#2563eb" stroke-width=".8" stroke-dasharray="3 3"')+poly(r,'#5a9bf0','opacity="'+(0.22*f).toFixed(2)+'"')}
+ let s=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6 5" opacity="${(0.85*f).toFixed(2)}"/>`;
+ const n=Math.max(1,Math.floor((z-H)/70));for(let i=1;i<=n;i++){const y=a[1]+(b[1]-a[1])*i/(n+1),x=a[0];s+=`<path d="M${x-5},${y+3}L${x},${y-4}L${x+5},${y+3}" fill="none" stroke="#2563eb" stroke-width="2.4" opacity="${(0.85*f).toFixed(2)}"/>`}
+ s+=`<circle cx="${a[0]}" cy="${a[1]}" r="4.5" fill="#2563eb" opacity="${f.toFixed(2)}"/><circle cx="${b[0]}" cy="${b[1]}" r="4.5" fill="#f2c94c" stroke="#2563eb" opacity="${f.toFixed(2)}"/>`;return s}
+function bboxOf(z){const P=[I(0,0,0),I(15,0,0),I(15,24,0),I(0,24,0),I(1,0,z+34),I(15,0,z+34),I(15,18,z-6),I(1,18,z-6)];const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}}
+const ZFAR=240,ZMID=96,FMID=1.6,FCLOSE=2.6;
+const SCR={p:[411,685],l:[914,308]};
+const lerp=(a,b,u)=>a+(b-a)*u,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function geom(t){const zc=Hpx();let z,f,a=1;
+ if(t<=.5){const u=t/.5;z=lerp(ZFAR,ZMID,u);f=Math.exp(lerp(0,Math.log(FMID),u))}
+ else{const u=(t-.5)/.5;z=lerp(ZMID,zc,clamp(u/.7));f=Math.exp(lerp(Math.log(FMID),Math.log(FCLOSE),u));a=1-clamp((u-.5)/.2)}
+ return{z,f,a,t}}
+const farBox=()=>bboxOf(ZFAR);
+function baseZoom(o){const b=farBox(),W=SCR[o][0],H=SCR[o][1];return Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0))*0.97}
+function scene(g,o){const W=SCR[o][0],H=SCR[o][1],b=farBox(),zoom=baseZoom(o)*g.f;
+ const fc=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],gc=I(7.5,12,0);const c=[lerp(fc[0],gc[0],g.t),lerp(fc[1],gc[1],g.t)];
+ const tx=W/2-c[0]*zoom,ty=H/2-c[1]*zoom;
+ return`<svg viewBox="0 0 ${W} ${H}"><g transform="translate(${tx.toFixed(1)},${ty.toFixed(1)}) scale(${zoom.toFixed(4)})">${groundSVG(state.pil?g.z:Hpx())}${guides(g.z,g.a)}${slabSVG(g.z,kOf(state.Hu,state.Hcu),g.a)}${connSVG(g.z,g.a,state.conn)}</g></svg>`}
+function metrics(g,o){const W=SCR[o][0],H=SCR[o][1],zoom=baseZoom(o)*g.f,b=bboxOf(g.z),bw=(b.x1-b.x0)*zoom,bh=(b.y1-b.y0)*zoom;
+ const hid=g.a<=0.001?0:hiddenGround(g.z);const leg=g.a<=0.001?360:(360-hid)+252;
+ return{hid,leg,tile:32*zoom,vis:Math.min(1,W/bw)*Math.min(1,H/bh),useW:Math.min(1,bw/W),useH:Math.min(1,bh/H),fits:bw<=W+1&&bh<=H+1}}
+const LV=[['Afastado',0],['Intermediário',.5],['Aproximado',1]];
+function levelText(i,m,g){return i===0?`${m.leg} de 612 (${(m.leg/6.12).toFixed(0)}%) ${m.leg>=408?'<span class="ok">cumpre L2</span>':'<span class="bad">não cumpre</span>'}`:i===1?`${m.leg} de 612 (${(m.leg/6.12).toFixed(0)}%), <span class="mut">L2 só se exige no afastado</span>`:`só o térreo (360), <span class="mut">por desenho; L2 não se aplica</span>`}
+function build(){
+ const card=(l,i,o)=>{const g=geom(l[1]),m=metrics(g,o);return`<div class="card"><h3>${l[0]} — ${o==='p'?'retrato':'paisagem'}</h3><div class="phone"${o==='l'?' style="max-width:420px"':''}>${scene(g,o)}</div><table class="m">
+  <tr><td>Separação</td><td>${i===2?'andar escondido':Math.round(g.z)+' px ≈ '+(g.z/UPX).toFixed(1)+' u (a definir)'}</td></tr>
+  <tr><td>Térreo escondido</td><td>${m.hid} de 360</td></tr><tr><td>Legível</td><td>${levelText(i,m,g)}</td></tr>
+  <tr><td>Tile na tela</td><td>≈ ${m.tile.toFixed(0)} dp (zoom ${g.f.toFixed(1)}×, a definir)</td></tr>
+  <tr><td>Loja na tela</td><td>${m.fits?'cabe inteira: '+(m.useW*100).toFixed(0)+'% × '+(m.useH*100).toFixed(0)+'%':'enquadra '+(m.vis*100).toFixed(0)+'% da loja'}</td></tr></table></div>`};
+ document.getElementById('cardsP').innerHTML=LV.map((l,i)=>card(l,i,'p')).join('');
+ document.getElementById('cardsL').innerHTML=LV.map((l,i)=>card(l,i,'l')).join('');
+ document.getElementById('tab').innerHTML='<p class="mut" style="margin-top:12px">Telas: retrato 411×685 dp e paisagem 914×308 dp, já descontado o HUD (D-236, suposição: 1/4 da altura). Zoom da câmera ilustrativo.</p>';
+ document.getElementById('txt').innerHTML=`<ul>
+ <li><b>Afastado (retrato):</b> o andar flutua bem acima do térreo e a escada, com a altura real, fica baixa e termina no ar sob o piso. O que liga os dois é a conexão auxiliar (linha tracejada com setas ou poço translúcido) e o pilar elástico. Com a conexão e o pilar, ainda lê-se "uma loja com dois andares", mas explodida. Sem a conexão, a escada parece um degrau solto e os andares parecem dois mapas.</li>
+ <li><b>Intermediário:</b> a separação moderada (≈ 5 u) mantém o aspecto de prédio: o piso de cima fica sobre o térreo, com o pilar e a escada visíveis. É o nível que mais parece um prédio, e a conexão fica curta e discreta.</li>
+ <li><b>Aproximado:</b> o andar some e a escada real aparece inteira, sem esticar.</li>
+ <li><b>Paisagem:</b> a altura limita o zoom e o tile fica pequeno no afastado (≈ ${metrics(geom(0),'l').tile.toFixed(0)} dp), então a conexão tracejada e as setas ficam bem pequenas. Se ainda ficarem legíveis é pergunta para teste no celular.</li>
+ <li><b>Comparação das conexões:</b> a linha tracejada é a mais discreta e deixa a escada pequena; o poço translúcido é mais literal (parece o vão de uma caixa de escada) e pode competir com os móveis do térreo; "nenhuma" é a mais limpa, mas deixa a escada solta. Não escolhi.</li>
+ <li><b>L2 no afastado:</b> ${metrics(geom(0),'p').leg} de 612 (contagem de tiles; o que se reconhece é o que a imagem mostra).</li></ul>`;
+ refreshLive();secUpdate()}
+function refreshLive(){const t=+document.getElementById('t').value/100,o=document.querySelector('input[name=o]:checked').value,g=geom(t),m=metrics(g,o);
+ document.getElementById('live').innerHTML=scene(g,o);
+ document.getElementById('live').style.maxWidth=o==='p'?'300px':'640px';
+ document.getElementById('liveinfo').innerHTML=`<table class="m"><tr><td>Separação</td><td>${g.a<=0.001?'andar escondido':Math.round(g.z)+' px ≈ '+(g.z/UPX).toFixed(1)+' u'}</td></tr><tr><td>Opacidade</td><td>${(g.a*100).toFixed(0)}%</td></tr><tr><td>Zoom da câmera</td><td>${g.f.toFixed(2)}×</td></tr><tr><td>Térreo escondido</td><td>${m.hid} de 360</td></tr><tr><td>Legível</td><td>${m.leg} de 612</td></tr><tr><td>Tile na tela</td><td>≈ ${m.tile.toFixed(0)} dp</td></tr></table>`}
+// ---------- escada ----------
+const CL={E:'#5b6575',D:'#8d5524',L:'#6fcf97',A:'#f2c94c',V:'#262626',K:'#222',O:'#d8d2c2',q:'#cfe6ff',c:'#f3e1b5',P:'#8a8a8a','+':'#efe8d8'};
+const NAMES={E:'estoque (a definir)',D:'porta do estoque',L:'corredor protegido',A:'chegada da escada',V:'vão no piso',K:'balcão 1×5',O:'área das operadoras',q:'fila (a definir)',c:'refeitório',P:'pilar 2×2','+':'área comercial bruta'};
+function cells(k){const g=Array.from({length:19},()=>Array(15).fill('+'));const S=(c0,c1,r0,r1,v)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g[r][c]=v};
+ S(1,3,1,3,'E');g[3][2]='D';S(10,14,1,1,'O');S(10,14,2,2,'K');S(10,14,3,5,'q');S(4,8,4,6,'c');S(2,2,4,6,'L');S(1,3,7,7,'A');if(k>0)S(1,3,8,7+k,'V');S(7,8,12,13,'P');return g}
+function bfs(g){const blocked=v=>'EKPVc'.includes(v);const goal=[3,2];let best=null;
+ [[7,1],[7,2],[7,3]].forEach(st=>{const d={};const q=[[st[0],st[1]]];d[st.join()]=0;const prev={};let found=null;
+  while(q.length){const [r,c]=q.shift();if(r===goal[0]&&c===goal[1]){found=[r,c];break}
+   [[1,0],[-1,0],[0,1],[0,-1]].forEach(dd=>{const nr=r+dd[0],nc=c+dd[1];if(nr<1||nr>18||nc<1||nc>14)return;const v=g[nr][nc];if(blocked(v))return;const key=nr+','+nc;if(d[key]!==undefined)return;d[key]=d[r+','+c]+1;prev[key]=[r,c];q.push([nr,nc])})}
+  if(found){const n=d[found.join()];if(!best||n<best.n){const path=[found];let cur=found.join();while(prev[cur]){path.unshift(prev[cur]);cur=prev[cur].join()}best={n,from:st.slice(),to:goal,path}}}});return best}
+function kFormula(Hu,Hcu,e){const r=(Hcu+e)/Hu;const a=9*(1-r);return{r,a,K:Math.max(0,Math.min(8,8-Math.floor(a+1e-9)))}}
+function secUpdate(){const Hu=+document.getElementById('H').value,Hcu=+document.getElementById('Hc').value,e=+document.getElementById('E').value;state.Hu=Hu;state.Hcu=Hcu;state.e=e;
+ document.getElementById('Hv').textContent=Hu.toFixed(1);document.getElementById('Hcv').textContent=Hcu.toFixed(1);document.getElementById('Ev').textContent=e.toFixed(1);
+ const k=kOf(Hu,Hcu,e);const sx=24,u=24,gy=205,x=r=>20+r*sx,Hh=Hu*u,gy2=gy-Hh;let s='';
+ s+=`<line x1="${x(0)}" y1="${gy}" x2="${x(24)}" y2="${gy}" stroke="#555" stroke-width="3"/><text x="${x(18.4)}" y="${gy+16}" fill="#6b6558">térreo (faixa da frente, visível)</text>`;
+ s+=`<rect x="${x(0)}" y="${gy2-e*u-8}" width="${x(7)-x(0)}" height="${8+e*u}" fill="#a79b82"/><rect x="${x(7+k)}" y="${gy2-e*u-8}" width="${x(18)-x(7+k)}" height="${8+e*u}" fill="#a79b82"/>`;
+ if(k>0)s+=`<rect x="${x(7)}" y="${gy2-e*u-8}" width="${k*sx}" height="${8+e*u}" fill="#e8c4c4" stroke="#b3261e" stroke-dasharray="3 2"/><text x="${x(7)}" y="${gy2-e*u-14}" fill="#b3261e">vão: K = ${k} degraus</text>`;
+ for(let i=1;i<=9;i++){const row=16-i,h=i*Hh/9,inVao=i<=8&&Hu-e-i*Hu/9<Hcu-1e-9;s+=`<rect x="${x(row-1)}" y="${gy-h}" width="${sx}" height="${h}" fill="${inVao?'#d9a7a0':'#a1887f'}" stroke="#6d4c41" stroke-width=".7"/>`}
+ s+=`<rect x="${x(6)}" y="${gy2-8}" width="${sx}" height="8" fill="#f2c94c"/><text x="${x(5)-14}" y="${gy2-e*u-30}" fill="#7a5c00">A (chegada)</text><text x="${x(1)-4}" y="${gy2-e*u-14}" fill="#8d5524">D</text>`;
+ const iv=[1,2,3,4,5,6,7,8].find(i=>Hu-e-i*Hu/9<Hcu-1e-9);
+ if(iv){const row=16-iv,h=iv*Hh/9,px=x(row-1)+sx/2;s+=`<line x1="${px}" y1="${gy-h}" x2="${px}" y2="${gy-h-Hcu*u}" stroke="#d6336c" stroke-width="3"/><text x="${px+6}" y="${gy-h-Hcu*u/2}" fill="#d6336c">Hc</text><line x1="${px-8}" y1="${gy-h-Hcu*u}" x2="${px+8}" y2="${gy-h-Hcu*u}" stroke="#d6336c" stroke-width="2"/>`}
+ s+=`<line x1="${x(0)-8}" y1="${gy}" x2="${x(0)-8}" y2="${gy2}" stroke="#2563eb" stroke-width="2"/><text x="${x(0)-6}" y="${(gy+gy2)/2}" fill="#2563eb">H</text>`;
+ document.getElementById('sec').innerHTML=s;
+ const rise=Hu/9,ang=Math.atan(rise/1)*180/Math.PI;
+ document.getElementById('geo').innerHTML=`<b>Geometria (fixa em qualquer zoom):</b> H = ${Hu.toFixed(1)} u (≈ ${(Hu*UPX).toFixed(0)} px); 9 degraus com subida de ${rise.toFixed(2)} u cada e corrida de 1 tile (suposição, o GDD não diz o comprimento do degrau); inclinação ≈ ${ang.toFixed(0)}° constante.`;
+ // demonstração
+ const F=kFormula(Hu,Hcu,e);let rows='';for(let i=1;i<=9;i++){const h=i*Hu/9,room=Hu-e-h,need=i<=8&&room<Hcu-1e-9;rows+=`<tr><td>${i}</td><td>${h.toFixed(3)}</td><td>${room.toFixed(3)}</td><td>${room>=Hcu-1e-9?'≥':'<'} ${Hcu.toFixed(1)}</td><td>${i===9?'chegada A (rente ao piso, não é vão)':need?'<b class="bad">vão</b>':'<span class="ok">livre</span>'}</td></tr>`}
+ document.getElementById('proof').innerHTML=`<p><b>Modelo:</b> o grau i (1 a 9) tem topo na altura h<sub>i</sub> = i·H/9. Quem está nele tem a cabeça em h<sub>i</sub> + Hc. O piso de cima está na altura H, e a face de baixo dele em H − e (e = espessura, a definir, hoje ${e.toFixed(1)}). O degrau precisa de vão se a cabeça passaria do teto: h<sub>i</sub> + Hc &gt; H − e, isto é, <b>H − e − h<sub>i</sub> &lt; Hc</b>. O vão ocupa 3 tiles de largura × os degraus que falham. O 9º degrau é a chegada A, rente ao piso, então só contam i = 1 a 8.</p>
+ <p><b>Forma fechada:</b> a condição vira i &gt; 9·(1 − (Hc + e)/H). Contando os inteiros de 1 a 8 acima desse limite: <b>K = 8 − ⌊9·(1 − (Hc + e)/H)⌋</b> (limitado a 0–8).</p>
+ <p><b>Com H = ${Hu.toFixed(1)}, Hc = ${Hcu.toFixed(1)}, e = ${e.toFixed(1)}:</b> (Hc + e)/H = ${F.r.toFixed(3)}; 9·(1 − ${F.r.toFixed(3)}) = ${F.a.toFixed(2)}; ⌊${F.a.toFixed(2)}⌋ = ${Math.floor(F.a+1e-9)}; K = 8 − ${Math.floor(F.a+1e-9)} = <b>${F.K}</b>. Conferido: o código por contagem direta dá ${k}.</p>
+ <table><tr><th>Degrau i</th><th>Topo h<sub>i</sub> (u)</th><th>Folga H − e − h<sub>i</sub> (u)</th><th>Folga ? Hc</th><th>Resultado</th></tr>${rows}</table>
+ <p class="note"><b>Conferência da fórmula:</b> está correta para o modelo, e K = 6 com H = 2,5, Hc = 1,8 e e = 0: os degraus 3 a 8 falham (folgas 1,67 a 0,28 u) e os degraus 1 e 2 passam (2,22 e 1,94 u). <b>Ressalva:</b> com e = 0 o modelo ignora a espessura do piso; com e = 0,3 u o resultado passa a K = 7, e com e = 0,5 u, a K = 8 (mude o controle de espessura e veja o quadro abaixo). Não registrei K = 6.</p>`;
+ // minis: escada real + conexão por nível
+ let mm='';[['Afastado',ZFAR],['Intermediário',ZMID],['Aproximado (andar sumindo)',Hu*UPX]].forEach(m=>{const hu=m[1]/UPX,Hr=Hu,sc=Math.min(150/hu,14),w=sc;let q='';
+  for(let i=1;i<=9;i++)q+=`<rect x="${10+(9-i)*w}" y="${170-i*Hr/9*sc}" width="${w}" height="${i*Hr/9*sc}" fill="#a1887f" stroke="#6d4c41" stroke-width=".6"/>`;
+  const top=170-hu*sc,ax=10+0*w+w/2;
+  q+=`<line x1="0" y1="170" x2="${10+9*w+30}" y2="170" stroke="#555" stroke-width="2"/><line x1="10" y1="${top}" x2="${10+9*w+30}" y2="${top}" stroke="#a79b82" stroke-width="5"/>`;
+  if(hu>Hr+.2)q+=`<line x1="${ax}" y1="${170-Hr*sc}" x2="${ax}" y2="${top}" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="4 3"/><path d="M${ax-4},${(170-Hr*sc+top)/2+3}L${ax},${(170-Hr*sc+top)/2-3}L${ax+4},${(170-Hr*sc+top)/2+3}" fill="none" stroke="#2563eb"/>`;
+  mm+=`<div class="card"><h3>${m[0]}</h3><svg viewBox="0 0 ${10+9*w+40} 180" width="100%" height="150">${q}</svg><p class="mut" style="margin:4px 0 0">Escada real: H = ${Hr.toFixed(1)} u, subida ${(Hr/9).toFixed(2)} u por degrau, inclinação ${Math.atan(Hr/9)*180/Math.PI|0}° em todos os níveis. Piso de cima a ${hu.toFixed(1)} u${hu>Hr+.2?', ligado só pela conexão tracejada':' (junto da escada)'}.</p></div>`});
+ document.getElementById('minis').innerHTML=mm;
+ let kt='<table><tr><th>K</th>';for(let q=0;q<=8;q++)kt+=`<th>${q}</th>`;kt+='</tr><tr><td>Tiles do vão (3 × K)</td>';for(let q=0;q<=8;q++)kt+=`<td>${3*q}</td>`;kt+='</tr><tr><td><b>Área comercial bruta (193 − 3K)</b></td>';for(let q=0;q<=8;q++)kt+=`<td${q===k?' style="background:#fff4d6"':''}><b>${193-3*q}</b></td>`;kt+='</tr><tr><td>% dos ~350 livres do térreo</td>';for(let q=0;q<=8;q++)kt+=`<td>${((193-3*q)/3.5).toFixed(0)}%</td>`;kt+='</tr><tr><td>Passos da D-449</td>';for(let q=0;q<=8;q++)kt+=`<td>${bfs(cells(q)).n}</td>`;
+ document.getElementById('ktab').innerHTML=kt+`</tr></table><p class="mut">175 tiles (K = 6) é só estimativa condicionada a H = 2,5, Hc = 1,8 e e = 0; a coluna marcada é o K das hipóteses acima (${k}). K vai de 0 a 8, porque o 9º degrau é a chegada.</p>`;
+ const hs=[1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.2];let kg='<table><tr><th>H \\\\ Hc</th>';hs.forEach(h=>kg+=`<th>${h.toFixed(1)}</th>`);kg+='</tr>';[2.0,2.5,3.0,3.5].forEach(H=>{kg+=`<tr><td>${H.toFixed(1)}</td>`;hs.forEach(h=>kg+=`<td${H===Hu&&h===Hcu?' style="background:#fff4d6"':''}>${kOf(H,h,e)} (${193-3*kOf(H,h,e)})</td>`);kg+='</tr>'});
+ document.getElementById('kgrid').innerHTML=kg+`</table><p class="mut">Célula = K (área comercial bruta). Espessura do piso e = ${e.toFixed(1)} u.</p>`;
+ plan(k);if(document.getElementById('cardsP').dataset.done){build()}}
+function plan(k){const g=cells(k),C=24,ox=24,oy=24;let s='';
+ for(let c=1;c<=14;c++)s+=`<text x="${ox+(c-1)*C+C/2}" y="14" text-anchor="middle" fill="#6b6558">${c}</text>`;
+ for(let r=1;r<=18;r++){s+=`<text x="10" y="${oy+(r-1)*C+16}" text-anchor="middle" fill="#6b6558">${r}</text>`;
+  for(let c=1;c<=14;c++){const v=g[r][c];s+=`<rect x="${ox+(c-1)*C}" y="${oy+(r-1)*C}" width="${C}" height="${C}" fill="${CL[v]}" stroke="#0002"/>`;if(v==='D'||(v==='A'&&c===2))s+=`<text x="${ox+(c-1)*C+C/2}" y="${oy+(r-1)*C+16}" text-anchor="middle" fill="${v==='D'?'#fff':'#000'}" font-weight="700">${v}</text>`}}
+ const res=bfs(g);s+=`<polyline points="${res.path.map(p=>`${ox+(p[1]-1)*C+C/2},${oy+(p[0]-1)*C+C/2}`).join(' ')}" fill="none" stroke="#d6336c" stroke-width="3"/>`;
+ document.getElementById('plan').innerHTML=s;
+ document.getElementById('legend').innerHTML=Object.keys(NAMES).map(n=>`<span><i style="background:${CL[n]}"></i>${NAMES[n]}</span>`).join('');
+ const cnt={};g.slice(1).forEach(r=>r.slice(1).forEach(v=>cnt[v]=(cnt[v]||0)+1));const V=cnt.V||0,fixed=252-cnt['+']-V;
+ document.getElementById('count').innerHTML=`<table><tr><th>Área</th><th>Tiles</th></tr><tr><td>Estoque (com a porta)</td><td>${cnt.E+cnt.D}</td></tr><tr><td>Corredor protegido</td><td>${cnt.L}</td></tr><tr><td>Chegada da escada</td><td>${cnt.A}</td></tr><tr><td>Balcão + operadoras</td><td>${cnt.K+cnt.O}</td></tr><tr><td>Fila (a definir)</td><td>${cnt.q}</td></tr><tr><td>Refeitório</td><td>${cnt.c}</td></tr><tr><td>Pilar</td><td>${cnt.P}</td></tr><tr><td><b>Subtotal sem o vão</b></td><td><b>${fixed}</b> (252 − ${fixed} = 193)</td></tr><tr><td>Vão (3 × K = 3 × ${k})</td><td>${V}</td></tr><tr><td><b>Área comercial bruta</b></td><td><b>${cnt['+']}</b> (193 − ${V}) — ${(cnt['+']/350*100).toFixed(0)}% dos ~350 tiles livres do térreo</td></tr></table>`;
+ document.getElementById('d449').innerHTML=`<b>D-449:</b> chegada = fileira de 3 tiles na linha 7 (colunas 1–3), com o vão nas linhas 8 a ${7+k}. O tile de chegada mais próximo da porta é (${res.from[1]},${res.from[0]}), e o menor caminho caminhável até a porta D (${res.to[1]},${res.to[0]}) tem <b>${res.n} passos</b> (4 direções, sem contar a partida, contando a porta): <span class="${res.n===4?'ok':'bad'}">${res.n===4?'continua válida':'NÃO fecha'}</span>, para qualquer K, porque o vão fica abaixo da linha 7.<br>Ressalvas: a escada do térreo precisa ficar nas colunas 2–4 (chegada de 3 tiles); com K grande o vão engole área comercial (K = 8 → ${193-24}); a escada não estica com o zoom: K e o vão vêm só de H, Hc e da espessura do piso.`}
+document.getElementById('t').addEventListener('input',refreshLive);
+document.querySelectorAll('input[name=o]').forEach(e=>e.addEventListener('change',refreshLive));
+['H','Hc','E'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{secUpdate();build()}));
+document.querySelectorAll('input[name=c]').forEach(e=>e.addEventListener('change',()=>{state.conn=document.querySelector('input[name=c]:checked').value;build()}));
+document.getElementById('pil').addEventListener('change',()=>{state.pil=document.getElementById('pil').checked;build()});
+let timer=null,dir=1;document.getElementById('play').addEventListener('click',()=>{const b=document.getElementById('play');if(timer){clearInterval(timer);timer=null;b.textContent='Reproduzir';return}b.textContent='Parar';timer=setInterval(()=>{const r=document.getElementById('t');let v=+r.value+dir*1.5;if(v>=100){v=100;dir=-1}if(v<=0){v=0;dir=1}r.value=v;refreshLive()},40)});
+secUpdate();build();document.getElementById('cardsP').dataset.done=1;
+</script>
+</body>
+</html>

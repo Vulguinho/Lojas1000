@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lojas 1000 — Estudo da separação variável com o zoom (posição C, régua L2)</title>
+<meta name="claude:search" content="Estudo visual de um jogo de loja em 2.5D isométrico com dois pavimentos. O andar de cima se separa do térreo conforme o zoom (explodido de longe, prédio no meio, escondido de perto). Há um controle de zoom, vistas em retrato e paisagem de celular, o corte lateral da escada e a planta do andar com o vão. Tudo é ilustrativo, sem valores definitivos.">
+<style>
+:root{--bg:#f4f1ea;--ink:#232018;--mut:#6b6558;--card:#fffdf8;--line:#d8d0be;--ok:#1f7a4d;--bad:#b3261e;--warn:#9a6700}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}h3{font-size:15px;margin:0 0 6px}
+p,li{max-width:80ch}.mut{color:var(--mut)}.note{background:#fff4d6;border:1px solid #ecd48a;border-radius:10px;padding:8px 12px;margin:10px 0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.phone{background:#1b1b1b;border-radius:22px;padding:8px;margin:6px auto 8px;max-width:300px}
+.phone svg{display:block;width:100%;height:auto;background:#cfe3ee;border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{background:#efe9da}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.m td:first-child{white-space:nowrap}.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+svg text{font:11px system-ui,sans-serif}.legend span{display:inline-block;margin:2px 10px 2px 0;font-size:12.5px}.legend i{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-2px;margin-right:4px}
+input[type=range]{width:220px;vertical-align:middle}
+</style>
+</head>
+<body>
+<h1>Separação variável com o zoom: posição C, régua L2</h1>
+<p class="mut">Só estudo. Nada aqui é decisão registrada, e o GDD e o protótipo não foram alterados. A projeção é a do protótipo (tile de 32×16 px), e os valores de arte e câmera são ilustrativos <b>(a definir)</b>.</p>
+<div class="note"><b>Régua L2:</b> pelo menos 408 dos 612 tiles da loja (térreo 360 + andar 252) legíveis <b>no zoom afastado</b>. <b>Posição C:</b> andar 14×18 nas colunas 2–15 e linhas 1–18 do térreo 15×24. "Legível" aqui é contagem de tiles não escondidos. Ela não prova que o conteúdo é reconhecível, então confira as imagens.</div>
+
+<h2>1. Zoom ao vivo</h2>
+<p>Mova o controle de <b>afastado</b> (esquerda) para <b>aproximado</b> (direita), ou aperte reproduzir. A separação é <i>elástica</i>: o pilar e a escada esticam para continuar ligando os dois andares.</p>
+<div class="row" style="align-items:center">
+ <label>Zoom: <input type="range" id="t" min="0" max="100" value="0" style="width:260px"></label>
+ <button id="play">Reproduzir</button>
+ <label><input type="radio" name="o" value="p" checked> retrato</label><label><input type="radio" name="o" value="l"> paisagem</label>
+</div>
+<div class="row" style="margin-top:10px"><div style="width:min(100%,640px)"><div class="phone" id="live" style="max-width:640px"></div></div><div id="liveinfo" style="flex:1;min-width:240px"></div></div>
+
+<h2>2. Os três níveis lado a lado (retrato)</h2>
+<div class="grid3" id="cards"></div>
+<div id="tab"></div>
+
+<h2>3. Transição, reconhecimento e ocupação da tela</h2>
+<div id="txt"></div>
+
+<h2>4. Escada: geometria lateral, altura entre pavimentos e altura livre</h2>
+<p>Primeiro a geometria, depois o vão. As duas alturas abaixo ainda não existem no GDD, então são parâmetros <b>(a definir)</b>, em unidades de "1 tile de lado" (suposição: a altura de 1 unidade desenhada equivale a ≈ 19,6 px na projeção do protótipo, que é 2:1).</p>
+<p>Altura entre pavimentos H = <input type="range" id="H" min="2" max="3.5" step="0.1" value="2.5"> <b id="Hv"></b> u &nbsp; Altura livre para a cabeça Hc = <input type="range" id="Hc" min="1.5" max="2.2" step="0.1" value="1.8"> <b id="Hcv"></b> u</p>
+<svg id="sec" width="700" height="250" style="max-width:100%;background:#fffdf8;border:1px solid var(--line);border-radius:10px"></svg>
+<div id="geo" class="note"></div>
+<h3>Como a escada se comporta quando a separação varia</h3>
+<div class="grid3" id="minis"></div>
+<h3 style="margin-top:14px">Quantos degraus entram no vão (K) conforme a altura livre</h3>
+<div id="ktab"></div>
+<h3 style="margin-top:14px">Planta do andar de cima com o vão</h3>
+<div class="row">
+ <div><svg id="plan" width="360" height="456"></svg></div>
+ <div style="flex:1;min-width:280px"><div class="legend" id="legend"></div><div id="count"></div></div>
+</div>
+<div id="d449" class="note"></div>
+
+<script>
+const I=(x,y,z=0)=>[(x-y)*16,(x+y)*8-z];
+const UPX=19.6;                       // px por unidade de altura (projeção 2:1, elevação ≈ 30°; a definir)
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const poly=(a,f,e='')=>`<polygon points="${pts(a)}" fill="${f}" ${e}/>`;
+const flat=(x,y,w,h,z,f,e='')=>poly([I(x,y,z),I(x+w,y,z),I(x+w,y+h,z),I(x,y+h,z)],f,e);
+function shade(c,f){const n=parseInt(c.slice(1),16);const g=v=>Math.min(255,Math.round(v*f));return`rgb(${g(n>>16)},${g(n>>8&255)},${g(n&255)})`}
+function box(x,y,w,h,z0,ht,c,e='stroke="#0002" stroke-width=".5"'){const z1=z0+ht;
+ return poly([I(x+w,y,z1),I(x+w,y+h,z1),I(x+w,y+h,z0),I(x+w,y,z0)],shade(c,.8),e)+poly([I(x,y+h,z1),I(x+w,y+h,z1),I(x+w,y+h,z0),I(x,y+h,z0)],shade(c,.65),e)+poly([I(x,y,z1),I(x+w,y,z1),I(x+w,y+h,z1),I(x,y+h,z1)],c,e)}
+const TV='#4a90d9',FR='#3aa6a0';
+const G=[[5,2,4,1,TV],[5,5,4,1,TV],[11,2,1,4,TV],[11,8,1,5,FR],[5,14,4,1,TV],[11,15,3,1,FR],[6,16,3,1,TV],[2,20,1,3,TV],[11,20,1,3,TV],[4,21,3,1,TV],[8,21,3,1,FR]];
+const GPIL=[7,11,2,2],STAIR={x:1,y:6,w:3,n:9},UPIL=[6,11,2,2];
+const state={Hu:2.5,Hcu:1.8};
+const Hpx=()=>state.Hu*UPX;
+function kOf(Hu,Hcu){let k=0;for(let i=1;i<=8;i++){if(Hu-i*Hu/9<Hcu-1e-9)k++}return k}
+function upperObjs(){return[[0,0,3,3,'#5b6575',20],[9,1,5,1,'#222222',10],[3,3,1,1,'#4f86c6',8],[4,3,1,1,'#d9d9d9',8],[5,3,1,1,'#f2f2f2',14],[5,4,2,1,'#8b5a2b',7],[4,4,1,1,'#c0392b',5],[7,4,1,1,'#c0392b',5],[5,5,1,1,'#c0392b',5],[6,5,1,1,'#c0392b',5],
+ [4,8,1,4,TV,10],[9,8,4,1,TV,10],[9,11,4,1,FR,10],[1,13,4,1,TV,10],[3,15,6,1,TV,10],[10,16,2,1,FR,10]]}
+function hiddenGround(z){const s=z/16;const wx=Math.max(0,(15-s)-Math.max(0,1-s));const hy=Math.max(0,Math.min(24,18-s));return Math.round(wx*hy)}
+function groundSVG(z){let s=flat(0,0,15,24,0,'#d9d2c3','stroke="#8a826f" stroke-width="1"');
+ let g='';for(let i=1;i<15;i++){const a=I(i,0),b=I(i,24);g+=`M${a[0]},${a[1]}L${b[0]},${b[1]}`}
+ for(let j=1;j<24;j++){const a=I(0,j),b=I(15,j);g+=`M${a[0]},${a[1]}L${b[0]},${b[1]}`}
+ s+=`<path d="${g}" stroke="#0000001a" stroke-width=".6" fill="none"/>`+flat(6,23,3,1,0,'#b33a3a');
+ const items=G.map(o=>({k:o[0]+o[1],h:()=>box(o[0],o[1],o[2],o[3],0,10,o[4])}));
+ for(let i=1;i<=8;i++){const y=STAIR.y+STAIR.n-i;items.push({k:STAIR.x+y,h:()=>box(STAIR.x,y,STAIR.w,1,0,i*z/9,'#a1887f')})}
+ items.push({k:GPIL[0]+GPIL[1],h:()=>box(GPIL[0],GPIL[1],GPIL[2],GPIL[3],0,z,'#8a8a8a')});
+ items.sort((a,b)=>a.k-b.k);return s+items.map(o=>o.h()).join('')}
+function slabSVG(z,k,op){if(op<=0.001)return'';let s=`<g opacity="${op.toFixed(3)}">`;
+ s+=poly([I(15,0,z),I(15,18,z),I(15,18,z-6),I(15,0,z-6)],'#a79b82')+poly([I(1,18,z),I(15,18,z),I(15,18,z-6),I(1,18,z-6)],'#8f846c');
+ s+=flat(1,0,14,18,z,'#efe8d8','stroke="#8a826f" stroke-width="1"')+flat(10,3,5,3,z,'#cfe6ff','opacity=".7"')+flat(4,3,5,3,z,'#f3e1b5')+flat(10,0,5,1,z,'#d8d2c2')+flat(2,3,1,3,z,'#6fcf97')+flat(1,6,3,1,z,'#f2c94c')+flat(1,7,3,k,z,'#262626')+flat(2,2,1,1,z,'#8d5524');
+ const o=upperObjs().map(a=>({k:a[0]+a[1],h:()=>box(a[0]+1,a[1],a[2],a[3],z,a[5],a[4])}));
+ o.push({k:UPIL[0]+UPIL[1]+1,h:()=>box(UPIL[0]+1,UPIL[1],UPIL[2],UPIL[3],z,32,'#8a8a8a')});
+ o.sort((a,b)=>a.k-b.k);return s+o.map(a=>a.h()).join('')+'</g>'}
+function guides(z,op){if(z<Hpx()+12||op<=0.001)return'';return[[1,0],[15,0],[15,18]].map(p=>{const a=I(p[0],p[1],0),b=I(p[0],p[1],z-6);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#555" stroke-width="1" stroke-dasharray="4 4" opacity=".55"/>`}).join('')}
+function bboxOf(z){const P=[I(0,0,0),I(15,0,0),I(15,24,0),I(0,24,0),I(1,0,z+34),I(15,0,z+34),I(15,18,z-6),I(1,18,z-6)];const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}}
+const ZFAR=240,ZMID=96,FMID=1.6,FCLOSE=2.6;
+const SCR={p:[411,685],l:[914,308]};
+const lerp=(a,b,u)=>a+(b-a)*u,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function geom(t){const zc=Hpx();let z,f,a=1;
+ if(t<=.5){const u=t/.5;z=lerp(ZFAR,ZMID,u);f=Math.exp(lerp(0,Math.log(FMID),u))}
+ else{const u=(t-.5)/.5;z=lerp(ZMID,zc,clamp(u/.7));f=Math.exp(lerp(Math.log(FMID),Math.log(FCLOSE),u));a=1-clamp((u-.5)/.2)}
+ return{z,f,a,t}}
+const farBox=()=>bboxOf(ZFAR);
+function baseZoom(o){const b=farBox(),W=SCR[o][0],H=SCR[o][1];return Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0))*0.97}
+function scene(g,o){const W=SCR[o][0],H=SCR[o][1],b=farBox(),zoom=baseZoom(o)*g.f;
+ const fc=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],gc=I(7.5,12,0);const c=[lerp(fc[0],gc[0],g.t),lerp(fc[1],gc[1],g.t)];
+ const tx=W/2-c[0]*zoom,ty=H/2-c[1]*zoom;
+ return`<svg viewBox="0 0 ${W} ${H}"><g transform="translate(${tx.toFixed(1)},${ty.toFixed(1)}) scale(${zoom.toFixed(4)})">${groundSVG(g.z)}${guides(g.z,g.a)}${slabSVG(g.z,kOf(state.Hu,state.Hcu),g.a)}</g></svg>`}
+function metrics(g,o){const W=SCR[o][0],H=SCR[o][1],zoom=baseZoom(o)*g.f,b=bboxOf(g.z),bw=(b.x1-b.x0)*zoom,bh=(b.y1-b.y0)*zoom;
+ const hid=g.a<=0.001?0:hiddenGround(g.z);const leg=g.a<=0.001?360:(360-hid)+252;
+ return{hid,leg,tile:32*zoom,vis:Math.min(1,W/bw)*Math.min(1,H/bh),useW:Math.min(1,bw/W),useH:Math.min(1,bh/H),fits:bw<=W+1&&bh<=H+1}}
+const LV=[['Afastado',0],['Intermediário',.5],['Aproximado',1]];
+function levelText(i,m,g){return i===0?`${m.leg} de 612 (${(m.leg/6.12).toFixed(0)}%) ${m.leg>=408?'<span class="ok">cumpre L2</span>':'<span class="bad">não cumpre</span>'}`:i===1?`${m.leg} de 612 (${(m.leg/6.12).toFixed(0)}%), <span class="mut">L2 só se exige no afastado</span>`:`só o térreo (360), <span class="mut">por desenho; L2 não se aplica</span>`}
+function build(){
+ let c='';LV.forEach((l,i)=>{const g=geom(l[1]),m=metrics(g,'p');
+  c+=`<div class="card"><h3>${l[0]}</h3><div class="phone">${scene(g,'p')}</div><table class="m">
+  <tr><td>Separação</td><td>${i===2?'andar escondido':Math.round(g.z)+' px ≈ '+(g.z/UPX).toFixed(1)+' u (a definir)'}</td></tr>
+  <tr><td>Térreo escondido</td><td>${m.hid} de 360</td></tr><tr><td>Legível</td><td>${levelText(i,m,g)}</td></tr>
+  <tr><td>Zoom da câmera</td><td>${g.f.toFixed(1)}× o zoom afastado (a definir)</td></tr><tr><td>Tile na tela</td><td>≈ ${m.tile.toFixed(0)} dp</td></tr></table></div>`});
+ document.getElementById('cards').innerHTML=c;
+ let rows='';LV.forEach((l,i)=>{const g=geom(l[1]);['p','l'].forEach(o=>{const m=metrics(g,o);rows+=`<tr><td>${l[0]}</td><td>${o==='p'?'retrato 411×685':'paisagem 914×308'}</td><td>${m.tile.toFixed(0)} dp</td><td>${m.fits?`cabe inteira: ${(m.useW*100).toFixed(0)}% × ${(m.useH*100).toFixed(0)}% da tela`:`enquadra ${(m.vis*100).toFixed(0)}% da loja`}</td></tr>`})});
+ document.getElementById('tab').innerHTML=`<p class="mut" style="margin-top:12px">Área do mapa já descontado o HUD de 1/4 da tela (D-236, suposição: 1/4 da altura). Valores de câmera ilustrativos.</p><table><tr><th>Nível</th><th>Tela</th><th>Tile</th><th>Loja na tela</th></tr>${rows}</table>`;
+ document.getElementById('txt').innerHTML=`<ul>
+ <li><b>Suave?</b> Sim, por construção. A separação é um deslocamento vertical contínuo da camada do andar de cima, que se refaz por zoom (um bitmap parado), mais o pilar e a escada esticando. Só o fim (aproximado) usa fade, curto, como você escolheu. Não há troca brusca de desenho. Sem teste no celular eu não afirmo que fique a 60 quadros por segundo, e o redesenho dos dois elementos elásticos é pequeno.</li>
+ <li><b>Reconhecível?</b> No intermediário, sim: o andar parece um prédio de dois pisos, com pilar e escada ligando. No afastado ele parece uma vista explodida: o que mantém "um prédio só" são o pilar esticado, a escada e as guias tracejadas dos cantos. O risco é parecer dois mapas soltos, e a escada fica muito inclinada (veja a seção 4).</li>
+ <li><b>L2 no afastado:</b> ${metrics(geom(0),'p').leg} de 612, com o térreo inteiro à mostra. Isso é contagem; o que de fato se reconhece é o que a imagem mostra.</li>
+ <li><b>Tela:</b> em retrato a largura limita o zoom (a loja usa 97% da largura e ${(metrics(geom(0),'p').useH*100).toFixed(0)}% da altura). Em paisagem a altura limita: o tile cai para ≈ ${metrics(geom(0),'l').tile.toFixed(0)} dp e a loja usa só ${(metrics(geom(0),'l').useW*100).toFixed(0)}% da largura. Em retrato a explosão quase não custa nada; em paisagem ela custa tamanho de tile.</li>
+ <li><b>Toque:</b> a camada deslocada precisa do mapeamento inverso do toque, e a construção fica só nos níveis intermediário e aproximado (alternador do Construir). Também há uma regra a definir para o toque no intermediário, onde o andar está separado mas ainda visível.</li></ul>`;
+ refreshLive();secUpdate()}
+function refreshLive(){const t=+document.getElementById('t').value/100,o=document.querySelector('input[name=o]:checked').value,g=geom(t),m=metrics(g,o);
+ document.getElementById('live').innerHTML=scene(g,o);
+ document.getElementById('live').style.maxWidth=o==='p'?'300px':'640px';
+ document.getElementById('liveinfo').innerHTML=`<table class="m"><tr><td>Separação</td><td>${g.a<=0.001?'andar escondido':Math.round(g.z)+' px ≈ '+(g.z/UPX).toFixed(1)+' u'}</td></tr><tr><td>Opacidade</td><td>${(g.a*100).toFixed(0)}%</td></tr><tr><td>Zoom da câmera</td><td>${g.f.toFixed(2)}×</td></tr><tr><td>Térreo escondido</td><td>${m.hid} de 360</td></tr><tr><td>Legível</td><td>${m.leg} de 612</td></tr><tr><td>Tile na tela</td><td>≈ ${m.tile.toFixed(0)} dp</td></tr></table>`}
+// ---------- escada ----------
+const CL={E:'#5b6575',D:'#8d5524',L:'#6fcf97',A:'#f2c94c',V:'#262626',K:'#222',O:'#d8d2c2',q:'#cfe6ff',c:'#f3e1b5',P:'#8a8a8a','+':'#efe8d8'};
+const NAMES={E:'estoque (a definir)',D:'porta do estoque',L:'corredor protegido',A:'chegada da escada',V:'vão no piso',K:'balcão 1×5',O:'área das operadoras',q:'fila (a definir)',c:'refeitório',P:'pilar 2×2','+':'área comercial bruta'};
+function cells(k){const g=Array.from({length:19},()=>Array(15).fill('+'));const S=(c0,c1,r0,r1,v)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g[r][c]=v};
+ S(1,3,1,3,'E');g[3][2]='D';S(10,14,1,1,'O');S(10,14,2,2,'K');S(10,14,3,5,'q');S(4,8,4,6,'c');S(2,2,4,6,'L');S(1,3,7,7,'A');if(k>0)S(1,3,8,7+k,'V');S(7,8,12,13,'P');return g}
+function bfs(g){const blocked=v=>'EKPVc'.includes(v);const goal=[3,2];let best=null;
+ [[7,1],[7,2],[7,3]].forEach(st=>{const d={};const q=[[st[0],st[1]]];d[st.join()]=0;const prev={};let found=null;
+  while(q.length){const [r,c]=q.shift();if(r===goal[0]&&c===goal[1]){found=[r,c];break}
+   [[1,0],[-1,0],[0,1],[0,-1]].forEach(dd=>{const nr=r+dd[0],nc=c+dd[1];if(nr<1||nr>18||nc<1||nc>14)return;const v=g[nr][nc];if(blocked(v))return;const key=nr+','+nc;if(d[key]!==undefined)return;d[key]=d[r+','+c]+1;prev[key]=[r,c];q.push([nr,nc])})}
+  if(found){const n=d[found.join()];if(!best||n<best.n){const path=[found];let cur=found.join();while(prev[cur]){path.unshift(prev[cur]);cur=prev[cur].join()}best={n,from:st.slice(),to:goal,path}}}});return best}
+function secUpdate(){const Hu=+document.getElementById('H').value,Hcu=+document.getElementById('Hc').value;state.Hu=Hu;state.Hcu=Hcu;
+ document.getElementById('Hv').textContent=Hu.toFixed(1);document.getElementById('Hcv').textContent=Hcu.toFixed(1);
+ const k=kOf(Hu,Hcu);const sx=24,u=24,gy=205,x=r=>20+r*sx,Hh=Hu*u,gy2=gy-Hh;let s='';
+ s+=`<line x1="${x(0)}" y1="${gy}" x2="${x(24)}" y2="${gy}" stroke="#555" stroke-width="3"/><text x="${x(18.4)}" y="${gy+16}" fill="#6b6558">térreo (faixa da frente, visível)</text>`;
+ s+=`<rect x="${x(0)}" y="${gy2-8}" width="${x(7)-x(0)}" height="8" fill="#a79b82"/><rect x="${x(7+k)}" y="${gy2-8}" width="${x(18)-x(7+k)}" height="8" fill="#a79b82"/>`;
+ if(k>0)s+=`<rect x="${x(7)}" y="${gy2-8}" width="${k*sx}" height="8" fill="#e8c4c4" stroke="#b3261e" stroke-dasharray="3 2"/><text x="${x(7)}" y="${gy2-14}" fill="#b3261e">vão: K = ${k} degraus</text>`;
+ for(let i=1;i<=9;i++){const row=16-i,h=i*Hh/9,inVao=i<=8&&Hu-i*Hu/9<Hcu-1e-9;s+=`<rect x="${x(row-1)}" y="${gy-h}" width="${sx}" height="${h}" fill="${inVao?'#d9a7a0':'#a1887f'}" stroke="#6d4c41" stroke-width=".7"/>`}
+ s+=`<rect x="${x(6)}" y="${gy2-8}" width="${sx}" height="8" fill="#f2c94c"/><text x="${x(5)-14}" y="${gy2-30}" fill="#7a5c00">A (chegada)</text><text x="${x(1)-4}" y="${gy2-14}" fill="#8d5524">D</text>`;
+ // pessoa com altura livre Hc no degrau mais baixo que exige vão
+ const iv=[1,2,3,4,5,6,7,8].find(i=>Hu-i*Hu/9<Hcu-1e-9);
+ if(iv){const row=16-iv,h=iv*Hh/9,px=x(row-1)+sx/2;s+=`<line x1="${px}" y1="${gy-h}" x2="${px}" y2="${gy-h-Hcu*u}" stroke="#d6336c" stroke-width="3"/><text x="${px+6}" y="${gy-h-Hcu*u/2}" fill="#d6336c">Hc</text><line x1="${px-8}" y1="${gy-h-Hcu*u}" x2="${px+8}" y2="${gy-h-Hcu*u}" stroke="#d6336c" stroke-width="2"/>`}
+ s+=`<line x1="${x(0)-8}" y1="${gy}" x2="${x(0)-8}" y2="${gy2}" stroke="#2563eb" stroke-width="2"/><text x="${x(0)-6}" y="${(gy+gy2)/2}" fill="#2563eb">H</text>`;
+ s+=`<text x="${x(10)}" y="${gy-Hh-20}" fill="#555">piso do andar de cima</text>`;
+ document.getElementById('sec').innerHTML=s;
+ const rise=Hu/9,ang=Math.atan(rise/1)*180/Math.PI;
+ document.getElementById('geo').innerHTML=`<b>Geometria:</b> altura entre pavimentos H = ${Hu.toFixed(1)} u (≈ ${(Hu*UPX).toFixed(0)} px na projeção); 9 degraus, cada um com subida de ${rise.toFixed(2)} u e corrida de 1 tile (suposição: o GDD diz 9 degraus × 3 tiles de largura, mas não o comprimento do degrau); inclinação ≈ ${ang.toFixed(0)}°. Altura livre exigida Hc = ${Hcu.toFixed(1)} u (a definir). Um degrau precisa de vão no piso quando H − altura do degrau &lt; Hc. Com esses valores: <b>K = ${k}</b> degraus (de 8, porque o 9º é a chegada, rente ao piso).`;
+ // minis
+ let mm='';[['Afastado',ZFAR],['Intermediário',ZMID],['Aproximado (andar sumindo)',Hu*UPX]].forEach(m=>{const hu=m[1]/UPX,r=hu/9,an=Math.atan(r)*180/Math.PI,sc=Math.min(150/hu,16);let q='';const w=10;
+  for(let i=1;i<=9;i++)q+=`<rect x="${10+(9-i)*w*1.0}" y="${170-i*hu/9*sc}" width="${w}" height="${i*hu/9*sc}" fill="#a1887f" stroke="#6d4c41" stroke-width=".6"/>`;
+  q+=`<line x1="10" y1="${170-hu*sc}" x2="${10+9*w+30}" y2="${170-hu*sc}" stroke="#a79b82" stroke-width="5"/><line x1="0" y1="170" x2="${10+9*w+30}" y2="170" stroke="#555" stroke-width="2"/>`;
+  mm+=`<div class="card"><h3>${m[0]}</h3><svg viewBox="0 0 ${10+9*w+40} 180" width="100%" height="150">${q}</svg><p class="mut" style="margin:4px 0 0">H = ${hu.toFixed(1)} u; subida por degrau ${r.toFixed(2)} u; inclinação ≈ ${an.toFixed(0)}°${hu>4?' (íngreme: parece uma parede)':''}. K continua ${k}, porque a proporção H/Hc se mantém ao esticar.</p></div>`});
+ document.getElementById('minis').innerHTML=mm+`<div class="note" style="grid-column:1/-1">Alternativa (⚠ ideia minha): em vez de esticar a escada até o afastado, mantê-la com a altura real de H e ligá-la ao andar flutuante só com a linha tracejada. A escada deixa de ser "inclinada demais", mas a ligação entre os pisos fica menos literal. Não escolhi.</div>`;
+ let kt='<table><tr><th>Hc (u)</th>';const hs=[1.5,1.6,1.7,1.8,1.9,2.0,2.1,2.2];hs.forEach(h=>kt+=`<th>${h.toFixed(1)}</th>`);kt+='</tr><tr><td>K (H = '+Hu.toFixed(1)+' u)</td>';hs.forEach(h=>kt+=`<td>${kOf(Hu,h)}</td>`);kt+='</tr><tr><td>Área comercial bruta</td>';hs.forEach(h=>kt+=`<td>${193-3*kOf(Hu,h)}</td>`);document.getElementById('ktab').innerHTML=kt+'</tr></table><p class="mut">Fórmula: 193 − 3K. K vai de 0 a 8 (o 9º degrau é a chegada).</p>';
+ plan(k);build_live_only()}
+function build_live_only(){const el=document.getElementById('cards');if(el&&el.dataset.done){build()}}
+function plan(k){const g=cells(k),C=24,ox=24,oy=24;let s='';
+ for(let c=1;c<=14;c++)s+=`<text x="${ox+(c-1)*C+C/2}" y="14" text-anchor="middle" fill="#6b6558">${c}</text>`;
+ for(let r=1;r<=18;r++){s+=`<text x="10" y="${oy+(r-1)*C+16}" text-anchor="middle" fill="#6b6558">${r}</text>`;
+  for(let c=1;c<=14;c++){const v=g[r][c];s+=`<rect x="${ox+(c-1)*C}" y="${oy+(r-1)*C}" width="${C}" height="${C}" fill="${CL[v]}" stroke="#0002"/>`;if(v==='D'||(v==='A'&&c===2))s+=`<text x="${ox+(c-1)*C+C/2}" y="${oy+(r-1)*C+16}" text-anchor="middle" fill="${v==='D'?'#fff':'#000'}" font-weight="700">${v}</text>`}}
+ const res=bfs(g);s+=`<polyline points="${res.path.map(p=>`${ox+(p[1]-1)*C+C/2},${oy+(p[0]-1)*C+C/2}`).join(' ')}" fill="none" stroke="#d6336c" stroke-width="3"/>`;
+ document.getElementById('plan').innerHTML=s;
+ document.getElementById('legend').innerHTML=Object.keys(NAMES).map(n=>`<span><i style="background:${CL[n]}"></i>${NAMES[n]}</span>`).join('');
+ const cnt={};g.slice(1).forEach(r=>r.slice(1).forEach(v=>cnt[v]=(cnt[v]||0)+1));const V=cnt.V||0,fixed=252-cnt['+']-V;
+ document.getElementById('count').innerHTML=`<table><tr><th>Área</th><th>Tiles</th></tr><tr><td>Estoque (com a porta)</td><td>${cnt.E+cnt.D}</td></tr><tr><td>Corredor protegido</td><td>${cnt.L}</td></tr><tr><td>Chegada da escada</td><td>${cnt.A}</td></tr><tr><td>Balcão + operadoras</td><td>${cnt.K+cnt.O}</td></tr><tr><td>Fila (a definir)</td><td>${cnt.q}</td></tr><tr><td>Refeitório</td><td>${cnt.c}</td></tr><tr><td>Pilar</td><td>${cnt.P}</td></tr><tr><td><b>Subtotal sem o vão</b></td><td><b>${fixed}</b> (252 − ${fixed} = 193)</td></tr><tr><td>Vão (3 × K = 3 × ${k})</td><td>${V}</td></tr><tr><td><b>Área comercial bruta</b></td><td><b>${cnt['+']}</b> (193 − ${V}) — ${(cnt['+']/350*100).toFixed(0)}% dos ~350 tiles livres do térreo</td></tr></table>`;
+ document.getElementById('d449').innerHTML=`<b>D-449:</b> chegada = fileira de 3 tiles na linha 7 (colunas 1–3), com o vão nas linhas 8 a ${7+k}. O tile de chegada mais próximo da porta é (${res.from[1]},${res.from[0]}), e o menor caminho caminhável até a porta D (${res.to[1]},${res.to[0]}) tem <b>${res.n} passos</b> (4 direções, sem contar a partida, contando a porta): <span class="${res.n===4?'ok':'bad'}">${res.n===4?'continua válida':'NÃO fecha'}</span>, para qualquer K, porque o vão fica abaixo da linha 7.<br>Ressalvas: a escada do térreo precisa ficar nas colunas 2–4 (chegada de 3 tiles); com K grande o vão engole área comercial (K = 8 → ${193-24}); e a escada esticada ao variar o zoom não altera K nem o vão, que são do andar real.`}
+document.getElementById('t').addEventListener('input',refreshLive);
+document.querySelectorAll('input[name=o]').forEach(e=>e.addEventListener('change',refreshLive));
+document.getElementById('H').addEventListener('input',()=>{secUpdate();build()});
+document.getElementById('Hc').addEventListener('input',()=>{secUpdate();build()});
+let timer=null,dir=1;document.getElementById('play').addEventListener('click',()=>{const b=document.getElementById('play');if(timer){clearInterval(timer);timer=null;b.textContent='Reproduzir';return}b.textContent='Parar';timer=setInterval(()=>{const r=document.getElementById('t');let v=+r.value+dir*1.5;if(v>=100){v=100;dir=-1}if(v<=0){v=0;dir=1}r.value=v;refreshLive()},40)});
+secUpdate();build();document.getElementById('cards').dataset.done=1;
+</script>
+</body>
+</html>
