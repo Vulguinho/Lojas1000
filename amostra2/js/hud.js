@@ -30,15 +30,14 @@
         avisar('Disponível nas próximas etapas.');
       });
     },
-    // selo do pavimento ativo; durante a pinça avisa o que acontece ao soltar
-    selo(fl, prev, travado) {
-      const k = fl + prev + travado + L2.E.nivel;
+    // selo do pavimento ativo; com o zoom contínuo a troca é ao vivo, sem aviso de "ao soltar"
+    selo(fl, nivelIdx, travado) {
+      const k = fl + nivelIdx + travado;
       if (k === ultimo) return; ultimo = k;
-      const dots = C.NIVEIS.map((_, i) => `<b class="${i === L2.E.nivel ? 'on' : ''}"></b>`).join('');
+      const dots = C.NIVEIS.map((_, i) => `<b class="${i === nivelIdx ? 'on' : ''}"></b>`).join('');
       selo.classList.toggle('chg', travado);
       selo.innerHTML = `${icone(fl === 'u')}<span>${nome(fl)}</span>` +
-        (prev !== fl && !travado ? `<i>· ao soltar: ${nome(prev).toLowerCase()}</i>` : '') +
-        `<em aria-label="nível de zoom ${L2.E.nivel + 1} de ${C.NIVEIS.length}">${dots}</em>`;
+        `<em aria-label="nível de zoom ${nivelIdx + 1} de ${C.NIVEIS.length}">${dots}</em>`;
     }
   };
 })();

@@ -1,8 +1,13 @@
 // Lojas 1000 — Amostra jogável 2 · desenho da loja (SVG)
-// Identidade visual dos estudos [ESTUDO VISUAL]: blocos isométricos, linha tracejada azul com setas ligando
-// os pavimentos, guias tracejadas nos cantos, escada constante. Sem poço translúcido.
-// Leveza: a loja é desenhada UMA vez em <defs>; os gestos só mudam a transformação da câmera.
-// A cena é remontada só ao trocar de nível ou de pavimento (nunca em laço).
+// Identidade visual dos estudos [ESTUDO VISUAL]: blocos isométricos, escada constante, sem poço
+// translúcido. A linha tracejada azul de conexão entre os pavimentos e as guias tracejadas dos
+// cantos do andar superior foram removidas (limpeza visual pedida pelo Ítalo em 09/12/2026 (5)) —
+// eram só decoração do estudo, sem função técnica; a separação ao vivo entre os pavimentos
+// continua existindo normalmente em camera.js, só sem nenhuma linha desenhada sobre ela.
+// Leveza: a loja é desenhada UMA vez em <defs>, e a cena (os dois pavimentos) é montada UMA vez
+// a partir delas. Os gestos só mudam a transformação da câmera e, a cada quadro, a mistura
+// contínua (opacidade) entre térreo e andar superior e entre o ícone e os móveis do refeitório —
+// nunca um redesenho (correção de 08/12/2026: zoom e troca de pavimento contínuos, sem encaixe).
 (function () {
   const C = L2.CFG, M = L2.MUNDO;
   const I = (x, y, z = 0) => [(x - y) * 16, (x + y) * 8 - z];
@@ -79,7 +84,7 @@
     it.push({ k: En.x + En.w + T.d + .5, h: () => box(En.x + En.w, T.d - .2, .2, .2, 0, 26, '#6b7280') });
     return s + ordenar(it);
   }
-  const pilarTerreo = () => { const P = M.pilar; return box(P.x, P.y, P.w, P.h, 0, C.ALT_ESCADA, '#8a8a8a'); };
+  const pilarTerreo = () => { const P = M.pilar; return box(P.x, P.y, P.w, P.h, 0, C.PILAR_ALT, '#8a8a8a'); };
 
   // ---------- andar superior ----------
   function superiorBase() {
@@ -117,27 +122,13 @@
   function refeMoveis() { return ordenar(M.refeMoveis.map(o => ({ k: o.x + o.y + (o.w + o.h) / 2, h: () => movel(o) }))); }
   const pilarSup = () => { const P = M.pilar; return box(P.x, P.y, P.w, P.h, 0, 32, '#8a8a8a'); };
 
-  // ---------- ligação entre os pavimentos [ESTUDO VISUAL] ----------
-  function guias(z) {
-    const S = C.SUPERIOR, Cn = [[S.x, S.y], [S.x + S.w, S.y], [S.x + S.w, S.y + S.d], [S.x, S.y + S.d]];
-    let s = '';
-    Cn.forEach(p => { const a = I(p[0], p[1], 0), b = I(p[0], p[1], z - C.LAJE); s += `<line x1="${n1(a[0])}" y1="${n1(a[1])}" x2="${n1(b[0])}" y2="${n1(b[1])}" stroke="#374151" stroke-width="1.6" stroke-dasharray="5 4"/>`; });
-    return s + `<polygon points="${pts(Cn.map(p => I(p[0], p[1], 0)))}" fill="none" stroke="#374151" stroke-width="1.6" stroke-dasharray="5 4"/>`;
-  }
-  function ligacao(z) {
-    const Ch = M.chegada, cx = Ch.x + Ch.w / 2, cy = Ch.y + .5;
-    const a = I(cx, cy, C.ALT_ESCADA), b = I(cx, cy, z);
-    let s = `<line x1="${n1(a[0])}" y1="${n1(a[1])}" x2="${n1(b[0])}" y2="${n1(b[1])}" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6 5"/>`;
-    const n = Math.max(1, Math.floor((z - C.ALT_ESCADA) / 70));
-    for (let i = 1; i <= n; i++) { const y = a[1] + (b[1] - a[1]) * i / (n + 1), x = a[0]; s += `<path d="M${n1(x - 6)},${n1(y + 4)}L${n1(x)},${n1(y - 5)}L${n1(x + 6)},${n1(y + 4)}" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/>`; }
-    return s + `<circle cx="${n1(a[0])}" cy="${n1(a[1])}" r="4.5" fill="#2563eb"/><circle cx="${n1(b[0])}" cy="${n1(b[1])}" r="4.5" fill="#f2c94c" stroke="#2563eb"/>`;
-  }
   // ícone do refeitório no afastado [ESTUDO VISUAL]
   const iconeRefe = s => `<svg width="${s}" height="${s}" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="11" fill="#fff" stroke="#c8102e" stroke-width="2"/><path d="M-4,-6V6M-6,-6V-2Q-4,0 -2,-2V-6M3,6V-6Q6,-3 5,1H3" fill="none" stroke="#c8102e" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-  // etiqueta com tamanho fixo na tela (escala inversa ao zoom, refeita só ao trocar de nível)
-  function etiqueta(x, y, z, zm, texto, fundo, cor) {
-    const c = I(x, y, z), w = texto.length * 6.4 + 14;
-    return `<g transform="translate(${n1(c[0])},${n1(c[1])}) scale(${(1 / zm).toFixed(4)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="10" fill="${fundo}" stroke="#0003"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="700" fill="${cor}" font-family="system-ui,sans-serif">${texto}</text></g>`;
+  // conteúdo da etiqueta (tamanho fixo na tela); a posição é fixa na planta e a escala inversa ao
+  // zoom é mantida ao vivo pela câmera a cada quadro (não é mais refeita ao trocar de nível)
+  function etiquetaConteudo(texto, fundo, cor) {
+    const w = texto.length * 6.4 + 14;
+    return `<rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="10" fill="${fundo}" stroke="#0003"/><text y="4" text-anchor="middle" font-size="11.5" font-weight="700" fill="${cor}" font-family="system-ui,sans-serif">${texto}</text>`;
   }
 
   // ---------- defs (uma vez) ----------
@@ -148,25 +139,26 @@
         `<pattern id="l2hach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#f6e7c1"/><line x1="0" y1="0" x2="0" y2="7" stroke="#e0b04a" stroke-width="2.4"/></pattern>` +
         `<g id="l2terreo">${terreo()}</g><g id="l2pilarT">${pilarTerreo()}</g>` +
         `<g id="l2supBase">${superiorBase()}</g><g id="l2estoque">${estoque()}</g><g id="l2paredesF">${paredesFundo()}</g>` +
-        `<g id="l2moveis">${refeMoveis()}</g><g id="l2paredesN">${paredesFrente()}</g><g id="l2pilarS">${pilarSup()}</g>` +
-        `<g id="l2guias">${guias(C.SEPARACAO)}</g><g id="l2lig">${ligacao(C.SEPARACAO)}</g>`;
+        `<g id="l2moveis">${refeMoveis()}</g><g id="l2paredesN">${paredesFrente()}</g><g id="l2pilarS">${pilarSup()}</g>`;
     },
-    // monta a cena do pavimento ativo; zm = escala atual (só para etiquetas e ícone)
-    cena(fl, nivel, zm) {
-      const S = C.SEPARACAO, R = M.refeitorio, Cx = M.caixaPendente;
-      if (fl === 'g') {
-        const a = nivel >= 2 ? C.PILAR_ALFA_PERTO : 1;
-        return `<use href="#l2terreo"/><use href="#l2pilarT" opacity="${a}"/>`;
-      }
-      const tr = `transform="translate(0,${-S})"`;
-      const icone = nivel === C.NIVEL_ICONE;
-      let g = `<g opacity=".72"><use href="#l2terreo"/><use href="#l2pilarT"/></g><use href="#l2guias"/>`;
-      g += `<g ${tr}><use href="#l2supBase"/><use href="#l2estoque"/><use href="#l2paredesF"/>`;
-      if (!icone) g += `<use href="#l2moveis"/>`;
+    // monta a cena inteira, com os dois pavimentos sempre presentes; a câmera (camera.js) controla
+    // a mistura contínua de cada parte por opacidade a cada quadro, sem remontar o conteúdo
+    construirCena() {
+      const R = M.refeitorio, Cx = M.caixaPendente;
+      // o deslocamento do andar de cima (id="l2-sup") começa num estado qualquer aqui: a câmera o
+      // ajusta, ao vivo, logo no primeiro quadro (construir()). Sem linha de conexão nem guias dos
+      // cantos (removidas: eram só decoração do estudo visual, pedido do Ítalo em 09/12/2026 (5))
+      let g = `<use id="l2-tile" href="#l2terreo"/><use id="l2-pilarT" href="#l2pilarT"/>`;
+      g += `<g id="l2-sup"><use href="#l2supBase"/><use href="#l2estoque"/><use href="#l2paredesF"/>`;
+      g += `<g id="l2-moveis-full"><use href="#l2moveis"/></g>`;
       g += `<use href="#l2paredesN"/>`; // pilar só no térreo (escolha do Ítalo, 09/12/2026)
-      g += etiqueta(Cx.x + Cx.w / 2, Cx.y + Cx.h / 2, 0, zm, 'Caixa: pendente', '#f6b73c', '#201400');
-      if (icone) { const c = I(R.x + R.w / 2, R.y + R.h / 2, 0); g += `<g transform="translate(${n1(c[0])},${n1(c[1])}) scale(${(1 / zm).toFixed(4)})"><g transform="translate(-14,-14)">${iconeRefe(28)}</g></g>`; }
-      g += `</g><use href="#l2lig"/>`;
+      const ce = I(Cx.x + Cx.w / 2, Cx.y + Cx.h / 2, 0);
+      g += `<g transform="translate(${n1(ce[0])},${n1(ce[1])})"><g id="l2-etiqueta-esc">` +
+        etiquetaConteudo('Caixa: pendente', '#f6b73c', '#201400') + `</g></g>`;
+      const ci = I(R.x + R.w / 2, R.y + R.h / 2, 0);
+      g += `<g transform="translate(${n1(ci[0])},${n1(ci[1])})"><g id="l2-icone"><g id="l2-icone-esc">` +
+        `<g transform="translate(-14,-14)">${iconeRefe(28)}</g></g></g></g>`;
+      g += `</g>`;
       return g;
     },
     // caixa envolvente da loja inteira (para enquadrar e limitar a câmera)
