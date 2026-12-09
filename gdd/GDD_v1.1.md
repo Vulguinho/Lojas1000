@@ -14,6 +14,18 @@
 
 ## Notas da versão 1.1 (08/12/2026)
 
+**Atualização vigente de 09/12/2026 (D-453 a D-459 — catálogo M3):**
+
+- D-453: **Catálogo M3: oito categorias específicas:** Camas e Colchões; Guarda-roupas; Cozinhas; Salas; Mesas e Cadeiras; Linha Branca; TVs e Áudio; Portáteis. Linha Branca reúne refrigeradores, lavadoras, fogões e, inicialmente, ar-condicionado. Revisa D-114 apenas quanto à navegação do catálogo; não altera automaticamente departamentos físicos, especialidades ou desbloqueios.
+- D-454: **Guarda-roupas:** categoria própria, separada de Camas e Colchões. Aprovada pelo responsável.
+- D-455: **HUD:** criar botão próprio Catálogo; remoção do botão Estoque em alteração separada, fora do M3, mediante autorização própria. Detalha D-452; não autoriza código.
+- D-456: **Identidade visual das marcas:** manter as cores já documentadas como padrão, respeitando D-411; não inventar cores ausentes. Cores faltantes a definir.
+- D-457: **Produtos de exemplo e fabricantes:** usar nomes genéricos sem inventar especificações. Uma marca fictícia pode fabricar produtos de várias categorias; não criar uma marca por produto nem exigir que todas fabriquem tudo. Portfólio individual a definir.
+- D-458: **Preços de exemplo:** usar apenas valores vigentes aprovados, identificando os provisórios; campos sem valor oficial mostram A definir. Não reutilizar reposição histórica de D-189 como despesa mensal; D-450/D-451 continuam sem valores ou fórmula.
+- D-459: **Skins de marca no M3:** reutilizar as quatro marcas existentes (Samzurb, Mimdia, LV e Pamponic, D-170), sem criar novas agora. Não aprova automaticamente toda a P-45 nem combinações produto/marca ou condições de desbloqueio não definidas.
+
+As decisões acima não autorizam implementação. Relação entre D-450 e D-451, destino do depósito e revisão individual das regras antigas permanecem pendentes.
+
 **Atualização vigente de 09/12/2026 (D-450 a D-452):** o modelo de estoque quantitativo e compra/reposição de mercadorias é substituído por despesas mensais. Produtos genéricos têm custo mensal fixo por unidade exposta; produtos de marca têm despesa proporcional às vendas. Não há controle de quantidade em estoque nem falta de mercadorias. Regras anteriores incompatíveis permanecem como histórico, não como regras vigentes. Valores, fórmula proporcional, eventual incidência cumulativa do custo fixo sobre marcas e destino físico do depósito e das animações de reposição ainda precisam ser definidos.
 
 Esta versão **consolida as respostas do responsável** aos comentários de linha da v1.0 (feitos em 07/12 e 08/12/2026). A v1.0 continua salva, sem alterações, em `GDD_v1.0.md`. O protótipo **não foi alterado** nesta etapa.
@@ -2646,6 +2658,14 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-450 | 09/12/2026 | **Produtos genéricos: custo mensal fixo por unidade exposta.** | 8, 9 | Valor a definir. |
 | D-451 | 09/12/2026 | **Produtos de marca: despesa proporcional às vendas.** | 8, 9 | Desestimular concentração em marcas. Fórmula, valores e eventual custo fixo cumulativo a confirmar. |
 | D-452 | 09/12/2026 | **Remoção do controle quantitativo de estoque e da possibilidade de falta de mercadorias.** | 8, 9 | 🔄 Substitui regras anteriores incompatíveis de estoque, compra e falta de mercadorias; remover opção Estoque. Destino físico do depósito e animações a definir. |
+
+| D-453 | 09/12/2026 | **Catálogo M3: oito categorias específicas:** Camas e Colchões; Guarda-roupas; Cozinhas; Salas; Mesas e Cadeiras; Linha Branca; TVs e Áudio; Portáteis. Linha Branca reúne refrigeradores, lavadoras, fogões e, inicialmente, ar-condicionado. | 5 | Revisa D-114 apenas quanto à navegação do catálogo; não altera automaticamente departamentos físicos, especialidades ou desbloqueios. |
+| D-454 | 09/12/2026 | **Guarda-roupas:** categoria própria, separada de Camas e Colchões. | 5 | Aprovada pelo responsável. |
+| D-455 | 09/12/2026 | **HUD:** criar botão próprio Catálogo; remoção do botão Estoque em alteração separada, fora do M3, mediante autorização própria. | 5, 8 | Detalha D-452; não autoriza código. |
+| D-456 | 09/12/2026 | **Identidade visual das marcas:** manter as cores já documentadas como padrão, respeitando D-411; não inventar cores ausentes. | 4, 11 | Cores faltantes a definir. |
+| D-457 | 09/12/2026 | **Produtos de exemplo e fabricantes:** usar nomes genéricos sem inventar especificações. Uma marca fictícia pode fabricar produtos de várias categorias; não criar uma marca por produto nem exigir que todas fabriquem tudo. | 5, 11 | Portfólio individual a definir. |
+| D-458 | 09/12/2026 | **Preços de exemplo:** usar apenas valores vigentes aprovados, identificando os provisórios; campos sem valor oficial mostram A definir. | 5, 9 | Não reutilizar reposição histórica de D-189 como despesa mensal; D-450/D-451 continuam sem valores ou fórmula. |
+| D-459 | 09/12/2026 | **Skins de marca no M3:** reutilizar as quatro marcas existentes (Samzurb, Mimdia, LV e Pamponic, D-170), sem criar novas agora. | 5, 11, 14 | Não aprova automaticamente toda a P-45 nem combinações produto/marca ou condições de desbloqueio não definidas. |
 
 ---
 
