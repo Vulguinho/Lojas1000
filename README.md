@@ -13,6 +13,8 @@ Cópia dos arquivos do projeto Lojas 1000 (jogo tycoon de uma grande loja de dep
 | `amostra/` | **Amostra jogável 1** (`index.html`). Não deve ser alterada. |
 | `amostra2/` | Amostra jogável 2 em desenvolvimento (`index.html`, `css/`, `js/`), com `NOTAS.md` e `DIVERGENCIAS.md`. |
 | `planos/` | Plano da Amostra 2 e estudos visuais (andares, HUD lateral, HUD inferior). |
+| `docs/relatorio-estado-2026-12-08.md` | Relatório de estado do projeto em 6 partes (08/12/2026), copiado da conversa. |
+| `docs/especificacao-amostra2.md` | Especificação da Amostra 2 por módulos (M0 a M8) e os esclarecimentos posteriores do Ítalo. |
 | `memoria/` | Cópia das notas de trabalho do projeto no Claude (decisões, regras, estado das amostras). |
 | `UPGRADE-NOTES.md`, `name-full.md` | Notas da migração do projeto no Claude e o nome completo do projeto. |
 
