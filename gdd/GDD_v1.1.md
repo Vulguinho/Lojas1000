@@ -14,6 +14,14 @@
 
 ## Notas da versão 1.1 (08/12/2026)
 
+**Atualização vigente de 09/12/2026 (D-461 a D-463 — câmera, paredes e direção artística):**
+
+- D-461: **Câmera com rotação horizontal livre de 360°**, contínua, sem travamento em ângulos de 90°, por gesto de rotação com dois dedos; manter inclinação fixa, perspectiva elevada semi-isométrica e zoom por pinça. Preservar coordenadas e construção por grade. Substitui a câmera fixa de D-009 e D-098; controle de gestos e viabilidade técnica a avaliar.
+- D-462: **Paredes externas nos dois pavimentos e divisórias internas no térreo.** Respeitar entradas e aberturas; paredes que obstruem a visão devem ficar transparentes dinamicamente conforme a câmera; impedir passagem e posicionamento incompatível de móveis. Posições exatas e possibilidade de construção livre de divisórias a definir.
+- D-463: **Direção artística híbrida:** ambiente, estrutura, móveis, produtos e personagens em 3D; cartas de funcionários em pixel art. Preservar inspiração estética do Habbo nos móveis e menus. Modelos 3D simples na prototipagem; arte definitiva e moldes dos personagens posteriormente. Revisa D-094 e demais regras incompatíveis de pixel art aplicada ao ambiente; não define motor gráfico nem autoriza implementação. Avaliar adaptação da Amostra 2 preservando mecânicas.
+
+As novas decisões prevalecem sobre regras anteriores incompatíveis, preservadas como histórico. A implementação depende de avaliação técnica e autorização separada.
+
 **Atualização vigente de 09/12/2026 (D-460 — produtos-base do catálogo M3):**
 
 - D-460: **Produtos-base do catálogo M3:** Cozinhas inclui armários de cozinha, balcões e cozinhas completas; Mesas e Cadeiras inclui mesas pequenas, médias e grandes e conjuntos de jantar, sem duplicação em Cozinhas; Guarda-roupas inclui modelos de solteiro e de casal. Variações futuras por skins e marcas; não criar imagens, preços ou especificações nesta decisão.
@@ -2671,6 +2679,9 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-458 | 09/12/2026 | **Preços de exemplo:** usar apenas valores vigentes aprovados, identificando os provisórios; campos sem valor oficial mostram A definir. | 5, 9 | Não reutilizar reposição histórica de D-189 como despesa mensal; D-450/D-451 continuam sem valores ou fórmula. |
 | D-459 | 09/12/2026 | **Skins de marca no M3:** reutilizar as quatro marcas existentes (Samzurb, Mimdia, LV e Pamponic, D-170), sem criar novas agora. | 5, 11, 14 | Não aprova automaticamente toda a P-45 nem combinações produto/marca ou condições de desbloqueio não definidas. |
 | D-460 | 09/12/2026 | **Produtos-base do catálogo M3:** Cozinhas inclui armários de cozinha, balcões e cozinhas completas; Mesas e Cadeiras inclui mesas pequenas, médias e grandes e conjuntos de jantar, sem duplicação em Cozinhas; Guarda-roupas inclui modelos de solteiro e de casal. Variações futuras por skins e marcas; não criar imagens, preços ou especificações nesta decisão. | 5 | Detalha D-453, D-454 e D-457; não autoriza implementação. |
+| D-461 | 09/12/2026 | **Câmera com rotação horizontal livre de 360°**, contínua, sem travamento em ângulos de 90°, por gesto de rotação com dois dedos; manter inclinação fixa, perspectiva elevada semi-isométrica e zoom por pinça. Preservar coordenadas e construção por grade. | 4, 5 | Substitui a câmera fixa de D-009 e D-098; controle de gestos e viabilidade técnica a avaliar. |
+| D-462 | 09/12/2026 | **Paredes externas nos dois pavimentos e divisórias internas no térreo.** Respeitar entradas e aberturas; paredes que obstruem a visão devem ficar transparentes dinamicamente conforme a câmera; impedir passagem e posicionamento incompatível de móveis. | 4, 5 | Posições exatas e possibilidade de construção livre de divisórias a definir. |
+| D-463 | 09/12/2026 | **Direção artística híbrida:** ambiente, estrutura, móveis, produtos e personagens em 3D; cartas de funcionários em pixel art. Preservar inspiração estética do Habbo nos móveis e menus. Modelos 3D simples na prototipagem; arte definitiva e moldes dos personagens posteriormente. | 1, 4, 5 | Revisa D-094 e demais regras incompatíveis de pixel art aplicada ao ambiente; não define motor gráfico nem autoriza implementação. Avaliar adaptação da Amostra 2 preservando mecânicas. |
 
 ---
 
