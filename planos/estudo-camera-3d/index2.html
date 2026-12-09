@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lojas 1000 — Estudo 2: mapa completo + multidão (Three.js)</title>
+<meta name="claude:search" content="Estudo experimental 2, isolado da Amostra 2, reproduzindo o mapa completo dos dois pavimentos (escada, pilar, paredes, estoque, refeitório) e simulando multidões de 0/50/100/200 personagens circulando e subindo/descendo a escada, com construção dinâmica de móveis provisórios durante a circulação, para avaliar se o Three.js aguenta a complexidade futura do Lojas 1000. Nada aqui é decisão de arte final nem altera a Amostra 2, o protótipo original ou o GDD.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#232018}
+  #cena{position:fixed;inset:0}
+  #cena canvas{display:block;touch-action:none}
+  #hud{position:fixed;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;pointer-events:none}
+  #hud > *{pointer-events:auto}
+  .painel{background:#fffdf8ee;border:1px solid #d8d0be;border-radius:10px;padding:6px 10px;box-shadow:0 1px 4px #0002}
+  #leitura{font-variant-numeric:tabular-nums;min-width:230px;white-space:pre-line}
+  #rodape{position:fixed;left:8px;bottom:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+  #rodape > *{pointer-events:auto}
+  .grupo{display:flex;gap:4px;flex-wrap:wrap;background:#fffdf8ee;border:1px solid #d8d0be;border-radius:10px;padding:4px}
+  button{font:inherit;border:1px solid #d8d0be;background:#fffdf8;border-radius:8px;padding:7px 11px;cursor:pointer}
+  button:active{background:#efe9da}
+  button.ativo{background:#2563eb;color:#fff;border-color:#2563eb}
+  button[disabled]{opacity:.4;cursor:default}
+  .nota{max-width:42ch;color:#6b6558;font-size:11.5px}
+</style>
+</head>
+<body>
+<div id="cena"></div>
+<div id="hud">
+  <div class="painel" id="leitura">carregando…</div>
+  <div class="painel nota">Estudo 2, isolado da Amostra 2. Gire com 2 dedos, belisque pra zoom. Troque o pavimento e a quantidade de personagens nos botões abaixo; a construção de móveis acontece sempre no pavimento ativo.</div>
+</div>
+<div id="rodape">
+  <div class="grupo" id="pavimentos"></div>
+  <div class="grupo" id="personagensGrupo"></div>
+  <div class="grupo" id="paleta"></div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { criarCenaLoja } from './cena-loja.js';
+import { criarCamera } from './camera.js';
+import { criarGestos2 } from './gestos2.js';
+import { criarConstrucao } from './construcao.js';
+import { criarGrafoNavegacao } from './navegacao.js';
+import { criarPersonagens } from './personagens.js';
+import { criarZoomMagnetico } from './zoom-magnetico.js';
+import { MAPA, ALTURA_PAV, CATALOGO_LOJA } from './mapa-loja.js';
+
+const montagem = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+montagem.appendChild(renderer.domElement);
+
+const cenaLoja = criarCenaLoja();
+const { scene, pisos, todasParedes, grupoTerreo, grupoSuperior, paredesSuperior, pisoTerreoMesh, pilarMesh } = cenaLoja;
+const paredesSuperiorSet = new Set(paredesSuperior);
+
+// alvo inicial: centro horizontal do térreo, altura no meio dos dois pavimentos — dá pra ver a
+// loja inteira (os 2 andares) já no enquadramento inicial
+const centroTerreoX = MAPA.terreo.piso.x + MAPA.terreo.piso.w / 2;
+const centroTerreoZ = MAPA.terreo.piso.y + MAPA.terreo.piso.h / 2;
+const centroSuperiorX = MAPA.superior.piso.x + MAPA.superior.piso.w / 2;
+const centroSuperiorZ = MAPA.superior.piso.y + MAPA.superior.piso.h / 2;
+const alvo = new THREE.Vector3(centroTerreoX, ALTURA_PAV / 2, centroTerreoZ);
+// Ajuste de 09/12/2026 (5): o range de zoom agora é o MESMO do protótipo original (config.js
+// NIVEIS: 1,0 a 2,6), em vez de um range 3D inventado — isso reaproveita direto, sem nenhuma
+// conversão, os valores literais de DESCE_INI/DESCE_FIM/RESIST_FORCA/RESIST_LARG/PINCA_SENS
+// abaixo. zoomMin mais alto que antes (1,0 em vez de 0,3) também resolve o "zoom out exagerado,
+// loja minúscula": o frustum ortográfico nesse zoom mínimo mostra uma área bem mais enquadrada.
+const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
+  window.innerWidth / window.innerHeight, alvo,
+  { escala0: 18, raio: 42, corte: 220, zoomMin: 1.0, zoomMax: 2.6, zoomInicial: 1.0, azimuteInicialGraus: 35 }
+);
+
+// ---------- zoom magnético + transição visual entre pavimentos (replica config.js/camera.js da
+// Amostra 2 original: NIVEIS, DESCE_INI/DESCE_FIM, PINCA_SENS, RESIST_FORCA/RESIST_LARG,
+// ATRAI_FRACAO/ATRAI_DUR) — o zoom continua livre e contínuo (D-461), só que numa faixa do range o
+// andar de cima "desce", esmaece e dá lugar ao térreo, com resistência pra entrar na faixa e um
+// "ímã" que completa a travessia sozinho depois de 80% do caminho, cancelável por uma reversão
+// clara do gesto. Como o range de zoom agora é idêntico ao original (NIVEIS: 1,0–2,6), os valores
+// abaixo são as MESMAS constantes literais de config.js, sem nenhuma conversão proporcional.
+const zoomMag = criarZoomMagnetico({
+  zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
+  desceIni: 1.35, desceFim: 1.9,          // [config.js: DESCE_INI, DESCE_FIM]
+  pincaSens: 1.4,                          // [config.js: PINCA_SENS]
+  resistForca: 0.025, resistLarg: 0.06,    // [config.js: RESIST_FORCA, RESIST_LARG]
+  atraiFracao: 0.8, atraiDurMs: 180,       // [config.js: ATRAI_FRACAO, ATRAI_DUR]
+});
+// Ajuste de 09/12/2026 (9), pedido do Ítalo: "quero que [o andar superior] desapareça completamente
+// ao final da transição... o estado final deve ser de invisibilidade total" — opacidade mínima
+// passa de 0,12 pra 0, e o grupo inteiro (estrutura, paredes, móveis — ver VISIVEL_SUPERIOR_MIX_MIN
+// abaixo) é retirado do laço de renderização perto do fim da transição, eliminando qualquer resíduo
+// visual e qualquer artefato de profundidade/transparência que opacidade 0 sozinha não garante.
+const SUPERIOR_OPACIDADE_MIN = 0;
+// Ajuste de 09/12/2026 (10), pedido do Ítalo: "o andar superior demora um pouco demais pra
+// desaparecer... quero a transparência mais rápida, deixando a transição visual mais ágil" — SÓ o
+// fade de opacidade/ocultação do andar superior, preservando tudo mais (velocidade do zoom magnético,
+// inflar/desinflar, separação vertical, movimento vertical do andar superior, controles, construção,
+// personagens). Em vez de acelerar `mixApresentacao` em si (que também dirige escala, elevação, mira
+// da câmera e o pavimento ativo da construção — mexer nele quebraria essas outras coisas, que o
+// pedido explicitamente pede pra preservar), o fade passa a reagir a uma versão ACELERADA, só local,
+// de `mixApresentacao`: `mixOpacidadeSuperior` chega a 1 (opacidade final, grupo oculto) quando
+// `mixApresentacao` ainda está em FADE_SUPERIOR_ACELERA (0,7) — ou seja, o andar de cima já está
+// 100% invisível bem antes da escala/elevação/câmera terminarem de se assentar no térreo. Continua
+// uma curva suave (a mesma suavização exponencial de sempre, só "esticada" pra terminar mais cedo),
+// nunca instantânea.
+const FADE_SUPERIOR_ACELERA = 0.7;
+function mixOpacidadeSuperiorDe(mix) { return clamp(mix / FADE_SUPERIOR_ACELERA, 0, 1); }
+// Limiar de mixOpacidadeSuperior a partir do qual grupoSuperior.visible vira false (ocultação total)
+// e abaixo do qual volta a true (pra reaparecer suavemente ao afastar o zoom). Bem perto de 1 (não
+// exatamente 1, que a suavização exponencial nunca atinge de fato) — nesse ponto a opacidade já
+// está a menos de 0,5% de distância de 0, imperceptível mesmo sem o toggle de visibilidade.
+const VISIVEL_SUPERIOR_MIX_MIN = 0.995;
+// Separação visual em repouso (mix=0): decoupled da altura FÍSICA do pavimento (ALTURA_PAV, usada
+// pela navegação/escada) — igual ao original, em que SEPARACAO (pixels na tela) é um valor de
+// composição independente da altura "real" da escada (ALT_ESCADA). Aqui o andar de cima fica
+// ERGUIDO uma distância extra acima da sua posição física normal quando focado (mix=0, "bem
+// separado" como pedido — ajuste de 09/12/2026 (6): aumentado de 1,5x pra 3x ALTURA_PAV, separação
+// bem mais perceptível), e esse acréscimo encolhe a zero conforme a câmera foca no térreo (mix=1) —
+// nesse ponto o andar volta para sua posição física real (nunca abaixo dela), só que invisível pela
+// opacidade. Mesmo valor é somado à altura renderizada dos personagens do andar de cima
+// (personagens.js), para que eles "andem junto" com a laje em vez de ficar flutuando fora dela.
+const SEPARACAO_VISUAL_EXTRA = ALTURA_PAV * 3;
+// Ajuste de 09/12/2026 (6): réplica literal de amostra2/js/camera.js (REF.tile e REF.pilarT) — o
+// térreo nunca desaparece, só fica um pouco mais apagado quando o foco está no andar de cima
+// (reforça o "efeito de destaque alternado" pedido: o pavimento focado fica mais "vivo"), e o
+// pilar central fica propositalmente MAIS transparente perto do térreo (pra não atrapalhar a
+// visão de perto, igual ao original) do que no enquadramento do andar de cima.
+const TERREO_OPACIDADE_MIN = 0.72;   // [config.js: opacidade de REF.tile em g=0]
+const PILAR_ALFA_PERTO = 0.35;       // [config.js: PILAR_ALFA_PERTO]
+const PILAR_ALFA_LONGE = 0.72;       // [config.js: opacidade de REF.pilarT em g=0]
+// Ajuste de 09/12/2026 (7), pedido do Ítalo: "efeito de inflar e desinflar" — o pavimento focado
+// cresce visualmente, o outro encolhe, SÓ na apresentação (nunca nas coordenadas de grade, nas
+// colisões ou na navegação, que continuam vindo de mapa-loja.js/navegacao.js sem nenhuma mudança).
+// É um escala (THREE.Group.scale) aplicado só aos grupos de RENDERIZAÇÃO (grupoTerreo/
+// grupoSuperior), centrada no meio de cada pavimento (pra crescer/encolher a partir do centro, não
+// de um canto) — a escada, o pilar, as paredes e os móveis de cada andar inflam/desinflam juntos,
+// como uma unidade. O espaçamento vertical entre os pavimentos (SEPARACAO_VISUAL_EXTRA, acima)
+// continua EXATAMENTE o mesmo de antes, como pedido ("manter o espaçamento atual").
+const ESCALA_INFLAR_MIN = 0.82, ESCALA_INFLAR_MAX = 1.16;
+function escalaInflar(foco) { return THREE.MathUtils.lerp(ESCALA_INFLAR_MIN, ESCALA_INFLAR_MAX, foco); }
+
+// Rodada 09/12/2026 (8), pedido do Ítalo: a sensação de inflar/desinflar não ficava perceptível
+// numa pinça real, e a descida/desaparecimento do andar superior não parecia "correta" — a causa
+// encontrada foi que TUDO (escala, elevação, opacidade, ponto de mira da câmera, pavimento ativo)
+// estava amarrado 1:1 ao `zoomMag.mix` bruto, e o "ímã" (zoom magnético, já aprovado e mantido
+// IDÊNTICO aqui — nada em zoom-magnetico.js muda) completa sozinho os últimos 20% do caminho em
+// só 180ms (ATRAI_DUR_MS), rápido demais pra qualquer transformação maior que uma opacidade simples
+// ler como um movimento suave. Solução: uma suavização temporal PRÓPRIA e independente, só na
+// apresentação — o zoom/câmera em si continuam exatamente tão responsivos/fiéis ao original quanto
+// antes (camEstado.zoom = zoomMag.zoom, sem nenhum atraso), só a aparência dos pavimentos (escala,
+// elevação, opacidade, mira da câmera, pavimento ativo da construção) passa a perseguir o mix bruto
+// suavemente ao longo do tempo, com uma constante de tempo própria — isso também resolve sozinho o
+// "inverter o zoom no meio da transição": como é uma aproximação contínua em direção a um alvo que
+// pode mudar a qualquer quadro, mudar de direção no meio do caminho não produz nenhum salto, só
+// inverte suavemente o sentido do movimento já em curso.
+const MIX_APRESENTACAO_TAU_S = 0.22; // ~3*tau (≈660ms) até se estabilizar — bem mais perceptível que 180ms
+let mixApresentacao = zoomMag.mix; // começa já no valor correto (sem transição fantasma no 1º quadro)
+
+function redimensionar() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  atualizarCamera(w / h);
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+// ---------- navegação + personagens ----------
+const grafo = criarGrafoNavegacao({
+  mapa: MAPA,
+  moveisProvTerreo: cenaLoja.moveisProvTerreo,
+  moveisProvSuperior: cenaLoja.moveisProvSuperior,
+  ALTURA_PAV,
+});
+const personagens = criarPersonagens({ scene, grafo, ALTURA_PAV });
+
+// ---------- construção (multi-pavimento) ----------
+// Rodada 09/12/2026 (8), pedido do Ítalo ("solução que ELIMINE, não apenas reduza"): limite em
+// espaço de tela pros botões flutuantes de construção, calculado aqui (onde o DOM da barra do
+// rodapé e o tamanho real do canvas são conhecidos) e passado pra construcao.js, que faz o ajuste
+// de posição genérico (ver comentário em posicionarBotoes()). Recalculado a cada chamada, porque a
+// barra pode mudar de altura com o tamanho da tela (quebra de linha dos grupos de botões).
+function limiteInferiorNDC() {
+  const rodape = document.getElementById('rodape');
+  const alturaCanvas = renderer.domElement.clientHeight || window.innerHeight;
+  const r = rodape.getBoundingClientRect();
+  const MARGEM_SEGURANCA_PX = 14; // além da altura real medida da barra, por segurança
+  const alturaReservadaPx = Math.max(0, (alturaCanvas - r.top) + MARGEM_SEGURANCA_PX);
+  // NDC vai de -1 (fundo da tela) a +1 (topo); uma faixa reservada de alturaReservadaPx a partir
+  // do fundo corresponde a essa fração das 2 unidades totais do intervalo NDC.
+  return -1 + 2 * (alturaReservadaPx / alturaCanvas);
+}
+const construcao = criarConstrucao({
+  scene, camera: cam, camEstado,
+  pisos: [pisos.terreo, pisos.superior],
+  limiteInferiorNDC,
+  aoConfirmar: (nomePiso, grade) => {
+    grafo.marcarConstruido(nomePiso, grade);
+    personagens.notificarObstaculoNovo(nomePiso, grade);
+  },
+});
+
+// ---------- gestos (ajuste de 09/12/2026 (6): 1 dedo gira a câmera livremente, 2 dedos em pinça só
+// dão zoom — mapeamento próprio do Estudo 2, via gestos2.js; o gestos.js do Estudo 1 não foi
+// tocado). Prioridade de toque, testada explicitamente nesta rodada: 1º o botão flutuante da
+// construção consome o toque; se não, e uma construção estiver ativa, 1 dedo arrasta o móvel (não
+// gira a câmera); só fora da construção é que 1 dedo gira a câmera livremente. 2 dedos sempre fazem
+// zoom, mesmo durante uma construção (não há conflito: zoom nunca move o móvel).
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let gestoConsumidoPorBotao = false;
+criarGestos2(renderer.domElement, {
+  onZoomPinca(fatorZoom) {
+    zoomMag.processarPinca(fatorZoom); // resistência + atração magnética
+    camEstado.zoom = zoomMag.zoom;
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  },
+  // Ajuste de 09/12/2026 (9): garante que a câmera nunca fique de repouso no meio da faixa de
+  // transição depois que o gesto de pinça termina (ver zoom-magnetico.js: iniciarGesto()/
+  // finalizarGesto()).
+  onInicioPinca() { zoomMag.iniciarGesto(); },
+  onFimPinca() {
+    zoomMag.finalizarGesto();
+    camEstado.zoom = zoomMag.zoom;
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  },
+  onGiro1Dedo(dx) {
+    if (construcao.ativo || gestoConsumidoPorBotao) return; // 1 dedo move o móvel/botão durante a construção
+    camEstado.azimute += dx * 0.006;
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  },
+  onArraste1Dedo(x, y, fase) {
+    if (fase === 'end') { gestoConsumidoPorBotao = false; return; }
+    if (fase === 'start') {
+      // só registra se o toque inicial caiu num botão flutuante — NÃO move o móvel ainda: o
+      // 2º dedo pode estar prestes a chegar (virando pinça de zoom), e mover de sopetão pra baixo
+      // do 1º dedo no instante do toque é exatamente o que causava o móvel "pular" ao começar uma
+      // pinça de zoom durante a construção (achado no teste desta rodada). O movimento real só
+      // começa no 'move' seguinte, que só dispara enquanto for mesmo 1 dedo só.
+      if (construcao.ativo && construcao.testarBotao(x, y)) gestoConsumidoPorBotao = true;
+      return;
+    }
+    if (gestoConsumidoPorBotao) return;
+    if (construcao.ativo) construcao.mover(x, y);
+  },
+});
+
+let mouseArrastando = false, mousePrev = null, mouseConsumidoPorBotao = false;
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('mousedown', e => {
+  if (e.button === 2) { mouseArrastando = true; mousePrev = { x: e.clientX, y: e.clientY }; return; }
+  if (e.button === 0 && construcao.ativo) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const ndc = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -(((e.clientY - r.top) / r.height) * 2 - 1) };
+    mouseConsumidoPorBotao = !!construcao.testarBotao(ndc.x, ndc.y);
+  }
+});
+window.addEventListener('mouseup', () => { mouseArrastando = false; mouseConsumidoPorBotao = false; });
+window.addEventListener('mousemove', e => {
+  if (mouseArrastando) {
+    camEstado.azimute += (e.clientX - mousePrev.x) * 0.006;
+    mousePrev = { x: e.clientX, y: e.clientY };
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  } else if (construcao.ativo && !mouseConsumidoPorBotao && e.buttons === 1) {
+    const r = renderer.domElement.getBoundingClientRect();
+    construcao.mover(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+  }
+});
+renderer.domElement.addEventListener('wheel', e => {
+  zoomMag.processarRoda(e.deltaY < 0 ? 1.08 : 0.93); // roda/trackpad: zoom direto, sem ímã (igual ao original)
+  camEstado.zoom = zoomMag.zoom;
+  atualizarCamera(window.innerWidth / window.innerHeight);
+}, { passive: true });
+
+// ---------- transparência dinâmica das paredes (dos 2 pavimentos) + esmaecimento do andar de cima
+// na transição de zoom (D-462 + a transição visual replicada do protótipo original) ----------
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function atualizarParedes(mixSuperior) {
+  for (const parede of todasParedes) {
+    const dirCamera = new THREE.Vector3().subVectors(cam.position, parede.userData.centro).normalize();
+    const dot = dirCamera.dot(parede.userData.normalFora);
+    const t = smoothstep(-0.12, 0.12, dot);
+    let op = 1 - t * 0.88;
+    if (paredesSuperiorSet.has(parede)) op *= 1 - mixSuperior * (1 - SUPERIOR_OPACIDADE_MIN);
+    parede.material.opacity = op;
+  }
+}
+// desce + esmaece tudo do andar de cima que NÃO é parede (a laje, os móveis fixos e provisórios);
+// paredes do andar de cima já são tratadas em atualizarParedes() (multiplicador acima). Também
+// aplica o "destaque alternado" no térreo (réplica de REF.tile/REF.pilarT do original) e o efeito
+// de inflar/desinflar nos dois grupos de renderização (escala centrada em cada pavimento). Retorna
+// a elevação e as escalas atuais (para os personagens acompanharem o mesmo deslocamento/escala).
+function atualizarTransicaoPavimentos(mix) {
+  const elevacao = SEPARACAO_VISUAL_EXTRA * (1 - mix);
+  const escalaTerreo = escalaInflar(mix);           // infla conforme o foco vai pro térreo
+  const escalaSuperior = escalaInflar(1 - mix);     // infla conforme o foco vai pro andar de cima (inverso)
+
+  grupoTerreo.scale.setScalar(escalaTerreo);
+  grupoTerreo.position.set(centroTerreoX * (1 - escalaTerreo), 0, centroTerreoZ * (1 - escalaTerreo));
+
+  grupoSuperior.scale.setScalar(escalaSuperior);
+  grupoSuperior.position.set(
+    centroSuperiorX * (1 - escalaSuperior),
+    ALTURA_PAV * (1 - escalaSuperior) + elevacao,
+    centroSuperiorZ * (1 - escalaSuperior)
+  );
+
+  // Ajuste 09/12/2026 (9): perto do fim da transição (foco quase total no térreo), o grupo inteiro
+  // do andar de cima sai do laço de renderização — estrutura, paredes, móveis (as paredes já
+  // chegam a opacidade ~0 sozinhas via atualizarParedes(), mas .visible=false garante que NADA do
+  // grupo, incluindo qualquer parte esquecida, continue sendo desenhado ou escrevendo profundidade.
+  // Reaparece (visible=true) assim que mix cair abaixo do limiar, ANTES da opacidade subir de novo —
+  // como ela já está em/perto de 0 nesse instante, não há nenhum "pop-in" perceptível.
+  // Ajuste 09/12/2026 (10): o fade/ocultação reage à versão ACELERADA de `mix` (mixOpacidadeSuperior,
+  // ver FADE_SUPERIOR_ACELERA acima) — só o desaparecimento fica mais rápido; `mix` em si (usado
+  // acima pra escala/elevação/posição) continua exatamente no mesmo ritmo de sempre.
+  const mixOpacidadeSuperior = mixOpacidadeSuperiorDe(mix);
+  grupoSuperior.visible = mixOpacidadeSuperior < VISIVEL_SUPERIOR_MIX_MIN;
+  const op = grupoSuperior.visible ? (1 - mixOpacidadeSuperior * (1 - SUPERIOR_OPACIDADE_MIN)) : 0;
+  grupoSuperior.children.forEach(o => { if (o.isMesh && !o.userData.isParede) o.material.opacity = op; });
+  pisoTerreoMesh.material.opacity = THREE.MathUtils.lerp(TERREO_OPACIDADE_MIN, 1, mix);
+  pilarMesh.material.opacity = THREE.MathUtils.lerp(PILAR_ALFA_LONGE, PILAR_ALFA_PERTO, mix);
+
+  // CORREÇÃO (ajuste 7): o plano de raio/posicionamento da construção no andar de cima
+  // (construcao.js: planoAtivo()/aplicarGrade() leem pisos.superior.y ao vivo) precisa acompanhar
+  // a MESMA elevação visual aplicada acima — sem isso, construir no andar de cima mirava uma
+  // altura (ALTURA_PAV fixo) bem abaixo de onde a laje realmente aparece na tela (ALTURA_PAV +
+  // elevação), fazendo a prévia/raycasting "errar" o pavimento. O térreo nunca precisou disso
+  // (pisos.terreo.y sempre foi 0 e seu grupo nunca se deslocou em Y, só em X/Z pelo pivô do
+  // inflar/desinflar — o que não afeta o plano de raio, só a posição/escala visual da laje).
+  pisos.superior.y = ALTURA_PAV + elevacao;
+
+  return { elevacao, escalaTerreo, escalaSuperior };
+}
+
+// ---------- pavimento ativo: dirigido pelo zoom (zoomMag.mix), igual ao protótipo original —
+// 0 = foco no andar de cima, 1 = foco no térreo. Os botões Térreo/Superior viram um atalho que só
+// pula o zoom pro lado correspondente; quem decide o pavimento ativo da construção e o
+// posicionamento/opacidade da câmera é sempre o mix atual, calculado todo quadro no laço principal.
+// Trocar de pavimento via zoom é CONGELADO enquanto uma construção está em andamento (não cancela
+// o móvel que o jogador está posicionando só porque ele belisca a tela).
+const pavimentosEl = document.getElementById('pavimentos');
+const botoesPav = {};
+const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: 2.1 }, superior: { rotulo: 'Superior', zoomAlvo: 1.0 } };
+for (const nome in BOTAO_PAV) {
+  const b = document.createElement('button');
+  b.textContent = BOTAO_PAV[nome].rotulo;
+  b.addEventListener('click', () => { zoomMag.definirZoom(BOTAO_PAV[nome].zoomAlvo); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); });
+  pavimentosEl.appendChild(b);
+  botoesPav[nome] = b;
+}
+
+// ---------- painel 0/50/100/200 personagens ----------
+const personagensEl = document.getElementById('personagensGrupo');
+const NIVEIS_PERSONAGENS = [0, 50, 100, 200];
+const botoesPers = {};
+function definirPersonagens(n) {
+  personagens.definirQuantidade(n);
+  for (const k in botoesPers) botoesPers[k].classList.toggle('ativo', Number(k) === n);
+}
+for (const n of NIVEIS_PERSONAGENS) {
+  const b = document.createElement('button');
+  b.textContent = String(n);
+  b.addEventListener('click', () => definirPersonagens(n));
+  personagensEl.appendChild(b);
+  botoesPers[n] = b;
+}
+definirPersonagens(0);
+
+// ---------- paleta de móveis provisórios ----------
+const paletaEl = document.getElementById('paleta');
+for (const def of CATALOGO_LOJA) {
+  const b = document.createElement('button');
+  b.textContent = def.nome;
+  b.addEventListener('click', () => construcao.iniciar(def));
+  paletaEl.appendChild(b);
+}
+
+// ---------- laço principal + instrumentação de desempenho ----------
+const leituraEl = document.getElementById('leitura');
+let quadros = 0, tUltimoFps = performance.now(), fps = 0, fpsMin = Infinity;
+let tQuadroAnterior = performance.now();
+
+function animar() {
+  requestAnimationFrame(animar);
+  const agora = performance.now();
+  const dt = Math.min(0.05, (agora - tQuadroAnterior) / 1000); // trava dt em 50ms (evita saltos após aba em 2º plano)
+  tQuadroAnterior = agora;
+
+  zoomMag.atualizar(agora); // conduz a animação de atração magnética, se houver uma em andamento
+  if (Math.abs(camEstado.zoom - zoomMag.zoom) > 1e-6) {
+    camEstado.zoom = zoomMag.zoom;
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  }
+  const mix = zoomMag.mix; // valor BRUTO do zoom magnético — só pra leitura/diagnóstico, nunca usado abaixo
+  // suavização independente (ver comentário acima, perto de MIX_APRESENTACAO_TAU_S): persegue o
+  // mix bruto ao longo do tempo (não do zoom), de forma que reverter o zoom no meio do caminho só
+  // muda o sentido do movimento já em curso, sem nenhum salto. TUDO que afeta a apresentação dos
+  // pavimentos (escala, elevação, opacidade, mira da câmera, qual pavimento está ativo pra
+  // construção) usa exclusivamente este valor suavizado a partir daqui — nunca o `mix` bruto acima
+  // — pra garantir que nenhum desses fique dessincronizado de outro durante a animação.
+  const alfaSuavizacao = 1 - Math.exp(-dt / MIX_APRESENTACAO_TAU_S);
+  mixApresentacao = clamp(mixApresentacao + (mix - mixApresentacao) * alfaSuavizacao, 0, 1);
+  const { elevacao: elevacaoSuperior, escalaTerreo, escalaSuperior: escalaInflarSuperior } = atualizarTransicaoPavimentos(mixApresentacao);
+  // personagens do andar de cima somem junto com a laje (continuam simulando por baixo dos panos,
+  // só não são desenhados) e acompanham a mesma elevação visual, para não ficar flutuando fora dela.
+  // Ajuste de 09/12/2026 (6): a escala chega a ZERO exato um pouco antes do fim da faixa (92% do
+  // caminho, em vez de só no limite absoluto) — dá uma margem de segurança clara pra garantir que
+  // "pavimento oculto" realmente signifique "personagem 100% invisível", sem nenhum resquício
+  // translúcido perto da borda.
+  const escalaOcultarSuperior = smoothstep(0, 1, clamp(1 - mixApresentacao / 0.92, 0, 1));
+  // Ajuste 09/12/2026 (7): os personagens acompanham a POSIÇÃO do inflar/desinflar do seu próprio
+  // pavimento (mesmo pivô usado nos grupos acima), pra continuar "em cima" da laje enquanto ela
+  // cresce/encolhe — só a posição acompanha, o tamanho do corpo do personagem continua igual (não
+  // faria sentido pessoas ficando maiores/menores, só o cenário ao redor delas).
+  function transformarPorPiso(piso, x, y, z) {
+    if (piso === 'terreo') {
+      return {
+        x: centroTerreoX + escalaTerreo * (x - centroTerreoX), y,
+        z: centroTerreoZ + escalaTerreo * (z - centroTerreoZ),
+      };
+    }
+    return {
+      x: centroSuperiorX + escalaInflarSuperior * (x - centroSuperiorX),
+      y: ALTURA_PAV + escalaInflarSuperior * (y - ALTURA_PAV) + elevacaoSuperior,
+      z: centroSuperiorZ + escalaInflarSuperior * (z - centroSuperiorZ),
+    };
+  }
+  // só troca o pavimento ativo (e recentraliza a câmera) se não houver construção em andamento —
+  // congela o foco durante um móvel sendo posicionado, pra não cancelar o que o jogador está fazendo
+  if (!construcao.ativo) {
+    const pisoDesejado = mixApresentacao >= 0.5 ? 'terreo' : 'superior';
+    if (pisoDesejado !== construcao.pisoAtivoNome) construcao.definirPisoAtivo(pisoDesejado);
+    // CORREÇÃO (ajuste 7): a altura do alvo da câmera precisa acompanhar a MESMA altura usada pelo
+    // raio da construção (pisos.superior.y/pisos.terreo.y, atualizados em atualizarTransicaoPavimentos
+    // logo acima) — não a altura FÍSICA fixa (ALTURA_PAV/0). Antes a câmera mirava a altura física
+    // enquanto a laje (e o plano de raio da construção) já estava visualmente erguida pela
+    // separação extra — a câmera "olhava" pra um ponto bem abaixo de onde a laje realmente estava
+    // na tela, fazendo qualquer toque fora do centro exato da tela acertar uma célula de grade bem
+    // longe da visualmente esperada (e, em casos extremos, fora dos limites do piso).
+    camEstado.alvo.set(
+      THREE.MathUtils.lerp(centroSuperiorX, centroTerreoX, mixApresentacao),
+      THREE.MathUtils.lerp(pisos.superior.y, pisos.terreo.y, mixApresentacao),
+      THREE.MathUtils.lerp(centroSuperiorZ, centroTerreoZ, mixApresentacao)
+    );
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  }
+  for (const n in botoesPav) botoesPav[n].classList.toggle('ativo', n === construcao.pisoAtivoNome);
+
+  // Ajuste 09/12/2026 (10): mesma versão acelerada do fade usada em atualizarTransicaoPavimentos()
+  // acima, pra que as paredes do andar superior desapareçam no mesmo ritmo (mais rápido) que o
+  // resto do grupo, em vez do ritmo normal de mixApresentacao.
+  atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
+  if (construcao.ativo) construcao.atualizarBotoes();
+  personagens.atualizar(dt, agora, { transformar: transformarPorPiso, escalaOcultarSuperior });
+  renderer.render(scene, cam);
+
+  quadros++;
+  if (agora - tUltimoFps >= 500) {
+    fps = Math.round(quadros * 1000 / (agora - tUltimoFps));
+    fpsMin = Math.min(fpsMin === Infinity ? fps : fpsMin, fps);
+    quadros = 0; tUltimoFps = agora;
+  }
+  const azGraus = ((camEstado.azimute * 180 / Math.PI) % 360 + 360) % 360;
+  const info = renderer.info;
+  const mem = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)}MB` : 'indisponível';
+  leituraEl.textContent =
+    `azimute ${azGraus.toFixed(0)}°  zoom ${camEstado.zoom.toFixed(2)}×  pav. ${construcao.pisoAtivoNome}  mix ${mix.toFixed(2)} (apres. ${mixApresentacao.toFixed(2)})\n` +
+    `${personagens.quantidade} personagens  ${fps} fps (mín ${fpsMin === Infinity ? '—' : fpsMin})\n` +
+    `${info.render.calls} draw calls  ${info.render.triangles} tris  mem ${mem}`;
+
+  window.__estudoLoja = {
+    azimuteGraus: azGraus, zoom: camEstado.zoom, mix, mixApresentacao, fps, fpsMin,
+    pisoAtivo: construcao.pisoAtivoNome, personagens: personagens.quantidade,
+    drawCalls: info.render.calls, triangulos: info.render.triangles,
+    elevacaoSuperior, escalaTerreo, escalaSuperior: escalaInflarSuperior,
+  };
+}
+animar();
+
+// ---------- ganchos de teste automatizado ----------
+window.__ndcDeMundo = (x, y, z = 0) => {
+  const v = new THREE.Vector3(x, y, z).project(cam);
+  return { x: v.x, y: v.y };
+};
+window.__estadoConstrucao = () => ({ ativo: construcao.ativo, valido: construcao.valido, rotacaoGraus: construcao.rotacaoGraus, gradeAtual: construcao.gradeAtual, pisoAtivo: construcao.pisoAtivoNome });
+window.__debugCamera = () => ({ alvo: camEstado.alvo.clone(), zoom: camEstado.zoom, azimute: camEstado.azimute, pisosSuperiorY: pisos.superior.y, camPos: cam.position.clone() });
+window.__construcaoRef = construcao; // só para depuração
+window.__limiteInferiorNDC = limiteInferiorNDC; // só para depuração/teste automatizado
+window.__ndcBotoes = () => {
+  if (!construcao.ativo || !construcao.gradeAtual) return null;
+  const p = construcao.posicoesBotoes();
+  const proj = v => { const c = v.clone().project(cam); return { x: c.x, y: c.y }; };
+  return { girar: proj(p.girar), confirmar: proj(p.confirmar), cancelar: proj(p.cancelar) };
+};
+window.__cena = scene; // só para depuração/teste (contagem de objetos, etc.)
+window.__cam = cam;
+window.__THREE = THREE;
+window.__definirPersonagens = n => definirPersonagens(n);
+window.__definirPavimento = nome => { zoomMag.definirZoom(BOTAO_PAV[nome].zoomAlvo); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__resetarFpsMin = () => { fpsMin = Infinity; };
+window.__zoomMag = zoomMag; // só para teste automatizado: simular pinça sem gerar toques reais
+window.__pinca = fatorZoom => { zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
+</script>
+</body>
+</html>

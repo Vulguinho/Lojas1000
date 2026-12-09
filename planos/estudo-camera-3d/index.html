@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lojas 1000 — Estudo experimental de câmera 3D (Three.js)</title>
+<meta name="claude:search" content="Estudo experimental, isolado da Amostra 2, para validar câmera 3D com rotação horizontal livre de 360 graus, zoom por pinça, transparência dinâmica de paredes e construção por grade independente do ângulo, em Three.js/WebGL. Nada aqui é decisão de arte final nem altera a Amostra 2, o protótipo original ou o GDD.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#232018}
+  #cena{position:fixed;inset:0}
+  #cena canvas{display:block;touch-action:none}
+  #hud{position:fixed;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+  #hud > *{pointer-events:auto}
+  .painel{background:#fffdf8ee;border:1px solid #d8d0be;border-radius:10px;padding:6px 10px;box-shadow:0 1px 4px #0002}
+  #leitura{font-variant-numeric:tabular-nums;min-width:210px}
+  #paleta{position:fixed;left:8px;bottom:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;border:1px solid #d8d0be;background:#fffdf8;border-radius:8px;padding:8px 12px;cursor:pointer}
+  button:active{background:#efe9da}
+  button[disabled]{opacity:.4;cursor:default}
+  .nota{max-width:46ch;color:#6b6558;font-size:11.5px}
+</style>
+</head>
+<body>
+<div id="cena"></div>
+<div id="hud">
+  <div class="painel" id="leitura">carregando…</div>
+  <div class="painel nota">Estudo experimental, isolado da Amostra 2. Gire com 2 dedos (ou arraste com o botão direito do mouse), belisque pra zoom. Escolha um móvel abaixo; os botões ↻ confirmar/girar/cancelar aparecem flutuando abaixo da prévia.</div>
+</div>
+<div id="paleta"></div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { criarCena } from './cena.js';
+import { criarCamera } from './camera.js';
+import { criarGestos } from './gestos.js';
+import { criarConstrucao } from './construcao.js';
+import { CATALOGO_TESTE } from './dados-teste.js';
+
+const montagem = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+montagem.appendChild(renderer.domElement);
+
+const { scene, objetos, paredes, piso, areasProibidas } = criarCena();
+const alvo = new THREE.Vector3(piso.x + piso.w / 2, 0, piso.y + piso.h / 2);
+const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(window.innerWidth / window.innerHeight, alvo);
+
+function redimensionar() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  atualizarCamera(w / h);
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+const construcao = criarConstrucao({ scene, camera: cam, camEstado, objetos, piso, areasProibidas });
+
+// ---------- gestos: 2 dedos giram E dão zoom no mesmo quadro (D-461 + zoom por pinça) ----------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ajuste de 09/12/2026 (pós-teste no aparelho): o toque de 1 dedo precisa, ANTES de mover a
+// prévia, testar se acertou um dos 3 botões flutuantes (girar/confirmar/cancelar). Se acertou, o
+// gesto inteiro fica "consumido" até soltar o dedo — não reposiciona o móvel nem mexe na câmera
+// (a câmera só reage a 2 dedos de qualquer forma, então o que isso evita é só o reposicionamento).
+let gestoConsumidoPorBotao = false;
+criarGestos(renderer.domElement, {
+  onRotacaoZoom(deltaAngulo, fatorZoom) {
+    camEstado.azimute += deltaAngulo; // livre, contínuo, sem normalizar/travar em 90°
+    camEstado.zoom = clamp(camEstado.zoom * fatorZoom, camEstado.zoomMin, camEstado.zoomMax);
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  },
+  onArraste1Dedo(x, y, fase) {
+    if (fase === 'end') { gestoConsumidoPorBotao = false; return; } // prévia fica onde estava
+    if (fase === 'start' && construcao.ativo && construcao.testarBotao(x, y)) {
+      gestoConsumidoPorBotao = true;
+      return;
+    }
+    if (gestoConsumidoPorBotao) return;
+    if (construcao.ativo) construcao.mover(x, y);
+  },
+});
+
+// suporte de mouse (desktop) pro operador testar sem toque: botão direito arrastando gira+aproxima
+let mouseArrastando = false, mousePrev = null, mouseConsumidoPorBotao = false;
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('mousedown', e => {
+  if (e.button === 2) { mouseArrastando = true; mousePrev = { x: e.clientX, y: e.clientY }; return; }
+  if (e.button === 0 && construcao.ativo) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const ndc = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -(((e.clientY - r.top) / r.height) * 2 - 1) };
+    mouseConsumidoPorBotao = !!construcao.testarBotao(ndc.x, ndc.y);
+  }
+});
+window.addEventListener('mouseup', () => { mouseArrastando = false; mouseConsumidoPorBotao = false; });
+window.addEventListener('mousemove', e => {
+  if (mouseArrastando) {
+    camEstado.azimute += (e.clientX - mousePrev.x) * 0.006;
+    mousePrev = { x: e.clientX, y: e.clientY };
+    atualizarCamera(window.innerWidth / window.innerHeight);
+  } else if (construcao.ativo && !mouseConsumidoPorBotao && e.buttons === 1) {
+    const r = renderer.domElement.getBoundingClientRect();
+    construcao.mover(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+  }
+});
+renderer.domElement.addEventListener('wheel', e => {
+  camEstado.zoom = clamp(camEstado.zoom * (e.deltaY < 0 ? 1.08 : 0.93), camEstado.zoomMin, camEstado.zoomMax);
+  atualizarCamera(window.innerWidth / window.innerHeight);
+}, { passive: true });
+
+// ---------- transparência dinâmica das paredes (E5) ----------
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function atualizarParedes() {
+  for (const parede of paredes) {
+    const dirCamera = new THREE.Vector3().subVectors(cam.position, parede.userData.centro).normalize();
+    const dot = dirCamera.dot(parede.userData.normalFora);
+    const t = smoothstep(-0.12, 0.12, dot);
+    parede.material.opacity = 1 - t * 0.88; // nunca fica 100% invisível, só bem discreta
+  }
+}
+
+// ---------- paleta de móveis de teste (E6) — só escolhe o tipo; confirmar/girar/cancelar agora
+// são os 3 botões flutuantes dentro da cena 3D (construcao.js), não HTML ----------
+const paletaEl = document.getElementById('paleta');
+for (const def of CATALOGO_TESTE) {
+  const b = document.createElement('button');
+  b.textContent = def.nome;
+  b.className = 'painel';
+  b.addEventListener('click', () => construcao.iniciar(def));
+  paletaEl.appendChild(b);
+}
+
+// ---------- leitura de teste (ângulo, zoom, fps) ----------
+const leituraEl = document.getElementById('leitura');
+let quadros = 0, tUltimoFps = performance.now(), fps = 0;
+
+function animar() {
+  requestAnimationFrame(animar);
+  atualizarParedes();
+  if (construcao.ativo) construcao.atualizarBotoes(); // acompanha móvel + rotação/zoom da câmera
+  renderer.render(scene, cam);
+  quadros++;
+  const agora = performance.now();
+  if (agora - tUltimoFps >= 500) {
+    fps = Math.round(quadros * 1000 / (agora - tUltimoFps));
+    quadros = 0; tUltimoFps = agora;
+  }
+  const azGraus = ((camEstado.azimute * 180 / Math.PI) % 360 + 360) % 360;
+  leituraEl.textContent = `azimute ${azGraus.toFixed(0)}°  zoom ${camEstado.zoom.toFixed(2)}×  ${fps} fps`;
+  window.__estudoCam3D = { azimuteGraus: azGraus, zoom: camEstado.zoom, fps }; // leitura p/ teste automatizado
+}
+animar();
+
+// gancho só para o teste automatizado (Playwright/CDP) converter um ponto do MUNDO (grade) em
+// coordenada de tela em NDC, já que o ângulo de câmera muda a todo instante — sem isso, um teste
+// não tem como mirar um tile específico de forma confiável em qualquer azimute/zoom
+window.__ndcDeMundo = (x, y, z = 0) => {
+  const v = new THREE.Vector3(x, y, z).project(cam);
+  return { x: v.x, y: v.y };
+};
+window.__estadoConstrucao = () => ({ ativo: construcao.ativo, valido: construcao.valido, rotacaoGraus: construcao.rotacaoGraus, gradeAtual: construcao.gradeAtual });
+// gancho só de teste: posição de TELA (NDC) de cada botão flutuante agora mesmo, pro teste
+// automatizado tocar exatamente em cima do sprite certo, do mesmo jeito que um dedo real miraria
+// (olhando a cena já renderizada), em vez de adivinhar coordenadas de tela
+window.__ndcBotoes = () => {
+  if (!construcao.ativo || !construcao.gradeAtual) return null;
+  const p = construcao.posicoesBotoes();
+  const proj = v => { const c = v.clone().project(cam); return { x: c.x, y: c.y }; };
+  return { girar: proj(p.girar), confirmar: proj(p.confirmar), cancelar: proj(p.cancelar) };
+};
+</script>
+</body>
+</html>

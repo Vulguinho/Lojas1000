@@ -1,0 +1,334 @@
+// Lojas 1000 — Estudo experimental de câmera 3D
+// [ESTUDO EXPERIMENTAL] Teste de construção por grade (complemento obrigatório pedido pelo Ítalo
+// em 09/12/2026 à aprovação do estudo): posicionar móvel direto na tela, prévia semitransparente,
+// tiles válidos em verde e inválidos em vermelho, bloqueio de sobreposição e de áreas proibidas,
+// confirmar/cancelar — tudo testável em qualquer ângulo de câmera, porque a conversão de tela para
+// grade usa um raio (raycast) contra o plano do piso, não nenhuma posição fixa de câmera.
+//
+// Ajuste de 09/12/2026 (1), pedido pelo Ítalo após o teste no aparelho: o botão Confirmar em HTML
+// ficava sobre a área de arraste, e o toque nele também reposicionava o móvel (o mesmo toque
+// chegava ao canvas por baixo). Troca: 3 botões flutuantes DENTRO da cena 3D (sprites — sempre
+// viram de frente pra câmera sozinhos, sem cálculo manual de orientação), abaixo da prévia,
+// acompanhando móvel/câmera/zoom a cada quadro. O toque num botão é resolvido ANTES do arraste
+// (raio contra os sprites primeiro); se acertar um botão, aquele gesto de 1 dedo fica "consumido"
+// e não move mais a prévia nem o botão nem a câmera até soltar o dedo.
+//
+// Ajuste de 09/12/2026 (2), pedido pelo Ítalo após nova rodada de teste:
+//  a) Disposição triangular dos botões (pra evitar toque acidental entre eles): Confirmar à
+//     esquerda, Cancelar à direita (como já estava), Girar no centro e um pouco mais baixo.
+//  b) Correção do eixo de rotação: o móvel girava em torno do canto da grade (gx,gy), não do seu
+//     centro — rotações consecutivas faziam a peça "andar". Causa: o centro era recalculado a
+//     cada giro a partir da grade JÁ arredondada do passo anterior, então o arredondamento se
+//     acumulava (erro de até 0,5 tile por giro, em cadeia). Correção: agora existe um único
+//     "centro" contínuo por construção (`ativo.centro`), atualizado só pelo arraste (mover()); o
+//     giro NUNCA recalcula esse centro a partir da grade — só muda a orientação e arredonda de
+//     nenhum outro valor mais se não o centro, que fica fixo. Isso garante: nenhum acúmulo de erro
+//     entre giros sucessivos, e depois de 4 giros (360°) a grade volta a ser EXATAMENTE a mesma
+//     (mesma função pura aplicada aos mesmos w/h/rotação/centro de antes). Para peças retangulares
+//     (w≠h), uma pequena diferença de até meio tile entre a posição exibida em orientações
+//     diferentes é matematicamente inevitável mantendo os dois cantos sempre em interseções
+//     inteiras da grade (não existe centro contínuo que sirva ao mesmo tempo pra uma pegada 1×2 E
+//     para a pegada girada 2×1, ambas com cantos inteiros) — mas essa diferença NUNCA se acumula:
+//     ela só aparece comparando 0°↔90°/270°, nunca 0°↔180°/360°, e a peça nunca "caminha".
+//
+// Estudo 2 (09/12/2026) — suporte a múltiplos pavimentos: `criarConstrucao` agora aceita um
+// parâmetro opcional `pisos` (lista de { nome, y, piso, areasProibidas, objetos }). Quando
+// presente, a construção passa a mirar sempre o pavimento ATIVO (`definirPisoAtivo(nome)`), com o
+// plano de raio na altura Y daquele pavimento. Quando `pisos` é omitido (chamada do Estudo 1,
+// index.html, sem alterações), o comportamento é EXATAMENTE o mesmo de antes: um único pavimento
+// implícito em y=0, usando os parâmetros `piso`/`areasProibidas`/`objetos` recebidos diretamente —
+// nenhum teste ou funcionalidade aprovada do Estudo 1 muda de comportamento.
+// Também aceita `aoConfirmar(nomePiso, grade)`, chamado só quando uma construção é confirmada com
+// sucesso — usado pelo Estudo 2 para atualizar a grade de navegação dos personagens.
+
+import * as THREE from './vendor/three.module.min.js';
+
+function criarTextura(simbolo, corFundo) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = corFundo;
+  ctx.beginPath();
+  ctx.arc(64, 64, 60, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffffb0';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 72px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(simbolo, 64, 70);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, limiteInferiorNDC }) {
+  const raycaster = new THREE.Raycaster();
+
+  // normaliza para a representação multi-pavimento internamente, mesmo quando chamado do jeito
+  // antigo (Estudo 1) — assim só existe UM caminho de código para raciocinar/testar
+  const listaPisos = pisos && pisos.length ? pisos : [{ nome: '_unico', y: 0, piso, areasProibidas, objetos }];
+  let pisoAtivoNome = listaPisos[0].nome;
+  function pisoAtivo() { return listaPisos.find(p => p.nome === pisoAtivoNome); }
+  function planoAtivo() { return new THREE.Plane(new THREE.Vector3(0, 1, 0), -pisoAtivo().y); }
+
+  function definirPisoAtivo(nome) {
+    if (!listaPisos.some(p => p.nome === nome)) return;
+    pisoAtivoNome = nome;
+    cancelar(); // troca de pavimento cancela qualquer construção em andamento (evita ambiguidade)
+  }
+
+  // sprites dos 3 botões flutuantes — criados uma vez, reaproveitados em toda construção
+  function criarBotao(simbolo, cor) {
+    const mat = new THREE.SpriteMaterial({ map: criarTextura(simbolo, cor), transparent: true, depthTest: false });
+    const sp = new THREE.Sprite(mat);
+    sp.renderOrder = 1000;
+    sp.visible = false;
+    scene.add(sp);
+    return sp;
+  }
+  const btnRotacionar = criarBotao('↻', '#2563eb');
+  const btnConfirmar = criarBotao('✓', '#1f9d55');
+  const btnCancelar = criarBotao('✕', '#c0392b');
+  const botoes = [btnRotacionar, btnConfirmar, btnCancelar];
+
+  let ativo = null; // { def, mesh, tilesGrupo, gradeAtual: {x,y}, valido, rotacaoGraus }
+
+  function sobrepoe(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function validar(gradeCand) {
+    const p = pisoAtivo();
+    const dentroDoChao = gradeCand.x >= p.piso.x && gradeCand.y >= p.piso.y &&
+      gradeCand.x + gradeCand.w <= p.piso.x + p.piso.w && gradeCand.y + gradeCand.h <= p.piso.y + p.piso.h;
+    if (!dentroDoChao) return false;
+    for (const o of p.objetos) if (sobrepoe(gradeCand, o.grade)) return false;
+    for (const a of (p.areasProibidas || [])) if (sobrepoe(gradeCand, a)) return false;
+    return true;
+  }
+
+  // pegada efetiva (largura/altura de grade) considerando a rotação de 90° em 90° — a 90°/270°
+  // a pegada gira: o que era largura vira profundidade e vice-versa (grade continua alinhada aos
+  // eixos, só troca de orientação — D-461: "preservar coordenadas e construção por grade")
+  function pegadaEfetiva(def, rotacaoGraus) {
+    const girado = rotacaoGraus === 90 || rotacaoGraus === 270;
+    return girado ? { w: def.h, h: def.w } : { w: def.w, h: def.h };
+  }
+
+  function criarTileMesh() {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x2ecc71, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 999; // sempre visível por cima da prévia semitransparente
+    return mesh;
+  }
+
+  function iniciar(def) {
+    cancelar(); // garante que não há prévia anterior pendurada
+    const geo = new THREE.BoxGeometry(def.w, def.alt, def.h);
+    const mat = new THREE.MeshLambertMaterial({ color: def.cor, transparent: true, opacity: 0.55, depthTest: true });
+    const mesh = new THREE.Mesh(geo, mat);
+    scene.add(mesh);
+    const tilesGrupo = new THREE.Group();
+    for (let i = 0; i < def.w * def.h; i++) tilesGrupo.add(criarTileMesh());
+    scene.add(tilesGrupo);
+    ativo = { def, mesh, tilesGrupo, gradeAtual: null, valido: false, rotacaoGraus: 0, centro: null };
+    for (const b of botoes) b.visible = true;
+  }
+
+  // reaplica a grade (mesmo centro aproximado) com a pegada atual — usado tanto no arraste quanto
+  // logo depois de girar, pra não precisar duplicar a lógica de validação/pintura dos tiles
+  function aplicarGrade(gx, gy) {
+    const { def, rotacaoGraus } = ativo;
+    const { w, h } = pegadaEfetiva(def, rotacaoGraus);
+    const gradeCand = { x: gx, y: gy, w, h };
+    const valido = validar(gradeCand);
+    const baseY = pisoAtivo().y;
+    ativo.gradeAtual = gradeCand;
+    ativo.valido = valido;
+    ativo.mesh.position.set(gx + w / 2, baseY + def.alt / 2, gy + h / 2);
+    ativo.mesh.rotation.y = THREE.MathUtils.degToRad(rotacaoGraus);
+    ativo.mesh.material.color.set(valido ? 0x2ecc71 : 0xe74c3c);
+    let i = 0;
+    for (let ix = 0; ix < w; ix++) for (let iy = 0; iy < h; iy++) {
+      const t = ativo.tilesGrupo.children[i++];
+      t.visible = true;
+      t.position.set(gx + ix + 0.5, baseY + 0.02, gy + iy + 0.5);
+      t.material.color.set(valido ? 0x2ecc71 : 0xe74c3c);
+    }
+    // sobra de tiles (quando a pegada girada usa menos células que o total alocado — não acontece
+    // aqui pois w*h não muda com a rotação de 90°, mas fica defensivo caso catálogo mude no futuro)
+    for (; i < ativo.tilesGrupo.children.length; i++) ativo.tilesGrupo.children[i].visible = false;
+    posicionarBotoes();
+  }
+
+  // deriva o canto (gx,gy) a partir do ÚNICO centro contínuo armazenado + da pegada efetiva atual,
+  // e pinta/valida nessa posição — chamado tanto pelo arraste quanto pelo giro, sempre a partir do
+  // mesmo `ativo.centro`, nunca de uma grade já arredondada (é isso que elimina o acúmulo de erro)
+  function aplicarCentro() {
+    const { def, rotacaoGraus, centro } = ativo;
+    const { w, h } = pegadaEfetiva(def, rotacaoGraus);
+    aplicarGrade(Math.round(centro.x - w / 2), Math.round(centro.z - h / 2));
+  }
+
+  function mover(ndcX, ndcY) {
+    if (!ativo) return;
+    raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+    const alvo = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(planoAtivo(), alvo)) return;
+    // o arraste É a única ação que atualiza o centro contínuo (independente do ângulo de câmera,
+    // pois vem de um raio contra o plano do piso, não de coordenada de tela)
+    ativo.centro = { x: alvo.x, z: alvo.z };
+    aplicarCentro();
+  }
+
+  function girar() {
+    if (!ativo) return;
+    // só muda a orientação — o centro (ativo.centro) fica intocado, de propósito (ver nota no
+    // topo do arquivo: é isso que impede a peça de "andar" em giros consecutivos)
+    ativo.rotacaoGraus = (ativo.rotacaoGraus + 90) % 360;
+    aplicarCentro();
+  }
+
+  // posiciona os 3 botões em TRIÂNGULO (pedido do Ítalo, pra evitar toque acidental entre eles):
+  // Confirmar à esquerda e Cancelar à direita, na mesma altura; Girar no centro, mais baixo — por
+  // serem sprites, cada um já vira de frente pro jogador sozinho, em qualquer azimute/inclinação.
+  // "Mais baixo" usa só o eixo Y (pra cima do mundo): como a inclinação da câmera é sempre fixa e
+  // só o azimute gira (em torno do próprio eixo Y), um deslocamento em Y projeta pra baixo na tela
+  // de forma consistente, em qualquer ângulo de rotação da câmera.
+  function posicionarBotoes() {
+    // antes do primeiro mover() (1º quadro logo após escolher o móvel na paleta, dedo ainda não
+    // tocou a tela), ainda não há gradeAtual — fica esperando o primeiro mover() posicionar
+    if (!ativo || !ativo.gradeAtual) return;
+    const { def, gradeAtual, rotacaoGraus } = ativo;
+    const { w, h } = pegadaEfetiva(def, rotacaoGraus);
+    const cx = gradeAtual.x + w / 2, cz = gradeAtual.y + h / 2;
+    const direita = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+    // escala e espaçamento compensam o zoom, pra ficarem com tamanho de toque confortável e
+    // constante na tela, mesmo a câmera ortográfica mudando de escala (mesma ideia da "escala
+    // inversa das etiquetas" já usada na câmera da Amostra 2)
+    const esp = 0.95 / camEstado.zoom;
+    const queda = 0.6 / camEstado.zoom;
+    const escala = 0.62 / camEstado.zoom;
+    // Estudo 2, correção da rodada de 09/12/2026 (7): a altura dos botões era um valor fixo do
+    // mundo (0,12), que no Estudo 1 (piso único em y=0) fica logo acima do chão. Com múltiplos
+    // pavimentos, e sobretudo com o pavimento superior agora acompanhando a elevação visual ao
+    // vivo (pisoAtivo().y pode chegar a dezenas de unidades), um valor fixo deixava os botões bem
+    // abaixo da prévia real — perto do chão do térreo, na prática — e em certos ângulos de câmera
+    // essa posição baixa demais projetava na tela sob a barra de botões fixa (HTML) do rodapé,
+    // "engolindo" o toque antes de chegar aos botões 3D. Corrigido: a altura parte da altura REAL
+    // do pavimento ativo (mesma base usada na prévia/tiles), não de um valor fixo do mundo.
+    const alturaTopo = pisoAtivo().y + 0.12;
+    const base = new THREE.Vector3(cx, alturaTopo, cz);
+    btnConfirmar.position.copy(base).addScaledVector(direita, -esp);
+    btnCancelar.position.copy(base).addScaledVector(direita, esp);
+    btnRotacionar.position.set(cx, alturaTopo - queda, cz); // centro, mais baixo — forma o triângulo
+    for (const b of botoes) b.scale.set(escala, escala, 1);
+    btnConfirmar.material.opacity = ativo.valido ? 1 : 0.35;
+
+    // Estudo 2, correção da rodada de 09/12/2026 (8), pedido do Ítalo ("solução que ELIMINE, não
+    // apenas reduza"): em vez de só aproximar a altura dos botões da altura real do pavimento (o
+    // que reduzia a chance de sobreposição com a barra fixa (HTML) do rodapé, mas não garantia
+    // nada para todo ângulo/zoom/posição de grade possível), agora limitamos a posição dos botões
+    // diretamente em ESPAÇO DE TELA, todo quadro: cada botão é projetado pra NDC e, se qualquer uma
+    // de suas bordas (não só o centro — por isso somamos aqui a meia-largura/meia-altura do
+    // próprio sprite) ultrapassar a área seguramente visível/tocável da tela, a posição é
+    // "empurrada" de volta pra dentro em espaço de tela — e só então convertida de volta pra
+    // espaço 3D (projetar/desprojetar numa câmera ortográfica é uma transformação exata, sem a
+    // distorção que teria numa câmera em perspectiva), preservando o visual do botão (ele só
+    // desliza na tela, nunca muda de tamanho/orientação). Dois limites independentes, achados por
+    // dois motivos diferentes nos testes desta rodada:
+    //  - de BAIXO: pra nunca cair atrás da barra de botões fixa (HTML) do rodapé — depende da
+    //    altura REAL dessa barra (varia com o tamanho da tela), por isso vem de fora
+    //    (`limiteInferiorNDC`, fornecido pelo Estudo 2, recalculado a cada chamada).
+    //  - dos LADOS (esquerda/direita): o deslocamento horizontal dos botões confirmar/cancelar
+    //    (`esp`, acima) é um valor fixo em unidades de MUNDO; numa tela estreita/retrato, o
+    //    frustum ortográfico horizontal é proporcionalmente mais estreito (escala com o aspect
+    //    ratio), então o MESMO deslocamento em mundo pode jogar um dos dois botões pra fora da
+    //    tela — achado testando ângulos/zooms variados no térreo num celular estreito. Esse limite
+    //    não depende de nenhum elemento HTML, só do próprio frustum da câmera (sempre -1..1 em
+    //    NDC), com uma margem de segurança fixa.
+    // Isso vale pros 3 botões e pra qualquer um dos dois pavimentos, sem exceção — é uma garantia
+    // por construção, não uma redução estatística da chance de o botão ficar inacessível.
+    {
+      // meia-altura/meia-largura do sprite em NDC: o frustum ortográfico tem altura
+      // (camera.top-camera.bottom) e largura (camera.right-camera.left) em unidades de mundo,
+      // mapeadas pro intervalo NDC [-1,1] (2 unidades) em cada eixo — então a meia-altura/
+      // meia-largura do sprite (escala/2) em mundo vira (escala/2)*2/extensão = escala/extensão.
+      const metadeAlturaNdc = escala / (camera.top - camera.bottom);
+      const metadeLarguraNdc = escala / (camera.right - camera.left);
+      const MARGEM_LADO_NDC = 0.04; // margem de segurança extra nas bordas esquerda/direita
+      const ndcMinimoYCentro = limiteInferiorNDC ? limiteInferiorNDC() + metadeAlturaNdc : -Infinity;
+      const ndcMinimoXCentro = -1 + MARGEM_LADO_NDC + metadeLarguraNdc;
+      const ndcMaximoXCentro = 1 - MARGEM_LADO_NDC - metadeLarguraNdc;
+      for (const b of botoes) {
+        const ndc = b.position.clone().project(camera);
+        let mudou = false;
+        if (ndc.y < ndcMinimoYCentro) { ndc.y = ndcMinimoYCentro; mudou = true; }
+        if (ndc.x < ndcMinimoXCentro) { ndc.x = ndcMinimoXCentro; mudou = true; }
+        else if (ndc.x > ndcMaximoXCentro) { ndc.x = ndcMaximoXCentro; mudou = true; }
+        if (mudou) b.position.copy(ndc.unproject(camera));
+      }
+    }
+  }
+
+  // testa se o toque (NDC) acertou algum botão flutuante — chamado ANTES de mover a prévia
+  function testarBotao(ndcX, ndcY) {
+    if (!ativo || !ativo.gradeAtual) return null; // botões só valem depois do 1º mover() posicioná-los
+    raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+    const hits = raycaster.intersectObjects(botoes, false);
+    if (!hits.length) return null;
+    const alvo = hits[0].object;
+    if (alvo === btnRotacionar) { girar(); return 'rotacionar'; }
+    if (alvo === btnConfirmar) { confirmar(); return 'confirmar'; }
+    if (alvo === btnCancelar) { cancelar(); return 'cancelar'; }
+    return null;
+  }
+
+  function confirmar() {
+    if (!ativo || !ativo.valido) return false;
+    const { def, gradeAtual, mesh } = ativo;
+    mesh.material.transparent = false;
+    mesh.material.opacity = 1;
+    mesh.material.color.set(def.cor);
+    const nomeAnterior = pisoAtivoNome;
+    pisoAtivo().objetos.push({ mesh, grade: gradeAtual });
+    scene.remove(ativo.tilesGrupo);
+    for (const b of botoes) b.visible = false;
+    ativo = null;
+    if (aoConfirmar) aoConfirmar(nomeAnterior, gradeAtual);
+    return true;
+  }
+
+  function cancelar() {
+    if (!ativo) { for (const b of botoes) b.visible = false; return; }
+    scene.remove(ativo.mesh);
+    scene.remove(ativo.tilesGrupo);
+    for (const b of botoes) b.visible = false;
+    ativo = null;
+  }
+
+  return {
+    iniciar, mover, girar, confirmar, cancelar, testarBotao, definirPisoAtivo,
+    get pisoAtivoNome() { return pisoAtivoNome; },
+    // chamado a cada quadro pelo laço principal (não só ao mover/girar) — os botões têm que
+    // continuar alinhados ao eixo "direita" da câmera mesmo girando só a câmera (2 dedos), sem
+    // tocar na prévia
+    atualizarBotoes: () => posicionarBotoes(),
+    // só para o teste automatizado mirar o toque exatamente onde o botão está, sem adivinhar
+    // coordenadas de tela — o mesmo princípio do gancho __ndcDeMundo já usado no estudo
+    posicoesBotoes: () => ({
+      girar: btnRotacionar.position.clone(),
+      confirmar: btnConfirmar.position.clone(),
+      cancelar: btnCancelar.position.clone(),
+    }),
+    get rotacaoGraus() { return ativo ? ativo.rotacaoGraus : null; },
+    get gradeAtual() { return ativo ? { ...ativo.gradeAtual } : null; },
+    get ativo() { return !!ativo; },
+    get valido() { return !!ativo && ativo.valido; },
+  };
+}
