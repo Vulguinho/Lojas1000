@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lojas 1000 — Comparativo visual dos dois pavimentos</title>
+<meta name="claude:search" content="Apresentação comparativa de um jogo de loja em 2.5D isométrico com dois pavimentos. Mostra a mesma loja em três níveis de zoom, em telas de celular em retrato e paisagem lado a lado, com a conexão entre os andares, a planta do andar de cima e uma simulação de navegar e construir. Estudo ilustrativo, sem valores definitivos.">
+<style>
+/* VOICE: estudo técnico, calmo, legível no celular.
+   IDEA: prancha de avaliação de um diretor de arte, telas lado a lado.
+   PICTURE: as próprias telas de celular com a loja.
+   COLOUR and TYPE: branco, tinta escura, vermelho da marca como acento; system-ui.
+   LAYOUT: uma coluna; cada nível de zoom é uma faixa com retrato e paisagem lado a lado. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15161a);--ink:light-dark(#1d1d21,#ececef);--mut:light-dark(#62626b,#a3a3ad);--line:light-dark(#dedee3,#34343b);--card:light-dark(#f6f6f8,#1e1f24);--acc:#c8102e;--ok:light-dark(#1f7a4d,#5cc98f);--part:light-dark(#9a6700,#e0b04a);--no:light-dark(#b3261e,#ff8a80);--note:light-dark(#fff6dc,#2b2616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+.band{padding:24px max(4vw,14px);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:0 0 8px;text-wrap:balance}h2{font-size:21px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 6px}
+p,li{max-width:75ch}.mut{color:var(--mut);font-size:14px}.note{background:var(--note);border-radius:10px;padding:10px 14px;margin:10px 0}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:8px max(4vw,14px);border-bottom:1px solid var(--line);font-size:14px}.nav a{flex:none;color:var(--ink);padding:6px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,.tg{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pair{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px;align-items:flex-start}
+.fit .pair{overflow:visible}.fit .ph.p{flex:0 1 31%}.fit .ph.l{flex:0 1 69%}.fit .ph svg{width:100%!important;height:auto!important}
+.ph{flex:none}.ph .fr{background:#111;border-radius:18px;padding:6px;display:inline-block}.ph svg{display:block;border-radius:12px 12px 0 0;background:#cfe3ee}
+.hud{background:#2a2a30;color:#aaa;font-size:12px;text-align:center;border-radius:0 0 12px 12px;display:flex;align-items:center;justify-content:center}
+.nohud .hud{display:none}.nohud .ph svg{border-radius:12px}
+.cap{font-size:13px;color:var(--mut);margin-top:4px;max-width:420px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{font-weight:600}
+td.n{text-align:right;white-space:nowrap}.scroll{overflow-x:auto}
+.y{color:var(--ok);font-weight:600}.pa{color:var(--part);font-weight:600}.x{color:var(--no);font-weight:600}
+.nolab .lab{display:none}
+svg text{font:11px system-ui,sans-serif}
+.leg span{display:inline-flex;align-items:center;gap:5px;margin:2px 12px 2px 0;font-size:14px}.leg i{width:13px;height:13px;border-radius:3px;border:1px solid #0003;display:inline-block}
+#sim{touch-action:none;cursor:grab}
+.simhud{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#2a2a30;border-radius:0 0 12px 12px}
+.simhud button{min-height:48px;background:#3a3a42;color:#fff;border-color:#55555f}.simhud button[aria-pressed=true]{background:#fff;color:#111}
+#simout{min-height:3em}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Dois pavimentos: como o jogador vê a loja em cada zoom</h1>
+<p>Comparativo visual do estudo atual: linha tracejada com setas, guias tracejadas nos cantos, separação que muda com o zoom e escada com a mesma geometria. As telas estão em <b>tamanho real aproximado</b>: 1 dp ≈ 1 px do navegador.</p>
+<div class="note"><b>Só estudo, nada aprovado.</b> Planta 14×18 na posição C, H = 2,5, Hc = 1,8, e = 0, K = 6, separação de 240 e 96 px e zooms de 1,6× e 2,6× são <b>referências provisórias</b>. Arte em blocos simples, não é a arte final. O GDD e o protótipo não foram alterados. O poço translúcido não é usado aqui. Ideias minhas estão marcadas com ⚠.</div>
+<div class="leg"><span><i style="background:#1e3a8a"></i>funcionário (uniforme azul-escuro ⚠)</span><span><i style="background:#e67e22"></i>clientes (cores variadas)</span><span><i style="background:#2563eb"></i>linha de conexão</span><span><i style="background:#f2c94c"></i>chegada da escada</span><span><i style="background:#262626"></i>vão no piso</span></div>
+</div>
+<nav class="nav"><a href="#zoom">1. Zoom × tela</a><a href="#conexao">2. Conexão</a><a href="#andar">3. Andar de cima</a><a href="#identifica">4. O que se identifica</a><a href="#simula">5. Simulação</a><a href="#pendencias">6. Pendências</a></nav>
+
+<section class="band" id="zoom">
+<h2>1. Três zooms, retrato e paisagem lado a lado</h2>
+<p class="mut">Retrato 411×685 dp e paisagem 914×308 dp de área de jogo, mais a faixa do HUD (suposição do estudo: 1/4 da altura, D-236; posição a definir). No celular, gire o aparelho para ver a paisagem inteira, ou use "ajustar à tela".</p>
+<div class="ctl"><button id="bFit" aria-pressed="false">Ajustar à tela</button><button id="bLab" aria-pressed="true">Rótulos</button><button id="bHud" aria-pressed="true">Faixa do HUD</button></div>
+<div id="rows"></div>
+</section>
+
+<section class="band" id="conexao">
+<h2>2. Conexão dos pavimentos em detalhe</h2>
+<p>Recortes ampliados 2× da mesma imagem (retrato). A <b>linha tracejada azul com setas</b> sai do topo da escada no térreo e chega ao ponto amarelo no andar de cima. As <b>guias tracejadas cinza</b> ligam os quatro cantos do andar ao contorno que ele ocupa no térreo. A <b>escada</b> é sempre a mesma: 9 degraus, H = 2,5 u, só muda de tamanho com o zoom.</p>
+<div class="pair" id="crops"></div>
+</section>
+
+<section class="band" id="andar">
+<h2>3. Organização do andar de cima (14×18, posição C)</h2>
+<div class="pair" style="flex-wrap:wrap"><svg id="plan" width="380" height="480" style="background:var(--card);border-radius:12px;max-width:100%;height:auto" viewBox="0 0 380 480"></svg><div style="flex:1;min-width:260px" id="planinfo"></div></div>
+</section>
+
+<section class="band" id="identifica">
+<h2>4. O que o jogador consegue identificar em cada zoom</h2>
+<p class="mut">Tamanho na tela (largura × altura, em dp) da caixa que envolve cada objeto. O veredito usa um critério meu ⚠: o menor lado ≥ 24 dp <span class="y">identifica</span>, de 12 a 24 dp <span class="pa">em parte</span>, abaixo de 12 dp <span class="x">não</span>. Precisa ser confirmado no celular com a arte final.</p>
+<div class="scroll" id="idtab"></div>
+<div class="note" id="leitura"></div>
+</section>
+
+<section class="band" id="simula">
+<h2>5. Simulação: navegar e construir</h2>
+<p>Arraste para mover a câmera, use − e + para trocar o zoom e toque num tile para ver o que o toque acertou. O alternador <b>Térreo / Andar de cima</b> só aparece no modo <b>Construir</b>.</p>
+<p class="mut">⚠ Ideia minha para o Construir: o andar escolhido aparece completo e o outro fica escondido (Térreo) ou reduzido ao contorno do piso (Andar de cima). Troca de zoom sem animação, para manter a página leve.</p>
+<div class="ctl"><button data-o="p" aria-pressed="true" class="so">Retrato</button><button data-o="l" aria-pressed="false" class="so">Paisagem</button></div>
+<div style="overflow-x:auto"><div class="ph" id="simph"><div class="fr"><svg id="sim"></svg><div class="simhud" id="simhud"></div></div></div></div>
+<div id="simout" class="note">Toque num tile da tela acima.</div>
+</section>
+
+<section class="band" id="pendencias">
+<h2>6. Problemas que ainda precisam ser resolvidos</h2>
+<div id="pend"></div>
+</section>
+
+<svg width="0" height="0" style="position:absolute;left:-9999px" aria-hidden="true"><defs id="defs"></defs></svg>
+<script>
+{
+const I=(x,y,z=0)=>[(x-y)*16,(x+y)*8-z];
+const UPX=19.6,HU=2.5,HP=HU*UPX,K=6;
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const poly=(a,f,e='')=>`<polygon points="${pts(a)}" fill="${f}" ${e}/>`;
+const flat=(x,y,w,h,z,f,e='')=>poly([I(x,y,z),I(x+w,y,z),I(x+w,y+h,z),I(x,y+h,z)],f,e);
+const shade=(c,f)=>{const n=parseInt(c.slice(1),16),g=v=>Math.min(255,Math.round(v*f));return`rgb(${g(n>>16)},${g(n>>8&255)},${g(n&255)})`};
+function box(x,y,w,h,z0,ht,c,e='stroke="#0002" stroke-width=".5"'){const z1=z0+ht;
+ return poly([I(x+w,y,z1),I(x+w,y+h,z1),I(x+w,y+h,z0),I(x+w,y,z0)],shade(c,.8),e)+poly([I(x,y+h,z1),I(x+w,y+h,z1),I(x+w,y+h,z0),I(x,y+h,z0)],shade(c,.65),e)+poly([I(x,y,z1),I(x+w,y,z1),I(x+w,y+h,z1),I(x,y+h,z1)],c,e)}
+function face(x,y,w,h,z0,f,z1,z2,fill){if(w>=h){const a=x+w*f[0],b=x+w*f[1];return poly([I(a,y+h,z0+z1),I(b,y+h,z0+z1),I(b,y+h,z0+z2),I(a,y+h,z0+z2)],fill)}const a=y+h*f[0],b=y+h*f[1];return poly([I(x+w,a,z0+z1),I(x+w,b,z0+z1),I(x+w,b,z0+z2),I(x+w,a,z0+z2)],fill)}
+function obj(t,x,y,w,h,z){switch(t){
+ case'tv':return box(x,y,w,h,z,10,'#4a90d9')+face(x,y,w,h,z,[.08,.92],3,9,'#10243d');
+ case'fr':return box(x,y,w,h,z,18,'#e6efef')+face(x,y,w,h,z,[.46,.54],2,16,'#8fa5a8');
+ case'frs':return box(x+.15,y+.15,w-.3,h-.3,z,13,'#e6efef')+face(x+.15,y+.15,w-.3,h-.3,z,[.4,.6],2,11,'#8fa5a8');
+ case'sofa':return box(x,y,w,h,z,5,'#8e5bb5')+box(x,y,w,.35,z,11,'#7a47a0');
+ case'bed':return box(x,y,w,h,z,5,'#e9a3b8')+box(x+.1,y+.1,w-.2,.6,z+5,2,'#ffffff');
+ case'wash':return box(x,y,w,h,z,14,'#f4f4f4')+face(x,y,w,h,z,[.3,.7],3,11,'#6b7c8f');
+ case'shelf':return box(x,y,w,h,z,20,'#d98c3a')+face(x,y,w,h,z,[.08,.92],6,7.5,'#7a4a12')+face(x,y,w,h,z,[.08,.92],13,14.5,'#7a4a12');
+ case'block':return box(x,y,w,h,z,20,'#5b6575')+face(x,y,w,h,z,[.35,.65],0,14,'#8d5524');
+ case'counter':return box(x,y,w,h,z,10,'#222222');
+ case'sink':return box(x+.1,y+.1,w-.2,h-.2,z,8,'#cfd8dc')+box(x+.3,y+.3,w-.6,h-.6,z+8,.5,'#4f86c6');
+ case'micro':return box(x+.15,y+.15,w-.3,h-.3,z,9,'#9e9e9e')+box(x+.25,y+.25,w-.5,h-.5,z+9,6,'#e0e0e0')+face(x+.25,y+.25,w-.5,h-.5,z+9,[.15,.7],1,5,'#333');
+ case'table':return box(x+.1,y+.1,w-.2,h-.2,z,7,'#8b5a2b');
+ case'chair':return box(x+.3,y+.3,.4,.4,z,4,'#c0392b')+box(x+.3,y+.3,.4,.1,z+4,5,'#a93226');
+ }return box(x,y,w,h,z,8,'#999')}
+const EMP='#1e3a8a';
+function person(x,y,z,c,sit){const h=sit?10:18;return box(x-.17,y-.17,.34,.34,z,h,c,'stroke="#0003" stroke-width=".4"')+box(x-.14,y-.14,.28,.28,z+h,8,'#f1c27d','stroke="#0003" stroke-width=".4"')}
+// térreo 15×24 (cenário ilustrativo)
+const G=[[5,2,4,1,'tv'],[5,5,4,1,'tv'],[11,2,1,4,'tv'],[13,3,1,6,'tv'],[11,8,1,4,'fr'],[5,8,3,2,'sofa'],[9,6,1,2,'shelf'],[11,13,2,3,'bed'],[5,14,4,1,'tv'],[6,16,2,1,'fr'],[2,20,1,4,'tv'],[4,19,2,2,'wash'],[4,21,4,1,'tv'],[9,21,2,1,'fr'],[12,21,2,3,'sofa']];
+const GP=[[3.5,19.5,'#e67e22'],[7,20.5,EMP],[10,19.5,'#6a1b9a'],[13,19.5,'#00838f'],[6,3.5,'#c0392b'],[9.5,9.5,EMP],[10,14.5,'#2e7d32'],[12.5,7,'#e67e22'],[8,18.5,'#00838f'],[13.5,12,EMP]];
+// andar de cima: objetos com x já em coordenadas do térreo (colunas 1..14 → x 1..15)
+const U=[[1,0,3,3,'block'],[10,1,5,1,'counter'],[4,3,1,1,'sink'],[5,3,1,1,'micro'],[6,3,1,1,'frs'],[6,4,2,1,'table'],[5,4,1,1,'chair'],[8,4,1,1,'chair'],[6,5,1,1,'chair'],[7,5,1,1,'chair'],
+ [5,8,1,4,'tv'],[10,8,4,1,'tv'],[10,11,4,1,'fr'],[2,13,2,3,'sofa'],[5,15,6,1,'tv'],[11,13,2,3,'bed']];
+const UP=[[11.5,.5,EMP],[12.5,.5,EMP],[13.5,.5,EMP],[11.5,3.5,'#2e7d32'],[12.5,4.5,'#e67e22'],[11.5,5.5,'#6a1b9a'],[6.5,5.5,EMP,1],[7.5,4.5,EMP,1],[3.5,4.5,EMP],[7.5,9.5,'#6a1b9a'],[12,10,'#e67e22'],[9,13.5,'#2e7d32'],[4.5,12,'#c0392b']];
+const STAIR={x:1,y:6,w:3,n:9};
+function gridPath(x0,y0,w,h){let g='';for(let i=1;i<w;i++){const a=I(x0+i,y0),b=I(x0+i,y0+h);g+=`M${a[0]},${a[1]}L${b[0]},${b[1]}`}for(let j=1;j<h;j++){const a=I(x0,y0+j),b=I(x0+w,y0+j);g+=`M${a[0]},${a[1]}L${b[0]},${b[1]}`}return`<path d="${g}" stroke="#0000001f" stroke-width=".6" fill="none"/>`}
+function groundSVG(){let s=flat(0,0,15,24,0,'#d9d2c3','stroke="#8a826f" stroke-width="1"')+gridPath(0,0,15,24)+flat(6,23,3,1,0,'#b33a3a');
+ const it=G.map(o=>({k:o[0]+o[1],h:()=>obj(o[4],o[0],o[1],o[2],o[3],0)}));GP.forEach(p=>it.push({k:p[0]+p[1]+.2,h:()=>person(p[0],p[1],0,p[2])}));
+ for(let i=1;i<=8;i++){const y=STAIR.y+STAIR.n-i;it.push({k:STAIR.x+y,h:()=>box(STAIR.x,y,STAIR.w,1,0,i*HP/9,'#a1887f')})}
+ it.push({k:18,h:()=>box(7,11,2,2,0,HP,'#8a8a8a')});
+ [13,11,9].forEach(y=>it.push({k:STAIR.x+y+.9,h:()=>{const c=I(2.5,y+.5,(15-y)*HP/9+1);return`<path d="M${c[0]-7},${c[1]+3}L${c[0]},${c[1]-6}L${c[0]+7},${c[1]+3}" fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-linejoin="round"/>`}}));
+ it.sort((a,b)=>a.k-b.k);return s+it.map(o=>o.h()).join('')}
+function slabSVG(){let s=poly([I(15,0,0),I(15,18,0),I(15,18,-6),I(15,0,-6)],'#a79b82')+poly([I(1,18,0),I(15,18,0),I(15,18,-6),I(1,18,-6)],'#8f846c');
+ s+=flat(1,0,14,18,0,'#efe8d8','stroke="#8a826f" stroke-width="1"')+gridPath(1,0,14,18)+flat(10,3,5,3,0,'#cfe6ff')+flat(4,3,5,3,0,'#f3e1b5')+flat(10,0,5,1,0,'#d8d2c2')+flat(2,3,1,3,0,'#6fcf97')+flat(1,6,3,1,0,'#f2c94c')+flat(1,7,3,K,0,'#262626');
+ const o=U.map(a=>({k:a[0]+a[1],h:()=>obj(a[4],a[0],a[1],a[2],a[3],0)}));UP.forEach(p=>o.push({k:p[0]+p[1]+.2,h:()=>person(p[0],p[1],0,p[2],p[3])}));
+ o.push({k:18,h:()=>box(7,11,2,2,0,32,'#8a8a8a')});o.sort((a,b)=>a.k-b.k);return s+o.map(a=>a.h()).join('')}
+document.getElementById('defs').innerHTML=`<g id="gnd">${groundSVG()}</g><g id="gflat">${flat(0,0,15,24,0,'#e4e0d6','stroke="#8a826f" stroke-width="1"')+gridPath(0,0,15,24)}</g><g id="slab">${slabSVG()}</g>`;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*u;
+function guides(z){const C=[[1,0],[15,0],[15,18],[1,18]];let s='';C.forEach(p=>{const a=I(p[0],p[1],0),b=I(p[0],p[1],z-6);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#374151" stroke-width="1.6" stroke-dasharray="5 4"/>`});
+ return s+`<polygon points="${pts(C.map(p=>I(p[0],p[1],0)))}" fill="none" stroke="#374151" stroke-width="1.6" stroke-dasharray="5 4"/>`}
+function conn(z){const a=I(2.5,6.5,HP),b=I(2.5,6.5,z);let s=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6 5"/>`;
+ const n=Math.max(1,Math.floor((z-HP)/70));for(let i=1;i<=n;i++){const y=a[1]+(b[1]-a[1])*i/(n+1),x=a[0];s+=`<path d="M${x-6},${y+4}L${x},${y-5}L${x+6},${y+4}" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/>`}
+ return s+`<circle cx="${a[0]}" cy="${a[1]}" r="4.5" fill="#2563eb"/><circle cx="${b[0]}" cy="${b[1]}" r="4.5" fill="#f2c94c" stroke="#2563eb"/>`}
+const ZFAR=240,ZMID=96,FMID=1.6,FCLOSE=2.6,SCR={p:[411,685],l:[914,308]};
+const B=(()=>{const P=[I(0,0,0),I(15,0,0),I(15,24,0),I(0,24,0),I(1,0,ZFAR+34),I(15,0,ZFAR+34),I(15,18,ZFAR-6),I(1,18,ZFAR-6)];const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}})();
+const base=o=>Math.min(SCR[o][0]/(B.x1-B.x0),SCR[o][1]/(B.y1-B.y0))*.97;
+// níveis: z = separação, f = zoom, t = posição do centro (0 = loja inteira, 1 = centro do térreo), mode: both|ground|upper
+const LV=[{id:'far',nm:'Afastado',z:ZFAR,f:1,t:0,mode:'both'},{id:'mid',nm:'Intermediário',z:ZMID,f:FMID,t:.5,mode:'both'},{id:'close',nm:'Aproximado',z:HP,f:FCLOSE,t:1,mode:'ground'},{id:'up',nm:'Aproximado, andar de cima (só no Construir ⚠)',z:0,f:FCLOSE,t:1,mode:'upper'}];
+function cam(L,o,dx=0,dy=0){const W=SCR[o][0],H=SCR[o][1],zm=base(o)*L.f;let c;
+ if(L.mode==='upper')c=I(8,9,L.z);else if(L.mode==='upperC')c=I(8,9,L.z);else{const fc=[(B.x0+B.x1)/2,(B.y0+B.y1)/2],gc=I(7.5,12,0);c=[lerp(fc[0],gc[0],L.t),lerp(fc[1],gc[1],L.t)]}
+ return{W,H,zm,tx:W/2-c[0]*zm+dx,ty:H/2-c[1]*zm+dy}}
+const scr=(p,x,y,z)=>{const w=I(x,y,z);return[w[0]*p.zm+p.tx,w[1]*p.zm+p.ty]};
+const LABG=[['Escada',2.5,11,0],['Entrada',7.5,23.5,0],['Setores (térreo)',8,15,0]];
+const LABU=[['Estoque',2.5,1.5],['Caixas',12.5,1.5],['Refeitório',6.5,4.5],['Chegada',2.5,6.5],['Área comercial',9,12.5]];
+function labels(L,o,p){const out=[];const add=(t,s)=>{if(s[0]<4||s[0]>p.W-4||s[1]<10||s[1]>p.H-4)return;const w=t.length*6.1+10;let x=Math.min(Math.max(s[0]-w/2,2),p.W-w-2);out.push(`<g class="lab"><circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="2.5" fill="#c8102e"/><rect x="${x.toFixed(1)}" y="${(s[1]-24).toFixed(1)}" width="${w.toFixed(1)}" height="16" rx="8" fill="#fff" stroke="#c8102e"/><text x="${(x+w/2).toFixed(1)}" y="${(s[1]-12.5).toFixed(1)}" text-anchor="middle" fill="#111">${t}</text></g>`)};
+ if(L.mode!=='upper')LABG.forEach(l=>add(l[0],scr(p,l[1],l[2],0)));
+ if(L.mode!=='ground')LABU.forEach(l=>add(l[0],scr(p,l[1],l[2],L.z)));return out.join('')}
+function scene(L,o,opt={}){const p=cam(L,o);const vb=opt.vb||[0,0,p.W,p.H];const w=opt.w||p.W,h=opt.h||p.H;
+ let g=`<use href="#${L.mode==='upper'?'gflat':'gnd'}"/>`;
+ if(L.mode==='both')g+=guides(L.z);
+ if(L.mode!=='ground')g+=`<use href="#slab" transform="translate(0,${(-L.z).toFixed(1)})"/>`;
+ if(L.mode==='both')g+=conn(L.z);
+ return`<svg viewBox="${vb.join(' ')}" width="${w}" height="${h}"><g transform="translate(${p.tx.toFixed(1)},${p.ty.toFixed(1)}) scale(${p.zm.toFixed(4)})">${g}</g>${opt.nolab?'':labels(L,o,p)}</svg>`}
+const sz=(w,h,ht,z)=>[(w+h)*16*z,((w+h)*8+ht)*z];
+// objetos para a tabela: nome, w, h, altura px, pavimento
+const OB=[['Tile do piso (alvo de toque)',1,1,0,'*'],['Setor 1×2 (TV)',2,1,10,'g'],['Sofá 2×3',2,3,11,'g'],['Pessoa (funcionário ou cliente)',.34,.34,26,'*'],['Balcão do caixa 1×5',5,1,10,'u'],['Estoque 3×3',3,3,20,'u'],['Mesa do refeitório 2×1 (tamanho a definir)',1.6,.8,7,'u'],['Cadeira (tamanho a definir)',.4,.4,9,'u'],['Micro-ondas (tamanho a definir)',.5,.5,15,'u'],['Geladeira pequena (tamanho a definir)',.7,.7,13,'u'],['Pia (tamanho a definir)',.8,.8,9,'u'],['Escada 3×9',3,9,HP,'g']];
+function verdict(a,b){const m=Math.min(a,b);return m>=24?'<span class="y">identifica</span>':m>=12?'<span class="pa">em parte</span>':'<span class="x">não</span>'}
+function idTable(){let t='<table><thead><tr><th>Objeto</th>'+LV.map(L=>`<th colspan="2">${L.nm.replace(' (só no Construir ⚠)','')}</th>`).join('')+'</tr><tr><th></th>'+LV.map(()=>'<th>Retrato</th><th>Paisagem</th>').join('')+'</tr></thead><tbody>';
+ OB.forEach(r=>{t+=`<tr><td>${r[0]}</td>`;LV.forEach(L=>['p','l'].forEach(o=>{const hidden=(r[4]==='u'&&L.mode==='ground')||(r[4]==='g'&&L.mode==='upper');if(hidden){t+='<td class="n mut">oculto</td>';return}const zm=base(o)*L.f;const s=r[1]===1&&r[3]===0?[32*zm,16*zm]:sz(r[1],r[2],r[3],zm);t+=`<td class="n">${s[0].toFixed(0)}×${s[1].toFixed(0)}<br>${r[0].startsWith('Tile')?(s[1]>=48?'<span class="y">≥ 48 dp</span>':'<span class="x">&lt; 48 dp</span>'):verdict(s[0],s[1])}</td>`}));t+='</tr>'});
+ document.getElementById('idtab').innerHTML=t+'</tbody></table><p class="mut">Tile: altura do losango comparada com o alvo de toque de 48 dp recomendado pelo Material Design do Android. Pessoas e móveis do refeitório: proporções do desenho do estudo, tamanhos reais a definir.</p>'}
+function rows(){const caps={far:'Loja inteira: os dois andares separados, com a conexão e as guias.',mid:'Centro desloca para o térreo; andar de cima mais perto, ainda separado.',close:'Andar de cima escondido (fade curto); só o térreo.',up:'⚠ Hipótese: no Construir, com "Andar de cima", o refeitório pode ser visto de perto. O térreo vira só o contorno.'};
+ document.getElementById('rows').innerHTML=LV.map(L=>`<h3>${L.nm}</h3><p class="mut" style="margin:0 0 6px">${caps[L.id]} Tile ≈ ${(32*base('p')*L.f).toFixed(0)} dp no retrato e ${(32*base('l')*L.f).toFixed(0)} dp na paisagem.</p><div class="pair">${['p','l'].map(o=>`<div class="ph ${o}"><div class="fr">${scene(L,o)}<div class="hud" style="height:${Math.round(SCR[o][1]/3)}px">HUD (a definir)</div></div><div class="cap">${o==='p'?'Retrato':'Paisagem'}</div></div>`).join('')}</div>`).join('')}
+function crops(){const out=[];[LV[0],LV[1]].forEach(L=>{const p=cam(L,'p');const a=scr(p,2.5,6.5,HP),b=scr(p,2.5,6.5,L.z);const cx=a[0]+20,cy=(a[1]+b[1])/2,h=Math.abs(a[1]-b[1])+70,w=Math.max(150,h*.75);
+ out.push(`<div class="ph"><div class="fr" style="border-radius:12px">${scene(L,'p',{vb:[cx-w/2,cy-h/2,w,h].map(v=>v.toFixed(1)),w:Math.round(w*2),h:Math.round(h*2),nolab:1})}</div><div class="cap">${L.nm}: separação ${Math.round(L.z)} px; linha com ${(Math.abs(a[1]-b[1])).toFixed(0)} dp de comprimento e 2,6 × ${p.zm.toFixed(2)} ≈ ${(2.6*p.zm).toFixed(1)} dp de espessura</div></div>`)});
+ const L=LV[0],p=cam(L,'p'),c=scr(p,15,18,0),d=scr(p,15,18,L.z-6);const w=120,h=Math.abs(c[1]-d[1])+50;
+ out.push(`<div class="ph"><div class="fr" style="border-radius:12px">${scene(L,'p',{vb:[c[0]-w/2,Math.min(c[1],d[1])-25,w,h].map(v=>v.toFixed(1)),w:w*2,h:Math.round(h*2),nolab:1})}</div><div class="cap">Guia do canto inferior direito (afastado), espessura ≈ ${(1.6*p.zm).toFixed(1)} dp</div></div>`);
+ document.getElementById('crops').innerHTML=out.join('')}
+// planta
+const CL={E:'#5b6575',D:'#8d5524',L:'#6fcf97',A:'#f2c94c',V:'#262626',K:'#222',O:'#d8d2c2',q:'#cfe6ff',c:'#f3e1b5',P:'#8a8a8a','+':'#efe8d8'};
+const NM={E:'Estoque 3×3 (capacidade a definir)',D:'Porta do estoque',L:'Corredor protegido',A:'Chegada da escada (3 tiles)',V:'Vão no piso (3 × K, K = 6 provisório)',O:'Área das operadoras',K:'Balcão dos caixas 1×5',q:'Fila (tamanho a definir)',c:'Refeitório 5×3 (tamanho a definir)',P:'Pilar 2×2','+':'Área comercial'};
+function plan(){const g=Array.from({length:19},()=>Array(15).fill('+'));const S=(c0,c1,r0,r1,v)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g[r][c]=v};
+ S(1,3,1,3,'E');g[3][2]='D';S(10,14,1,1,'O');S(10,14,2,2,'K');S(10,14,3,5,'q');S(4,8,4,6,'c');S(2,2,4,6,'L');S(1,3,7,7,'A');S(1,3,8,7+K,'V');S(7,8,12,13,'P');
+ const C=24,ox=26,oy=26;let s='';for(let c=1;c<=14;c++)s+=`<text x="${ox+(c-1)*C+C/2}" y="16" text-anchor="middle" fill="#888">${c}</text>`;
+ for(let r=1;r<=18;r++){s+=`<text x="12" y="${oy+(r-1)*C+16}" text-anchor="middle" fill="#888">${r}</text>`;for(let c=1;c<=14;c++)s+=`<rect x="${ox+(c-1)*C}" y="${oy+(r-1)*C}" width="${C}" height="${C}" fill="${CL[g[r][c]]}" stroke="#0002"/>`}
+ const ic=(c,r,t,col='#111')=>`<text x="${ox+(c-1)*C+C/2}" y="${oy+(r-1)*C+16}" text-anchor="middle" font-weight="700" fill="${col}">${t}</text>`;
+ s+=ic(2,3,'D','#fff')+ic(4,4,'Pi')+ic(5,4,'Mo')+ic(6,4,'G')+ic(6,5,'M')+ic(7,5,'M')+ic(5,5,'c')+ic(8,5,'c')+ic(6,6,'c')+ic(7,6,'c')+ic(2,7,'A');
+ s+=`<text x="${ox+11*C}" y="${oy+1.62*C}" text-anchor="middle" fill="#fff" font-weight="700">CAIXAS</text><text x="${ox+2*C}" y="${oy+12*C}" fill="#fff" text-anchor="middle" font-weight="700" transform="rotate(-90 ${ox+2*C} ${oy+11.5*C})">VÃO</text>`;
+ document.getElementById('plan').innerHTML=s;
+ const cnt={};g.slice(1).forEach(r=>r.slice(1).forEach(v=>cnt[v]=(cnt[v]||0)+1));
+ document.getElementById('planinfo').innerHTML=`<table><tr><th>Área</th><th class="n">Tiles</th></tr>${Object.keys(NM).map(k=>`<tr><td><i style="display:inline-block;width:12px;height:12px;background:${CL[k]};border:1px solid #0003;margin-right:6px"></i>${NM[k]}</td><td class="n">${k==='E'?cnt.E+cnt.D:k==='D'?'—':cnt[k]}</td></tr>`).join('')}</table>
+ <p><b>Refeitório:</b> mesa (M) com 4 cadeiras (c), micro-ondas (Mo), geladeira pequena (G) e pia (Pi). A posição dos itens dentro do refeitório é ilustrativa.</p>
+ <p class="mut">Área comercial ${cnt['+']} tiles = 193 − 3 × K, válida só com H = 2,5, Hc = 1,8 e e = 0. A planta, as colunas e as linhas são referências do estudo (D-449 conferida em 4 passos da chegada à porta), não decisões.</p>`}
+// simulação
+const SIM={o:'p',lv:0,mode:'nav',fl:'g',dx:0,dy:0,hl:''};
+const simLv=()=>{const L=LV[SIM.lv];if(SIM.mode==='nav')return L;if(SIM.fl==='g')return{...L,mode:'ground',z:0};return{...L,mode:'upperC',z:L.id==='close'?HP:L.z}};
+function simDraw(){const L=simLv(),p=cam(L,SIM.o,SIM.dx,SIM.dy),sv=document.getElementById('sim');sv.setAttribute('viewBox',`0 0 ${p.W} ${p.H}`);sv.setAttribute('width',p.W);sv.setAttribute('height',p.H);
+ const showU=L.mode==='both'||L.mode==='upperC';let g=`<use href="#${L.mode==='upperC'?'gflat':'gnd'}"/>`;if(L.mode==='both')g+=guides(L.z);if(showU)g+=`<use href="#slab" transform="translate(0,${(-L.z).toFixed(1)})"/>`;if(L.mode==='both')g+=conn(L.z);
+ sv.innerHTML=`<g id="scam" transform="translate(${p.tx.toFixed(1)},${p.ty.toFixed(1)}) scale(${p.zm.toFixed(4)})">${g}<g id="shl">${SIM.hl}</g></g>`;
+ const H=document.getElementById('simhud');const b=(id,t,on)=>`<button data-a="${id}" aria-pressed="${on}">${t}</button>`;
+ H.innerHTML=b('nav','Navegar',SIM.mode==='nav')+b('build','Construir',SIM.mode==='build')+b('zo','−',false)+b('zi','+',false)+(SIM.mode==='build'?b('g','Térreo',SIM.fl==='g')+b('u','Andar de cima',SIM.fl==='u'):'')+`<span style="color:#ccc;font-size:13px;align-self:center">${LV[SIM.lv].nm.split(',')[0]}</span>`;
+ H.style.width=p.W+'px'}
+function simMove(){const L=simLv(),p=cam(L,SIM.o,SIM.dx,SIM.dy);const e=document.getElementById('scam');if(e)e.setAttribute('transform',`translate(${p.tx.toFixed(1)},${p.ty.toFixed(1)}) scale(${p.zm.toFixed(4)})`)}
+function inv(p,sx,sy,z){const wx=(sx-p.tx)/p.zm,wy=(sy-p.ty)/p.zm+z;return[(wx/16+wy/8)/2,(wy/8-wx/16)/2]}
+const UC=(()=>{const m={};const S=(x0,x1,y0,y1,v)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)m[x+','+y]=v};S(1,3,0,2,'E');S(10,14,0,0,'O');S(10,14,1,1,'K');S(10,14,2,4,'q');S(4,8,3,5,'c');S(2,2,3,5,'L');S(1,3,6,6,'A');S(1,3,7,6+K,'V');S(7,8,11,12,'P');return m})();
+function simTap(sx,sy){const L=simLv(),p=cam(L,SIM.o,SIM.dx,SIM.dy);const showU=L.mode==='both'||L.mode==='upperC',showG=L.mode!=='upperC';
+ let hitU=null,hitG=null;if(showU){const q=inv(p,sx,sy,L.z);if(q[0]>=1&&q[0]<15&&q[1]>=0&&q[1]<18)hitU=[Math.floor(q[0]),Math.floor(q[1])]}
+ if(showG){const q=inv(p,sx,sy,0);if(q[0]>=0&&q[0]<15&&q[1]>=0&&q[1]<24)hitG=[Math.floor(q[0]),Math.floor(q[1])]}
+ const out=document.getElementById('simout');let msg='';
+ if(hitU){SIM.hl=flat(hitU[0],hitU[1],1,1,L.z,'none','stroke="#c8102e" stroke-width="3"');const v=UC[hitU.join()]||'+';msg=`Toque acertou o <b>andar de cima</b>, coluna ${hitU[0]}, linha ${hitU[1]+1}: ${NM[v]}.`;if(hitG)msg+=` <span class="pa">O mesmo ponto também cobre o térreo (coluna ${hitG[0]+1}, linha ${hitG[1]+1}), que fica inacessível aqui.</span>`}
+ else if(hitG){SIM.hl=flat(hitG[0],hitG[1],1,1,0,'none','stroke="#c8102e" stroke-width="3"');msg=`Toque acertou o <b>térreo</b>, coluna ${hitG[0]+1}, linha ${hitG[1]+1}.`}
+ else{SIM.hl='';msg='Toque fora da loja.'}
+ const zm=p.zm;out.innerHTML=msg+` <span class="mut">Tile ≈ ${(32*zm).toFixed(0)}×${(16*zm).toFixed(0)} dp; modo ${SIM.mode==='nav'?'Navegar':'Construir'}.</span>`;document.getElementById('shl').innerHTML=SIM.hl}
+const sv=document.getElementById('sim');let drag=null,rq=0;
+sv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,dx:SIM.dx,dy:SIM.dy,moved:false};sv.setPointerCapture(e.pointerId)});
+sv.addEventListener('pointermove',e=>{if(!drag)return;const r=sv.getBoundingClientRect(),k=SCR[SIM.o][0]/r.width;const mx=(e.clientX-drag.x)*k,my=(e.clientY-drag.y)*k;if(Math.abs(mx)+Math.abs(my)>6)drag.moved=true;if(!drag.moved)return;SIM.dx=drag.dx+mx;SIM.dy=drag.dy+my;if(!rq)rq=requestAnimationFrame(()=>{rq=0;simMove()})});
+sv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(!d.moved){const r=sv.getBoundingClientRect(),k=SCR[SIM.o][0]/r.width;simTap((e.clientX-r.left)*k,(e.clientY-r.top)*k)}});
+sv.addEventListener('pointercancel',()=>{drag=null});
+document.getElementById('simhud').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
+ if(a==='nav'){SIM.mode='nav'}else if(a==='build'){SIM.mode='build'}else if(a==='zo'){SIM.lv=Math.max(0,SIM.lv-1)}else if(a==='zi'){SIM.lv=Math.min(2,SIM.lv+1)}else if(a==='g'||a==='u'){SIM.fl=a}
+ SIM.dx=SIM.dy=0;SIM.hl='';simDraw()});
+document.querySelectorAll('.so').forEach(b=>b.addEventListener('click',()=>{SIM.o=b.dataset.o;document.querySelectorAll('.so').forEach(x=>x.setAttribute('aria-pressed',x===b));SIM.dx=SIM.dy=0;SIM.hl='';simDraw()}));
+const tgl=(id,cls,inv0)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);document.getElementById('zoom').classList.toggle(cls,inv0?!on:on)})};
+tgl('bFit','fit',false);tgl('bLab','nolab',true);tgl('bHud','nohud',true);
+// leitura e pendências
+const tp=v=>(32*base(v)).toFixed(0),tl=v=>(32*base('l')*v).toFixed(0);
+document.getElementById('leitura').innerHTML=`<b>Minha leitura das imagens (a confirmar no celular):</b><ul style="margin:6px 0">
+<li><b>Afastado:</b> dá para ler a organização da loja: os dois andares, a escada, a linha de conexão, o balcão dos caixas, o estoque e os setores pelo comprimento e pela cor. Pessoas são pontos: vê-se onde há gente, mas não se distingue funcionário de cliente. O refeitório é uma mancha bege com pontinhos; a mesa, as cadeiras e os eletrodomésticos não se reconhecem.</li>
+<li><b>Intermediário:</b> móveis grandes e o balcão ficam claros; as pessoas começam a se separar por cor (o uniforme ajudaria ⚠). O refeitório aparece como mesa com cadeiras, mas micro-ondas, geladeira pequena e pia ainda se confundem entre si.</li>
+<li><b>Aproximado:</b> no térreo os móveis ficam claros e o funcionário se distingue pela cor do uniforme ⚠, mas a pessoa ainda tem só ≈ 18 dp de largura no retrato. O andar de cima some, então o refeitório só é visto de perto se houver um jeito de focar o andar de cima (no estudo, só o Construir ⚠).</li>
+<li><b>Paisagem:</b> em todos os zooms os objetos ficam cerca de ${Math.round((1-base('l')/base('p'))*100)}% menores que no retrato, porque a altura útil (308 dp) limita o enquadramento.</li></ul>`;
+const P=[['Legibilidade',[`No afastado o tile tem ≈ ${tp('p')} dp no retrato e ≈ ${tp('l')} dp na paisagem; pessoas e itens do refeitório ficam abaixo de 12 dp.`,'Refeitório não é identificável no afastado e fica escondido no aproximado; falta definir como o jogador acompanha esse ambiente (⚠ ícone, realce ou foco no andar de cima).','Distinguir funcionário de cliente depende de uniforme ou cor (⚠ ideia minha, não está no GDD).',`Linha de conexão fina na paisagem (≈ ${(2.6*base('l')).toFixed(1)} dp de espessura no afastado).`,'Tamanhos dos móveis do refeitório (mesa, cadeiras, micro-ondas, geladeira pequena, pia) estão a definir.']],
+ ['Enquadramento',['No afastado a paisagem usa pouco da largura: a altura é que limita, e sobram faixas laterais.','O andar de cima explodido em 240 px ocupa boa parte da tela no afastado; no retrato a escada e o topo da loja ficam pequenos.','Posição e altura do HUD (suposição de 1/4 da altura) mudam tudo isso e estão a definir.','No intermediário o centro passa para o térreo e o estoque e os caixas podem sair da tela: falta definir para onde a câmera aponta ao trocar de zoom.']],
+ ['Desempenho',['Esta página desenha a loja uma vez e reaproveita o desenho em todas as telas; arrastar só move a câmera. Testei no navegador do computador, não no celular do Ítalo (A56).','A transição animada de separação e o fade curto não foram simulados aqui (troca instantânea), para não pesar; o custo real no aparelho ainda não foi medido.','Com a arte final em pixel art, muitas pessoas e dois andares visíveis ao mesmo tempo, o custo de desenho dobra no afastado e no intermediário.']],
+ ['Interação por toque',[`A altura do tile fica abaixo do alvo de toque de 48 dp em todos os zooms, mesmo no aproximado (≈ ${(16*base('p')*FCLOSE).toFixed(0)} dp no retrato): construir tile a tile exige precisão, principalmente no afastado (≈ ${(16*base('p')).toFixed(0)} dp).`,'No afastado e no intermediário, o andar de cima cobre parte do térreo: o toque nessa área vai para o andar de cima e o térreo embaixo fica inacessível (a simulação mostra isso).','Falta definir os gestos: pinça para zoom, arrastar para mover e tocar para selecionar; e se o zoom é contínuo ou em 3 níveis fixos.','Alternador Térreo / Andar de cima só no Construir: falta definir como o jogador escolhe o andar ao navegar e o que acontece com a câmera ao alternar.']]];
+document.getElementById('pend').innerHTML=P.map(s=>`<h3>${s[0]}</h3><ul>${s[1].map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')+'<p class="mut">Nada desta página foi registrado no GDD. Valores provisórios: planta 14×18 na posição C, H = 2,5, Hc = 1,8, e = 0, K = 6, separações de 240 e 96 px, zooms de 1,6× e 2,6×.</p>';
+rows();crops();plan();idTable();simDraw();
+}
+</script>
+</body>
+</html>

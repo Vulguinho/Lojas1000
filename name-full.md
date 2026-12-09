@@ -1,0 +1,1 @@
+Desenvolvimento do Lojas 1000, um jogo tycoon de gerenciamento de uma grande loja de departamentos brasileira. O projeto inclui um Game Design Document (GDD), sistemas de construção e organização da loja, gestão de funcionários, estoque, clientes, economia e expansão. Estamos desenvolvendo um protótipo interativo em HTML, CSS e JavaScript usando Artifacts.

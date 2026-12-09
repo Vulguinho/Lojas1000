@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Lojas 1000 — Amostra jogável 1</title>
+<style>
+:root{--bg:#141b27;--pn:#1f2a3c;--pn2:#2b3a52;--tx:#eef2f8;--mu:#9fb0c8;--ac:#f6b73c;--ok:#4ade80;--bad:#f87171;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:relative;height:100%;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;display:block}#o{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+button{font:inherit;color:var(--tx);background:var(--pn2);border:1px solid #3b4d6b;border-radius:12px;min-height:44px;padding:6px 10px;touch-action:manipulation}
+button:active{transform:scale(.96)}
+#top{position:absolute;top:6px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;pointer-events:none}
+.pill{background:rgba(20,27,39,.88);border:1px solid #33445f;border-radius:20px;padding:5px 10px;font-weight:600;font-size:13px;pointer-events:auto}
+#money{color:var(--ok)}#rep{color:var(--ac);letter-spacing:1px}
+#spd{display:flex;flex-direction:column;gap:6px}
+#spd button{min-height:38px;padding:0;font-size:14px}
+#spd button.on{background:var(--ac);color:#201400;border-color:var(--ac);font-weight:700}
+#zoom{position:absolute;right:6px;top:46px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px;font-size:22px;padding:0}
+#bar{position:absolute;left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:11px;padding:3px 2px;background:rgba(31,42,60,.96)}
+#bar button.on{background:var(--ac);color:#201400;border-color:var(--ac)}
+#bar small{color:var(--mu);font-weight:400;font-size:10px}
+#bp{position:absolute;left:6px;right:6px;bottom:62px;max-width:460px;max-height:calc(25dvh - 66px);min-height:96px;overflow-y:auto;background:rgba(31,42,60,.97);border:1px solid #3b4d6b;border-radius:14px;padding:8px;display:none;box-sizing:border-box}
+#bp .g{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+#bp button{background:#6b7280;color:#fff;border-color:#4b5563;min-height:38px;font-size:13px;padding:3px 6px}
+#bp button.sal{background:#fa8072;border-color:#e46a5c}
+#bp button.lock{background:#2d333d;color:#8b929c;border-color:#1f242b}
+#bp button.on,#bp button.go{background:var(--ac);color:#201400;border-color:var(--ac);font-weight:700}
+#bp .full{grid-column:1/-1}#bp .t{font-weight:700;margin-bottom:5px}#bp .m{grid-column:1/-1;font-size:12px;color:var(--mu)}
+#info{position:absolute;left:6px;right:6px;bottom:62px;max-width:420px;max-height:calc(25dvh - 66px);min-height:80px;overflow-y:auto;box-sizing:border-box;background:rgba(31,42,60,.96);border:1px solid #3b4d6b;border-radius:14px;padding:8px 12px;display:none}
+#info h3{margin:0 0 2px;font-size:15px;padding-right:30px}#info p{margin:2px 0;color:var(--mu);font-size:13px}
+#info .x{position:absolute;top:2px;right:2px;min-height:36px;width:36px;padding:0;background:none;border:0;font-size:20px}
+.bar{height:8px;background:#0f1520;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ok)}
+#toast{position:absolute;left:50%;top:50px;transform:translateX(-50%);max-width:80%;background:rgba(246,183,60,.96);color:#201400;font-weight:600;padding:8px 14px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;z-index:30}
+#toast.on{opacity:1}
+#rpt{position:absolute;inset:0;background:rgba(10,14,22,.78);display:none;align-items:center;justify-content:center;padding:12px;z-index:20}
+#rpt .lm,#lima{background:#f4efe3;color:#2a2418;border-radius:16px;padding:14px;max-width:420px;width:100%;max-height:92%;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5);box-sizing:border-box}
+#rpt .av{width:46px;height:46px;border-radius:50%;background:#4b5563;color:#fff;font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;border:3px solid #2a2418}
+#rpt .bb{background:#fff;border:2px solid #2a2418;border-radius:12px;padding:10px 12px;margin-bottom:12px}#rpt .bb p{margin:3px 0}
+#rpt .rw{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #ddd}
+#rpt button,#lima button{width:100%;background:#2a2418;color:#f4efe3;min-height:48px;font-weight:700}
+#lima{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);margin:auto;z-index:25}
+#lima b{display:block;margin-bottom:4px}#lima p{margin:4px 0 10px;font-size:13px}
+</style></head><body>
+<div id="app"><canvas id="c"></canvas><canvas id="o"></canvas>
+<div id="top"><div class="pill" id="money"></div><div class="pill" id="clock"></div><div class="pill" id="rep"></div>
+</div>
+<div id="zoom"><div id="spd"><button data-s="0">II</button><button data-s="1" class="on">1x</button><button data-s="2">2x</button></div><button id="zi">+</button><button id="zo">−</button></div>
+<div id="toast"></div><div id="rpt"></div><div id="info"></div><div id="bp"></div>
+<div id="bar"><button id="bRep">Estoque</button><button id="bV">+ Vendedor<small>teste</small></button><button id="bC">+ Caixa<small>operadora</small></button><button id="bCen">Ver loja</button><button id="bB">Construir</button></div>
+<div id="lima"><b>Sr. Lima, gerente</b><p>Bem-vindo à Lojas 1000! Você tem R$ 10.000 e 3 vendedores. 1) Construir → Setores: monte TVs ou geladeiras (tile vermelho = não pode). 2) Estoque: compre produtos (só no dia 1 do mês). 3) + Caixa: coloque operadoras nos caixas. Os clientes entram de 0:30 a 4:30. Segure um setor por 3 segundos para movê-lo. Amostra de teste: só o que já está decidido no GDD.</p><button id="limaOk">Entendi</button></div>
+</div>
+<script>
+// Lojas 1000 — Amostra jogável 1. Cópia consolidada do protótipo (artifact original intacto) com decisões aprovadas do GDD v1.0.
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),app=$('app'),OV=$('o'),ox=OV.getContext('2d');
+const W=28,H=24,PX=2,DAY=300,MES=10,WH=62;               // D-238 grade 24 prof × 28 larg; D-203 dia 5 min; D-211 mês 10 dias
+const CFG={diaReal:{1:300,2:180}};                          // D-203: 5 min em 1x, 3 min em 2x
+const PAC=10,ATD=3,REPB=.15,MULT={neg:1,ns:1.2,q:.8};       // D-280 paciência simples 10 s (caixa 1,5x); ATD e REPB = valores do protótipo (provisórios); D-279 multiplicadores
+let vw=1,vh=1,DPR=1,cam={x:32,y:181,z:1},sel=null,speed=1,T=0,money=10000,day=1,month=1,dayT=0,rep=3,spawnT=1,cust=[],fl=[],deb=[],closed=false,sid=0;
+let st={rev:0,sales:0,served:0,exp:0};const hist=[];
+const fmt=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const pick=a=>a[Math.random()*a.length|0];
+// ---------- tela e projeção (do protótipo) ----------
+function zmin(){return Math.min(vw/840,vh/500)*.97}
+function resize(){const r=app.getBoundingClientRect();DPR=Math.min(3,window.devicePixelRatio||1);vw=Math.ceil(r.width/PX);vh=Math.ceil(r.height/PX);cv.width=vw;cv.height=vh;ctx.imageSmoothingEnabled=false;OV.width=Math.round(r.width*DPR);OV.height=Math.round(r.height*DPR);cam.z=Math.max(zmin(),cam.z)}
+addEventListener('resize',resize);resize();cam.z=zmin();
+const I=(x,y,z=0)=>[(x-y)*16,(x+y)*8-z];
+const P=(x,y,z=0)=>{const p=I(x,y,z);return[Math.round((p[0]-cam.x)*cam.z+vw/2),Math.round((p[1]-cam.y)*cam.z+vh/2)]};
+function poly(pts,c){ctx.fillStyle=c;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()}
+function sh(c,f){const n=parseInt(c.slice(1),16);const g=v=>Math.min(255,v*f)|0;return`rgb(${g(n>>16)},${g(n>>8&255)},${g(n&255)})`}
+const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
+function cube(x,y,w,d,h,c,z0=0){const a=P(x,y,h+z0),b=P(x+w,y,h+z0),cc=P(x+w,y+d,h+z0),dd=P(x,y+d,h+z0),c0=P(x+w,y+d,z0),d0=P(x,y+d,z0),b0=P(x+w,y,z0);
+poly([dd,cc,c0,d0],sh(c,.88));poly([b,cc,c0,b0],sh(c,.62));poly([a,b,cc,dd],sh(c,1.15))}
+const quad=(x,y,w,d)=>[P(x,y),P(x+w,y),P(x+w,y+d),P(x,y+d)];
+function outline(pts,c,lw=2){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke()}
+// texto nítido em camada própria (do protótipo v7)
+['fillText','strokeText'].forEach(n=>{ctx[n]=function(t,x,y){const m=ctx.getTransform(),sx=OV.width/vw,sy=OV.height/vh;ox.save();ox.setTransform(m.a*sx,m.b*sy,m.c*sx,m.d*sy,m.e*sx,m.f*sy);ox.font=ctx.font;ox.textAlign=ctx.textAlign;ox.fillStyle=ctx.fillStyle;ox.globalAlpha=ctx.globalAlpha;ox[n](t,x,y);ox.restore()}});
+// ---------- layout fixo da loja ----------
+const PIL=[[9,11],[17,11]];          // D-239/D-249: 2 pilares 2×2, 3 tiles do centro (x=14) até a borda
+const EVT=[11,11,6,3];               // D-250/D-252: área de eventos 6×3 entre os pilares (linhas: interpretação a confirmar)
+const ENT=[13,22,3,2];               // D-262: entrada 3 larg × 2 prof (posição herdada do protótipo: frente, centro)
+const CX0=19;                        // D-238/D-263: 3 caixas no fundo, canto direito; 3×3 por caixa (a confirmar) + balcão
+const DOOR=[.5,2.5],EXIT=[14.5,24.8],ENTRY=[14.5,24.4];
+const inR=(x,y,r)=>x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];
+function zona(x,y){if(x<0||y<0||x>=W||y>=H)return'fora';for(const p of PIL)if(inR(x,y,[p[0],p[1],2,2]))return'pilar';if(x>=CX0&&y<4)return'caixa';if(inR(x,y,ENT))return'entrada';if(inR(x,y,EVT))return'evento';return'piso'}
+const SC=[];const secAt=(x,y,ign)=>SC.find(s=>s!==ign&&inR(x,y,[s.x,s.y,s.w,s.d]));
+function walk(x,y,ign){const z=zona(x,y);if(z=='fora'||z=='pilar')return false;if(z=='caixa')return y>=1&&(x-CX0)%3==1;return!secAt(x,y,ign)}
+const N4=[[0,1],[1,0],[-1,0],[0,-1]];
+function access(s){for(const[a,b]of N4)if(walk(s.x+a,s.y+b))return[s.x+a+.5,s.y+b+.5];return null}   // D-242: só lados, sem diagonal
+// caminho por BFS na grade (substitui o corredor fixo do protótipo)
+function lane(e,tx,ty){const cl=(v,m)=>Math.max(0,Math.min(m-1,Math.floor(v))),sx=cl(e.x,W),sy=cl(e.y,H),gx=cl(tx,W),gy=cl(ty,H);
+if(sx==gx&&sy==gy)return[[tx,ty]];const prev=new Int16Array(W*H).fill(-1),s0=sy*W+sx,q=[s0];prev[s0]=s0;
+for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=c/W|0;if(x==gx&&y==gy)break;for(const[a,b]of N4){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]>=0)continue;if(!(nx==gx&&ny==gy)&&!walk(nx,ny))continue;prev[n]=c;q.push(n)}}
+const g=gy*W+gx;if(prev[g]<0)return[[tx,ty]];const out=[];for(let c=g;c!=s0;c=prev[c])out.unshift([c%W+.5,(c/W|0)+.5]);out[out.length-1]=[tx,ty];return out}
+function step(e,dt,sp){e.mv=0;if(!e.path||!e.path.length)return true;const t=e.path[0],dx=t[0]-e.x,dy=t[1]-e.y,d=Math.hypot(dx,dy),m=sp*dt;e.mv=1;e.ph+=dt*9;if(d<=m){e.x=t[0];e.y=t[1];e.path.shift();return!e.path.length}e.x+=dx/d*m;e.y+=dy/d*m;return false}
+// ---------- produtos (D-253 nível simples; D-175 6 TVs por 1×2; D-225 2 geladeiras por 1×2) ----------
+const PR={tv:{n:'TV simples',cat:'Eletroeletrônicos',custo:700,venda:900,max:3,exp:300,expN:'Prateleira simples de TV (3 andares)',un:'TVs',c:'#38bdf8'},
+fr:{n:'Geladeira simples',cat:'Eletrodomésticos',custo:1200,venda:1800,max:1,exp:400,expN:'Setor de geladeiras simples',un:'geladeiras',c:'#fb923c'}};
+const CAP={tv:12,fr:8},depot={tv:0,fr:0};   // CAP = capacidade de demonstração do protótipo (slots do estoque 12×12 ainda indefinidos)
+const shelves=[];
+function prodFr(x,y){cube(x+.18,y+.18,.64,.64,22,'#e2e8f0');const f=y+.82;poly([P(x+.18,f,13),P(x+.82,f,13),P(x+.82,f,13.8),P(x+.18,f,13.8)],'#9ca3af');poly([P(x+.68,f,8),P(x+.73,f,8),P(x+.73,f,17),P(x+.68,f,17)],'#6b7280')}
+function mkSlot(x,y,s){const ty=s.ty,p=PR[ty];return{slot:1,ty,sid:s.id,n:p.n,x,y,h:ty=='tv'?30:22,stock:0,max:p.max,price:p.venda,claim:0,pend:null,
+draw(){if(ty=='tv'){cube(x+.1,y+.12,.8,.16,30,'#6b7280');for(let i=0;i<3;i++){const z=i*10;cube(x+.1,y+.12,.8,.72,1,'#4b5563',z);if(i<this.stock){cube(x+.16,y+.34,.68,.12,7,'#111827',z+1);const f=y+.47;poly([P(x+.2,f,z+2),P(x+.8,f,z+2),P(x+.8,f,z+7.5),P(x+.2,f,z+7.5)],i%2?'#2a6fb8':'#3b82c4')}}
+if(this.pend&&this.pend.p<.95)cube(x+.2,y+.55,.6,.35,Math.max(1,10*(1-this.pend.p)),'#c9a46a')}
+else{cube(x+.08,y+.08,.84,.84,1,'#8a6d4a');if(this.stock||this.pend)prodFr(x,y);if(this.pend&&this.pend.p<.8)for(const[a,b,z]of[[.14,.14,0],[.64,.14,0],[.14,.64,0],[.64,.64,0],[.14,.14,17],[.64,.14,17],[.14,.64,17],[.64,.64,17]])cube(x+a,y+b,.22,.22,5,'#f8fafc',z)}
+if(sel&&sel.o==this)outline(quad(x,y,1,1),'#fde047')}}}
+function fill(s){for(let j=0;j<s.d;j++)for(let i=0;i<s.w;i++)shelves.push(mkSlot(s.x+i,s.y+j,s))}
+function addDeb(s){deb.push({x:s.x+.95,y:s.y+.8,ty:s.ty,t:0})}
+// ---------- equipe ----------
+const NAMES=['Ana','Bruno','Carla','Diego','Elisa','Fábio','Gisele','Hugo','Iara','João'],ST4=['negociação','fechamento','objeções','humor'];let nIdx=0;
+const vend=[],cash=[],boss={kind:'b',name:'Sr. Lima',x:16.6,y:22.6,ph:0,mv:0};
+const s2111=()=>{const o={};ST4.forEach(k=>o[k]=1);o[pick(ST4)]=2;return o};                       // D-251
+const sSimples=()=>Object.fromEntries(ST4.map(k=>[k,1+(Math.random()*3|0)]));                        // D-282 carta simples 1–3
+function addV(stats,ini){const i=vend.length,v={kind:'v',name:NAMES[nIdx++%10],x:ENTRY[0],y:23.5,home:[12.5+i*1.5,15.5],st:'idle',path:[],ph:0,mv:0,c:null,t:0,stats,ini};v.path=lane(v,v.home[0],v.home[1]);vend.push(v)}
+for(let i=0;i<3;i++)addV(s2111(),1);
+const counters=[0,1,2].map(i=>({x0:CX0+i*3,c:null,q:[]}));
+const qpos=(k,i)=>[k.x0+1.5,1.5+i];   // fila única de 3 por caixa (D-263); quem passa de 3 espera atrás (regra a confirmar)
+function addC(){const i=counters.findIndex(k=>!k.c);if(i<0)return false;const k=counters[i];k.c={kind:'c',name:NAMES[nIdx++%10],ci:i,x:k.x0+.5,y:.55,ph:0,mv:0,ag:1+(Math.random()*5|0)};cash.push(k.c);return true}
+// ---------- clientes ----------
+const CC=['#e11d48','#2563eb','#16a34a','#9333ea','#ea580c','#0d9488','#be185d'],HC=['#2b1b10','#5a3a1c','#111','#c9a227','#7a2e12'],SK=['#f1c9a0','#d9a273','#a8744a','#7a4f30'];
+function spawn(){if(cust.length>=12||dayT<30||dayT>270)return;            // D-204: entram de 0:30 a 4:30
+const av=shelves.filter(s=>s.stock>0&&access(s));if(!av.length)return;const s=pick(av),a=access(s);
+const c={kind:'u',x:ENTRY[0],y:ENTRY[1],ph:0,mv:0,st:'walk',col:pick(CC),hair:pick(HC),skin:pick(SK),wait:0,t:0,v:null,shelf:s,cash:700+Math.round(Math.random()*130)*10};   // D-277 simples R$ 700–2.000
+c.path=lane(c,a[0],a[1]);cust.push(c)}
+function popup(x,y,t,c){fl.push({x,y,t:0,txt:t,c})}
+function leave(c,angry,why){if(angry){rep=Math.max(0,rep-REPB*(MULT[why]||1));if(c.k&&!c.paid){const s=c.shelf;if(shelves.includes(s)&&s.stock<s.max)s.stock++;else depot[s.ty]++}}
+c.st='leave';c.angry=angry;c.why=why;c.v=null;const k=c.k;if(k&&k.q.includes(c))k.q.splice(k.q.indexOf(c),1);c.path=lane(c,14.5,23.5).concat([EXIT])}
+function sale(c){const s=c.shelf;if(!shelves.includes(s)||s.stock<=0)return leave(c,1,'neg');
+if(s.price>c.cash)return leave(c,1,'neg');   // provisório: D-277 diz que a chance "cai drasticamente"; a fórmula ainda não existe
+s.stock--;c.price=s.price;c.bag=1;st.served++;const ks=counters.filter(k=>k.c),k=(ks.length?ks:counters).slice().sort((a,b)=>a.q.length-b.q.length)[0];
+c.k=k;k.q.push(c);c.st='toQ';c.wait=0;c.heart=2.2;const p=qpos(k,k.q.length-1);c.path=lane(c,p[0],p[1])}
+function updC(c,dt){if(c.heart>0)c.heart-=dt;
+if(c.st=='walk'){if(step(c,dt,1.5)){c.st='browse';c.t=2+Math.random()*2}}
+else if(c.st=='browse'){c.t-=dt;if(c.t<=0){if(!shelves.includes(c.shelf)||c.shelf.stock<=0)leave(c,1,'neg');else{c.st='waitV';c.wait=0}}}
+else if(c.st=='waitV'){c.wait+=dt;if(c.wait>PAC)leave(c,1,'ns')}
+else if(c.st=='toQ'){if(step(c,dt,1.5)){c.st='queue';c.wait=0}}
+else if(c.st=='queue'){c.wait+=dt;const k=c.k,i=k.q.indexOf(c),[tx,ty]=qpos(k,i),dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy);c.mv=0;
+if(d>.05){const m=Math.min(d,1.5*dt);c.x+=dx/d*m;c.y+=dy/d*m;c.mv=1;c.ph+=dt*9}else if(i==0&&k.c){c.st='pay';c.t=2.4}
+if(c.st=='queue'&&c.wait>PAC*1.5)leave(c,1,'q')}                          // D-280: no caixa 1,5x
+else if(c.st=='pay'){c.t-=dt;c.mv=0;if(c.t<=0){money+=c.price;st.rev+=c.price;st.sales++;c.paid=1;popup(c.x,c.y,'+'+fmt(c.price),'#86efac');rep=Math.min(5,rep+.06);leave(c,0)}}
+else if(c.st=='leave'){if(step(c,dt,1.6))c.gone=1}}
+// ---------- vendedores ----------
+function updV(v,dt){if(v.st=='job')return job(v,dt);
+if(v.st=='idle'){if(step(v,dt,2.2)&&(Math.abs(v.x-v.home[0])>.1||Math.abs(v.y-v.home[1])>.1))v.path=lane(v,v.home[0],v.home[1])}
+else if(v.st=='go'){if(!v.c||v.c.gone||v.c.st!='waitV'){v.st='idle';v.c=null;v.path=lane(v,v.home[0],v.home[1]);return}const c=v.c;if(!v.path.length)v.path=[[c.x+.45,c.y+.05]];
+if(step(v,dt,2.6)){v.st='serve';v.t=ATD/(1+.02*v.stats['fechamento']);c.st='served'}}   // D-270: fechamento +2% de velocidade por ponto
+else if(v.st=='serve'){v.mv=0;v.t-=dt;if(!v.c||v.c.gone){v.st='idle';v.c=null;return}if(v.t<=0){const c=v.c;v.c=null;v.st='idle';v.path=lane(v,v.home[0],v.home[1]);sale(c)}}}
+function endJob(v){v.carry=null;v.cart=0;v.st='idle';v.job=null;v.path=lane(v,v.home[0],v.home[1])}
+function cancelJobs(sidv){vend.forEach(v=>{if(v.job&&v.job.s.sid==sidv){depot[v.job.s.ty]++;endJob(v)}})}
+function assignJobs(){for(const v of vend)if(v.st=='idle'){const s=shelves.find(s=>s.stock+s.claim<s.max&&depot[s.ty]>0&&access(s));if(!s)break;   // D-243: só reabastecimento é automático
+depot[s.ty]--;s.claim++;v.st='job';v.job={s,ph:0,t:0};v.path=lane(v,DOOR[0],DOOR[1])}}
+function job(v,dt){const j=v.job,s=j.s;if(!shelves.includes(s))return endJob(v);
+if(j.ph==0){if(step(v,dt,2.2)){j.ph=1;j.t=1.1}}
+else if(j.ph==1){v.mv=0;j.t-=dt;if(j.t<=0){const a=access(s);if(!a){depot[s.ty]++;s.claim--;return endJob(v)}v.carry=s.ty;v.cart=s.ty=='fr';j.ph=2;v.path=lane(v,a[0],a[1])}}
+else if(j.ph==2){if(step(v,dt,2.2*.75)){j.ph=3;j.t=2;v.carry=null;v.cart=0;s.pend={p:0}}}            // D-281: 25% de lentidão ao expor (redução pelo humor a confirmar)
+else{v.mv=0;j.t-=dt;s.pend={p:1-j.t/2};if(j.t<=0){s.pend=null;s.stock++;s.claim--;addDeb(s);endJob(v)}}}
+// ---------- desenho ----------
+function floor(){poly(quad(0,0,W,H),'#b9bfc9');
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ck=(x+y)&1,z=zona(x,y);let c=ck?'#d6d6d2':'#cbcbc7';if(z=='entrada')c=ck?'#a33a3a':'#8f3030';else if(z=='evento')c=ck?'#e9dcb6':'#dfd0a4';else if(z=='caixa')c=ck?'#e2e4e8':'#d5d8de';poly(quad(x,y,1,1),c)}
+poly([P(0,H),P(W,H),P(W,H,-8),P(0,H,-8)],'#7d7366');poly([P(W,0),P(W,H),P(W,H,-8),P(W,0,-8)],'#5f564b');
+outline(quad(EVT[0],EVT[1],EVT[2],EVT[3]),'rgba(160,120,40,.7)',1);
+for(const s of SC){ctx.globalAlpha=.25;poly(quad(s.x,s.y,s.w,s.d),PR[s.ty].c);ctx.globalAlpha=1;outline(quad(s.x,s.y,s.w,s.d),sel&&sel.o==s?'#fde047':PR[s.ty].c)}
+if(build){ctx.globalAlpha=.35;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zona(x,y);if(z!='piso'&&z!='fora')poly(quad(x,y,1,1),'#111827')}ctx.globalAlpha=1;
+ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=W;i++){const a=P(i,0),b=P(i,H);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}for(let j=0;j<=H;j++){const a=P(0,j),b=P(W,j);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}ctx.stroke();
+}}   // D-258 tile vermelho
+function cinta(k){const x=k.x0;ctx.strokeStyle='#b91c1c';ctx.lineWidth=Math.max(1,cam.z*1.5);for(const xx of[x+1,x+2]){const a=P(xx,1,6),b=P(xx,4,6);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+for(const xx of[x+1,x+2])for(const yy of[1,4])cube(xx-.06,yy-.06,.12,.12,7,'#9ca3af')}
+function wtxt(side,a,b,z,txt,bg,fg){const k=cam.z;let o,m;if(side=='r'){o=P(a,0,z);m=[16*k/24,8*k/24]}else{o=P(0,b,z);m=[16*k/24,-8*k/24]}const L=(b-a)*24;ctx.save();ctx.setTransform(m[0],m[1],0,k,o[0],o[1]);ctx.fillStyle=bg;ctx.fillRect(0,-16,L,16);ctx.fillStyle=fg;ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText(txt,L/2,-4);ctx.restore()}
+function walls(){poly([P(0,0),P(W,0),P(W,0,WH),P(0,0,WH)],'#ece7dc');poly([P(0,0),P(0,H),P(0,H,WH),P(0,0,WH)],'#d6d0c3');
+poly([P(0,0,WH),P(W,0,WH),P(W,0,WH+4),P(0,0,WH+4)],'#8b8272');poly([P(0,0,WH),P(0,H,WH),P(0,H,WH+4),P(0,0,WH+4)],'#6f675a');
+poly([P(0,0),P(W,0),P(W,0,4),P(0,0,4)],'#6b7a96');poly([P(0,0),P(0,H),P(0,H,4),P(0,0,4)],'#5b6985');
+for(const[a,b]of[[7,9.5],[12,14.5],[17,19.5]])poly([P(0,a,30),P(0,b,30),P(0,b,50),P(0,a,50)],'#9ed4f2');
+poly([P(0,1,0),P(0,4,0),P(0,4,40),P(0,1,40)],'#4b5563');wtxt('l',1,4,52,'ESTOQUE','#555d6b','#fff');   // D-248: estoque no canto superior esquerdo (fora da grade nesta amostra)
+wtxt('r',9,19,44,'LOJAS 1000','#f6b73c','#3a2600')}
+function drawCounter(k){cube(k.x0+1,.15,2,.7,9,'#6d4c2f');cube(k.x0+1.3,.3,.5,.4,4,'#2b3240',9);const[sx,sy]=P(k.x0+1.55,.5,15),z=cam.z;R(sx-2*z,sy-3*z,4*z,3*z,k.c?'#4ade80':'#ef4444');
+if(!k.c&&z>.7){const o=P(k.x0+2,1.2,14);ctx.fillStyle='#fff';ctx.font='bold '+Math.round(4*z)+'px monospace';ctx.textAlign='center';ctx.fillText('FECHADO',o[0],o[1])}}
+function pillar(p){ctx.globalAlpha=cam.z<=zmin()*1.08?1:.28;cube(p[0],p[1],2,2,WH+8,'#cfc8b8');ctx.globalAlpha=1}   // D-238: transparente com zoom aproximado
+const GL={q:['.AAAAA.','AA...AA','.....AA','...AAA.','..AA...','.......','..AA...'],h:['.AA.AA.','AAAAAAA','AAAAAAA','AAAAAAA','.AAAAA.','..AAA..','...A...'],a:['.AAAAA.','ABAAABA','AABABAA','ABAAABA','AAAAAAA','ABBBBBA','.AAAAA.']};
+function person(e,col,hair,skin){const[sx,sy]=P(e.x,e.y,0),k=cam.z*1.25,b=e.mv?Math.abs(Math.sin(e.ph)):Math.sin(T*2+e.x)*.25;
+const r=(x,y,w,h,c)=>R(sx+x*k,sy+(y-b)*k,w*k,h*k,c);ctx.globalAlpha=.25;R(sx-5*k,sy-k,10*k,2*k,'#000');ctx.globalAlpha=1;
+const lg=e.mv?Math.sin(e.ph):0,hl=7-(lg>0?1.5:0),hr=7-(lg<0?1.5:0),jn='#3b5b8c';
+R(sx-3*k,sy-hl*k,2*k,hl*k,jn);R(sx+k,sy-hr*k,2*k,hr*k,jn);R(sx-3.5*k,sy-1.2*k,3*k,1.2*k,'#111');R(sx+.5*k,sy-1.2*k,3*k,1.2*k,'#111');
+r(-3,-13,6,6,col);r(-4,-13,1,5,sh(col,.75));r(3,-13,1,5,sh(col,.75));r(-3,-8,6,1,'#1f2937');r(-3,-18,6,5,skin);r(-3,-19,6,2,hair);r(-3,-18,1,3,hair);r(-1.5,-16,1,1,'#222');r(1,-16,1,1,'#222');
+if(e.bag)r(4,-9,3,4,'#f59e0b');if(e.kind=='v')r(-1,-12,2,3,'#fff');if(e.kind=='b')r(-.5,-13,1,5,'#c81e1e');
+if(e.carry=='tv'){r(-6,-14,12,8,'#c9a46a');r(-1,-14,2,8,'#8a6d3b')}
+if(e.cart){r(4,-4,14,2,'#6b7280');r(5,-2,2,2,'#111');r(15,-2,2,2,'#111');r(4,-13,1,9,'#9ca3af');r(4,-13,4,1,'#9ca3af');if(e.carry=='fr'){r(7,-22,9,18,'#cbd5e1');for(const[a,c]of[[7,-22],[14,-22],[7,-7],[14,-7]])r(a,c,2,3,'#fff')}}
+if(sel&&sel.o==e){ctx.strokeStyle='#fde047';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx,sy,8*k,4*k,0,0,7);ctx.stroke()}
+let g=null;if(e.kind=='u'){if(e.st=='waitV')g=['q','#2563eb'];else if(e.st=='leave'&&e.angry)g=['a','#ef4444'];else if(e.heart>0||e.st=='leave')g=['h','#e11d48']}
+if(g){const s=Math.max(2,Math.round(k*.9)),w=9*s,y=sy-(21-b)*k-3*s;R(sx-w/2-s,y-w-s,w+2*s,w+2*s,'#1f2937');R(sx-w/2,y-w,w,w,'#fff');R(sx-s,y+s,2*s,s,'#1f2937');GL[g[0]].forEach((row,j)=>[...row].forEach((c,i)=>{if(c!='.')R(sx-w/2+s+i*s,y-w+s+j*s,s,s,c=='B'?'#3b0a0a':g[1])}))}}
+function draw(){ox.setTransform(1,0,0,1,0,0);ox.clearRect(0,0,OV.width,OV.height);ctx.fillStyle='#17202e';ctx.fillRect(0,0,vw,vh);floor();walls();counters.forEach(cinta);
+const L=[];shelves.forEach(s=>L.push([s.x+s.y+1,()=>s.draw()]));deb.forEach(d=>L.push([d.x+d.y,()=>{ctx.globalAlpha=Math.max(0,Math.min(1,2.8-d.t));if(d.ty=='tv')cube(d.x,d.y,.6,.4,1.2,'#b88f52');else{cube(d.x,d.y,.35,.3,3,'#f8fafc');cube(d.x+.3,d.y+.15,.3,.3,2,'#e2e8f0')}ctx.globalAlpha=1}]));
+counters.forEach(k=>L.push([k.x0+2.5,()=>drawCounter(k)]));PIL.forEach(p=>L.push([p[0]+p[1]+2,()=>pillar(p)]));
+vend.forEach(v=>L.push([v.x+v.y+.2,()=>person(v,'#2563eb','#2b1b10','#e0b48c')]));cash.forEach(v=>L.push([v.x+v.y+.2,()=>person(v,'#16a34a','#5a3a1c','#d9a273')]));
+L.push([boss.x+boss.y,()=>person(boss,'#4b5563','#bbb','#f1c9a0')]);cust.forEach(c=>L.push([c.x+c.y+.2,()=>person(c,c.col,c.hair,c.skin)]));
+L.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
+if(build&&ghost&&placing()){const[w,d]=dims();for(const t of check(ghost.x,ghost.y,w,d,path[0]=='mov'?cur:null))poly(quad(t.a,t.b,1,1),t.ok?'rgba(74,222,128,.7)':'rgba(239,68,68,.8)')}   // D-258 tile vermelho
+fl.forEach(f=>{const[sx,sy]=P(f.x,f.y,24+f.t*14);ctx.globalAlpha=Math.min(1,2-f.t*1.4);ctx.fillStyle=f.c;ctx.font='bold '+Math.max(9,Math.round(7*cam.z))+'px monospace';ctx.textAlign='center';ctx.fillText(f.txt,sx,sy);ctx.globalAlpha=1});
+const a=Math.max(0,dayT/DAY-.8)*1.75;if(a>0){ctx.fillStyle=`rgba(20,30,80,${a*.35})`;ctx.fillRect(0,0,vw,vh)}
+if(hold){const p=Math.min(1,(performance.now()-hold.t0)/3000);if(p>.1){const r=app.getBoundingClientRect(),x=(hold.cx-r.left)*DPR,y=(hold.cy-r.top)*DPR-40*DPR;ox.lineWidth=5*DPR;ox.strokeStyle='rgba(0,0,0,.4)';ox.beginPath();ox.arc(x,y,18*DPR,0,7);ox.stroke();ox.strokeStyle='#f6b73c';ox.beginPath();ox.arc(x,y,18*DPR,-Math.PI/2,-Math.PI/2+p*2*Math.PI);ox.stroke()}}}
+// ---------- simulação ----------
+function update(dt){dayT+=dt;if(dayT>=DAY)return endDay();spawnT-=dt;if(spawnT<=0){spawnT=(4.2+Math.random()*3)/(.6+rep*.25);spawn()}   // ritmo de chegada do protótipo (curva e dados do GDD ainda indefinidos)
+for(const c of cust.filter(c=>c.st=='waitV'&&!c.v).sort((a,b)=>b.wait-a.wait)){let b=null,bd=1e9;for(const v of vend)if(v.st=='idle'){const d=Math.hypot(v.x-c.x,v.y-c.y);if(d<bd){bd=d;b=v}}if(b){b.st='go';b.c=c;c.v=b;b.path=lane(b,c.x+.45,c.y+.05)}}   // D-281: clientes primeiro
+vend.forEach(v=>updV(v,dt));cust.forEach(c=>updC(c,dt));assignJobs();fl.forEach(f=>f.t+=dt);fl=fl.filter(f=>f.t<1.4);deb.forEach(d=>d.t+=dt);deb=deb.filter(d=>d.t<2.8);cust=cust.filter(c=>!c.gone)}
+// ---------- dia e mês (Sr. Lima, do protótipo v8) ----------
+const rows=a=>a.map(([k,v])=>`<div class="rw"><span>${k}</span><b>${v}</b></div>`).join('');
+function lima(h,btn,fn){const e=$('rpt');e.innerHTML=`<div class="lm"><div class="av">L</div><div class="bb"><b>Sr. Lima</b>${h}</div><button id="rOk">${btn}</button></div>`;e.style.display='flex';$('rOk').onclick=()=>{e.style.display='none';fn()}}
+function resetDay(){st={rev:0,sales:0,served:0,exp:0};cust.forEach(c=>c.gone=1);cust=[];counters.forEach(k=>k.q.length=0);vend.forEach(v=>{if(v.st=='go'||v.st=='serve'){v.st='idle';v.c=null}});spawnT=1;dayT=0;closed=false}
+const esgot=()=>['tv','fr'].filter(t=>depot[t]<1&&shelves.some(s=>s.ty==t&&s.stock<1)).map(t=>PR[t].n);
+function endDay(){if(closed)return;closed=true;dayT=DAY;const lu=st.rev-st.exp,es=esgot();hist.push({month,day,...st});
+lima(`<p>Fechamos o expediente do dia ${day} (mês ${month}).</p>${rows([['Faturamento',fmt(st.rev)],['Gastos (construção e estoque)',fmt(st.exp)],[lu>=0?'Saldo do dia':'Déficit do dia',fmt(Math.abs(lu))],['Vendas',st.sales],['Clientes atendidos',st.served],['Esgotados',es.length?es.join(', '):'nenhum']])}<p style="font-size:12px">Salários ainda não são cobrados nesta amostra.</p>`,day==MES?'Ver o fechamento do mês':`Iniciar o dia ${day+1}`,()=>{if(day==MES)monthClose();else{day++;resetDay()}})}
+function monthClose(){const h=hist.filter(x=>x.month==month),s=k=>h.reduce((a,x)=>a+x[k],0),lu=s('rev')-s('exp');
+lima(`<p>Fechamento do mês ${month} (${MES} dias).</p>${rows([['Faturamento do mês',fmt(s('rev'))],['Gastos do mês',fmt(s('exp'))],[lu>=0?'Saldo':'Déficit',fmt(Math.abs(lu))],['Vendas',s('sales')],['Clientes atendidos',s('served')]])}<p>A compra de estoque abre no dia 1.</p>`,`Iniciar o mês ${month+1}`,()=>{day=1;month++;resetDay();toast('Novo mês! Compra de estoque liberada hoje.')})}
+// ---------- interface ----------
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+function hud(){$('money').textContent=fmt(money);$('money').style.color=money<0?'var(--bad)':'var(--ok)';const s=Math.min(DAY,dayT)|0;$('clock').textContent=`M${month} · Dia ${day}/${MES} · ${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;const r=Math.round(rep);$('rep').textContent='★'.repeat(r)+'☆'.repeat(5-r)}
+const STC={walk:'Entrando',browse:'Olhando o produto',waitV:'Esperando vendedor',served:'Sendo atendido',toQ:'Indo ao caixa',queue:'Na fila do caixa',pay:'Pagando',leave:'Saindo'};
+const STV={idle:'Livre',go:'Indo atender',serve:'Atendendo',job:'Repondo produto'};
+function info(){const e=$('info');if(!sel||build){e.style.display='none';return}let h='';const o=sel.o;
+if(sel.t=='s')h=`<h3>${o.n}</h3><p>Venda ${fmt(o.price)} · exposto ${o.stock}/${o.max}</p><div class="bar"><i style="width:${o.stock/o.max*100}%"></i></div>`;
+else if(sel.t=='sc'){const q=shelves.filter(z=>z.sid==o.id),u=q.reduce((a,z)=>a+z.stock,0),m=q.reduce((a,z)=>a+z.max,0);h=`<h3>${PR[o.ty].expN} ${o.d}×${o.w}</h3><p>Expostos: ${u}/${m} ${PR[o.ty].un} · no estoque: ${depot[o.ty]}</p><div class="bar"><i style="width:${m?u/m*100:0}%"></i></div><p>Segure 3 s para mover.</p>`}
+else if(o.kind=='u'){const w=o.st=='waitV'?` (${Math.max(0,PAC-o.wait)|0} s)`:o.st=='queue'?` (${Math.max(0,PAC*1.5-o.wait)|0} s)`:'';h=`<h3>Cliente simples</h3><p>${STC[o.st]||''}${w}</p><p>Dinheiro: ${fmt(o.cash)} · quer: ${o.shelf.n} (${fmt(o.shelf.price)})</p>`}
+else if(o.kind=='v')h=`<h3>${o.name} · vendedor</h3><p>${STV[o.st]||''} · ${o.ini?'inicial, gratuito':'carta simples (teste)'}</p><p>${ST4.map(k=>k+' '+o.stats[k]).join(' · ')}</p><p>Especialidade e salário: a definir</p>`;
+else if(o.kind=='c')h=`<h3>${o.name} · operadora</h3><p>Caixa ${o.ci+1} · agilidade ${o.ag} (efeito a definir)</p>`;
+else h=`<h3>Sr. Lima</h3><p>Gerente da loja.</p>`;
+e.innerHTML=h+'<button class="x" id="xx">×</button>';e.style.display='block';$('xx').onclick=()=>{sel=null;info()}}
+setInterval(()=>sel&&info(),400);
+function select(s){sel=s;info()}
+document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#spd button').forEach(x=>x.classList.toggle('on',x==b))});
+$('rep').onclick=()=>toast('★ Provisório (valores do protótipo): sobe com vendas, cai com clientes bravos. Base de perda: 1x negociação, 1,2x sem atendimento, 0,8x espera no caixa.');
+$('bV').onclick=()=>{if(vend.length>=5)return toast('Limite de vendedores nesta amostra.');addV(sSimples(),0);toast('Vendedor de teste (carta simples, status 1–3). Custo e salário a definir.')};
+$('bC').onclick=()=>{if(!addC())return toast('Os 3 caixas já têm operadora.');toast('Operadora no caixa (custo a definir).')};
+$('bCen').onclick=()=>{cam={x:32,y:181,z:zmin()}};
+$('bRep').onclick=()=>setBuild(true,['rep']);
+$('bB').onclick=()=>setBuild(!build);
+$('zi').onclick=()=>zoom(1.25);$('zo').onclick=()=>zoom(1/1.25);$('limaOk').onclick=()=>$('lima').style.display='none';
+function zoom(f){cam.z=Math.max(zmin(),Math.min(5.2,cam.z*f))}
+// ---------- construir (telas com Voltar, D-130) ----------
+let build=false,path=[],cur=null,ghost=null,rot=0,ssz=[2,1],html0='';const SS=[[2,1],[4,1],[6,1]];
+const dims=()=>rot%2?[ssz[1],ssz[0]]:[ssz[0],ssz[1]];
+const placing=()=>(path[0]=='set'&&path.length==2)||path[0]=='mov';
+function check(x,y,w,d,ign){const f=[];for(let j=0;j<d;j++)for(let i=0;i<w;i++)f.push([x+i,y+j]);const inF=(a,b)=>f.some(t=>t[0]==a&&t[1]==b);
+return f.map(([a,b])=>({a,b,ok:zona(a,b)=='piso'&&!secAt(a,b,ign)&&N4.some(([u,v])=>!inF(a+u,b+v)&&walk(a+u,b+v,ign))}))}
+const allOk=(x,y,w,d,ign)=>check(x,y,w,d,ign).every(t=>t.ok);
+function setBuild(on,p){build=on;path=p||[];cur=null;ghost=null;sel=null;info();$('bp').style.display=on?'block':'none';$('bB').classList.toggle('on',on);html0='';bpUpd()}
+const B=(a,t,c='')=>`<button ${a} class="${c}">${t}</button>`;
+function bpUpd(){if(!build)return;let t='Construir',b='';const back=path.length?B('data-bk="1"','← Voltar'):'';
+if(!path.length)b=B('data-p="set"','Setores','sal')+B('data-p="rep"','Estoque')+B('id="bOk"','Concluir','full');
+else if(path[0]=='set'&&path.length==1){t='Setores';b=B('data-c="fr"','Eletrodomésticos<br><small>Geladeiras</small>','sal')+B('data-c="tv"','Eletroeletrônicos<br><small>Televisores</small>','sal')+B('data-lock="1"','🔒 Portáteis','lock')}
+else if(placing()){const mv=path[0]=='mov',ty=mv?cur.ty:path[1],[w,d]=dims(),n=w*d,cost=PR[ty].exp*n/2;let m='Toque no mapa para posicionar.';if(ghost)m=allOk(ghost.x,ghost.y,w,d,mv?cur:null)?'Posição válida.':'Tiles vermelhos: área bloqueada ou sem acesso pelo lado.';
+t=mv?'Mover setor':PR[ty].expN;b=B('id="bBuild"',mv?'Confirmar local':'Confirmar','go')+`<div class="m">${d}×${w} · ${mv?'mover não tem custo definido':'custo '+fmt(cost)} · cabe ${n*PR[ty].max} ${PR[ty].un} · ${m}</div>`+B('data-r="1"','↻ Girar 90°')+
+(mv?'':SS.map(z=>B(`data-z="${z}"`,`${z[1]}×${z[0]}`,String(z)==String(ssz)?'on':'')).join(''))}
+else if(path[0]=='rep'){t='Estoque (compra no dia 1)';if(day!=1)b=`<div class="m">A compra de estoque só abre no dia 1 de cada mês, depois do fechamento (D-232). Hoje é dia ${day}.</div>`+['tv','fr'].map(k=>`<div class="m">${PR[k].n}: ${depot[k]}/${CAP[k]} no estoque</div>`).join('');
+else b=['tv','fr'].map(k=>`<div class="m"><b style="color:#fff">${PR[k].n}</b> · ${depot[k]}/${CAP[k]} no estoque · ${fmt(PR[k].custo)}/un · vende ${fmt(PR[k].venda)}</div>`+B(`data-buy="${k}:1"`,'+1 unidade')+B(`data-buy="${k}:99"`,'Encher')).join('')}
+else if(path[0]=='sel'&&cur){t=`${PR[cur.ty].expN} ${cur.d}×${cur.w}`;b=B('data-mv="1"','Mover / girar')+B('id="bRem"','Remover setor')+`<div class="m">Remover: os produtos expostos se perdem nesta amostra (liquidação ainda não implementada).</div>`}
+const h=`<div class="t">${t}</div><div class="g">${back}${b}</div>`;if(h!=html0){html0=h;$('bp').innerHTML=h}}
+setInterval(bpUpd,500);
+function removeSlots(s){cancelJobs(s.id);let u=0;for(let i=shelves.length;i--;)if(shelves[i].sid==s.id){u+=shelves[i].stock;shelves.splice(i,1)}return u}
+function startMove(s){setBuild(true);path=['mov'];cur=s;rot=s.w>=s.d?0:1;ssz=[Math.max(s.w,s.d),1];ghost={x:s.x,y:s.y};html0='';bpUpd()}
+$('bp').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;const d=bt.dataset;
+if(d.bk){if(path[0]=='sel'||path[0]=='mov'||path.length==1){path=[];cur=null}else path.pop();ghost=null}
+if(d.p)path=[d.p];if(d.c){path=['set',d.c];ghost=null;rot=0}if(d.lock)toast('Bloqueado: custos e valores dos portáteis ainda não definidos no GDD.');
+if(d.z)ssz=d.z.split(',').map(Number);if(d.r)rot=(rot+1)%4;if(d.mv&&cur)startMove(cur);
+if(d.buy){if(day!=1)return toast('Compra só no dia 1.');const[k,q]=d.buy.split(':'),n=Math.min(+q,CAP[k]-depot[k],Math.floor(money/PR[k].custo));if(n<=0)return toast(depot[k]>=CAP[k]?'Estoque cheio (capacidade de demonstração).':'Dinheiro insuficiente.');const c=n*PR[k].custo;money-=c;st.exp+=c;depot[k]+=n;toast(`${n} ${PR[k].un} compradas: −${fmt(c)}`)}
+if(bt.id=='bBuild'){const mv=path[0]=='mov',[w,dd]=dims();if(!ghost)return toast('Toque no mapa para escolher a posição.');if(!allOk(ghost.x,ghost.y,w,dd,mv?cur:null))return toast('Há tiles vermelhos: escolha outro local.');
+if(mv){const s=cur,u=removeSlots(s);depot[s.ty]+=u;Object.assign(s,{x:ghost.x,y:ghost.y,w,d:dd});fill(s);toast(u?`Setor movido. ${u} produto(s) voltam a ser expostos pelos vendedores.`:'Setor movido.');setBuild(false);return}
+const ty=path[1],cost=PR[ty].exp*w*dd/2;if(money<cost)return toast('Dinheiro insuficiente: '+fmt(cost));money-=cost;st.exp+=cost;const s={id:++sid,ty,x:ghost.x,y:ghost.y,w,d:dd};SC.push(s);fill(s);ghost=null;toast(`Construído: −${fmt(cost)}. Compre estoque para os vendedores exporem.`)}
+if(bt.id=='bRem'&&cur){removeSlots(cur);SC.splice(SC.indexOf(cur),1);cur=null;path=[];toast('Setor removido.')}
+if(bt.id=='bOk')return setBuild(false);html0='';bpUpd()};
+// ---------- toque e câmera ----------
+function cellAt(cx,cy){const r=cv.getBoundingClientRect(),k=cam.z,wx=((cx-r.left)/PX-vw/2)/k+cam.x,wy=((cy-r.top)/PX-vh/2)/k+cam.y;return[Math.floor((wy/8+wx/16)/2),Math.floor((wy/8-wx/16)/2)]}
+function inPoly(p,pg){let r=false;for(let i=0,j=pg.length-1;i<pg.length;j=i++){const a=pg[i],b=pg[j];if((a[1]>p[1])!=(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
+function tap(cx,cy){if(supp){supp=false;return}const c=cellAt(cx,cy);
+if(build){if(placing())ghost={x:c[0],y:c[1]};else{const s=secAt(c[0],c[1]);if(s){cur=s;path=['sel']}}html0='';return bpUpd()}
+const r=cv.getBoundingClientRect(),px=(cx-r.left)/PX,py=(cy-r.top)/PX,k=cam.z;let best=null,bd=Math.max(10,10*k);
+for(const e of[...cust,...vend,...cash,boss]){const[sx,sy]=P(e.x,e.y,0),d=Math.hypot(px-sx,py-(sy-10*k));if(d<bd){bd=d;best=e}}if(best)return select({t:'p',o:best});
+let hit=null;for(const s of shelves){const pg=[P(s.x,s.y,s.h),P(s.x+1,s.y,s.h),P(s.x+1,s.y,0),P(s.x+1,s.y+1,0),P(s.x,s.y+1,0),P(s.x,s.y+1,s.h)];if(inPoly([px,py],pg)&&(!hit||s.x+s.y>hit.x+hit.y))hit=s}if(hit)return select({t:'s',o:hit});
+const s=secAt(c[0],c[1]);select(s?{t:'sc',o:s}:null)}
+const ptr=new Map();let moved=0,pd=0,hold=null,supp=false;
+const dist=()=>{const a=[...ptr.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size==1){moved=0;const c=cellAt(e.clientX,e.clientY);hold=!build&&secAt(c[0],c[1])?{t0:performance.now(),cx:e.clientX,cy:e.clientY}:null}else{moved=99;pd=dist();hold=null}});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+if(ptr.size==1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){hold=null;cam.x-=dx/PX/cam.z;cam.y-=dy/PX/cam.z}}else if(ptr.size==2){const d=dist();if(pd)zoom(d/pd);pd=d}
+cam.x=Math.max(-400,Math.min(460,cam.x));cam.y=Math.max(-60,Math.min(440,cam.y))});
+function up(e){const was=ptr.size;ptr.delete(e.pointerId);hold=null;if(was==1&&moved<=8)tap(e.clientX,e.clientY);if(ptr.size<2)pd=0}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);hold=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)},{passive:false});
+function checkHold(){if(hold&&performance.now()-hold.t0>=3000){const c=cellAt(hold.cx,hold.cy),s=secAt(c[0],c[1]);hold=null;if(s){supp=true;startMove(s);toast('Modo mover: toque no novo local e confirme.')}}}   // D-245: segurar 3 s
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;T+=dt;checkHold();let tot=dt*(speed&&!closed?CFG.diaReal[1]/CFG.diaReal[speed]:0);while(tot>1e-9&&!closed){const s=Math.min(.05,tot);update(s);tot-=s}draw();hud();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__L={scr:(x,y)=>{const p=P(x,y);return[p[0]*PX,p[1]*PX]},get money(){return money},SC,shelves,depot,vend,cash,counters,get cust(){return cust},zona,walk,check,get dayT(){return dayT},set dayT(v){dayT=v},get day(){return day}};
+</script></body></html>

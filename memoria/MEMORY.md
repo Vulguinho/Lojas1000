@@ -1,0 +1,4 @@
+- This project was upgraded from a classic claude.ai project on 2026-12-07. The project's files are under /mnt/project-files/, and /mnt/project-files/UPGRADE-NOTES.md lists what did and did not come over. The app lists the original project's chats and Cowork tasks in this project. To continue one, start a thread that reads it; the original-project tools list them and read the ones they can.
+- [gdd-decisoes.md](gdd-decisoes.md): onde está o GDD, regra do Registro de Decisões e propostas D-101+ pendentes.
+- [amostra-jogavel.md](amostra-jogavel.md): amostra jogável 1 (artifact novo), o que usa e escolhas provisórias.
+- [estudos-visuais.md](estudos-visuais.md): artifacts de estudo visual (dois pavimentos, HUD lateral) e cuidados de leveza.
