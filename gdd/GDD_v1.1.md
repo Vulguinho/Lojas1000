@@ -14,6 +14,10 @@
 
 ## Notas da versão 1.1 (08/12/2026)
 
+**Atualização vigente de 09/12/2026 (D-460 — produtos-base do catálogo M3):**
+
+- D-460: **Produtos-base do catálogo M3:** Cozinhas inclui armários de cozinha, balcões e cozinhas completas; Mesas e Cadeiras inclui mesas pequenas, médias e grandes e conjuntos de jantar, sem duplicação em Cozinhas; Guarda-roupas inclui modelos de solteiro e de casal. Variações futuras por skins e marcas; não criar imagens, preços ou especificações nesta decisão.
+
 **Atualização vigente de 09/12/2026 (D-453 a D-459 — catálogo M3):**
 
 - D-453: **Catálogo M3: oito categorias específicas:** Camas e Colchões; Guarda-roupas; Cozinhas; Salas; Mesas e Cadeiras; Linha Branca; TVs e Áudio; Portáteis. Linha Branca reúne refrigeradores, lavadoras, fogões e, inicialmente, ar-condicionado. Revisa D-114 apenas quanto à navegação do catálogo; não altera automaticamente departamentos físicos, especialidades ou desbloqueios.
@@ -2666,6 +2670,7 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-457 | 09/12/2026 | **Produtos de exemplo e fabricantes:** usar nomes genéricos sem inventar especificações. Uma marca fictícia pode fabricar produtos de várias categorias; não criar uma marca por produto nem exigir que todas fabriquem tudo. | 5, 11 | Portfólio individual a definir. |
 | D-458 | 09/12/2026 | **Preços de exemplo:** usar apenas valores vigentes aprovados, identificando os provisórios; campos sem valor oficial mostram A definir. | 5, 9 | Não reutilizar reposição histórica de D-189 como despesa mensal; D-450/D-451 continuam sem valores ou fórmula. |
 | D-459 | 09/12/2026 | **Skins de marca no M3:** reutilizar as quatro marcas existentes (Samzurb, Mimdia, LV e Pamponic, D-170), sem criar novas agora. | 5, 11, 14 | Não aprova automaticamente toda a P-45 nem combinações produto/marca ou condições de desbloqueio não definidas. |
+| D-460 | 09/12/2026 | **Produtos-base do catálogo M3:** Cozinhas inclui armários de cozinha, balcões e cozinhas completas; Mesas e Cadeiras inclui mesas pequenas, médias e grandes e conjuntos de jantar, sem duplicação em Cozinhas; Guarda-roupas inclui modelos de solteiro e de casal. Variações futuras por skins e marcas; não criar imagens, preços ou especificações nesta decisão. | 5 | Detalha D-453, D-454 e D-457; não autoriza implementação. |
 
 ---
 
