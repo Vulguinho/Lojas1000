@@ -1,11 +1,20 @@
-// Lojas 1000 — Migração Three.js, Etapa 1: cena estática da loja (dados reais da Amostra 2)
-// [MIGRAÇÃO ETAPA 1] Monta a geometria Three.js a partir de dados-loja-3d.js (que por sua vez lê
-// direto de amostra2/js/mundo.js e config.js). Só renderização estática: piso, pilar, escada,
-// paredes (reconstrução não oficial, ver dados-loja-3d.js), estoque (marcador de porta, sem
-// interior — mundo.js não define um), faixa reservada do caixa, refeitório com seus móveis fixos
-// reais (não há geração de móveis de loja provisórios aqui — isso é M3/Etapa 4, fora de escopo).
-// Mesma técnica de construção (caixas via THREE.BoxGeometry) já usada e aprovada no Estudo 3D
-// experimental, reescrita aqui de forma independente para manter amostra2/js3d/ autocontido.
+// Lojas 1000 — Migração Three.js: cena da loja (dados reais da Amostra 2)
+// [MIGRAÇÃO] Monta a geometria Three.js a partir de dados-loja-3d.js (que por sua vez lê direto de
+// amostra2/js/mundo.js e config.js). Piso, pilar, escada, paredes (reconstrução não oficial, ver
+// dados-loja-3d.js), estoque (marcador de porta, sem interior — mundo.js não define um), faixa
+// reservada do caixa, refeitório com seus móveis fixos reais (não há geração de móveis de loja
+// provisórios aqui — isso é M3/Etapa 4, fora de escopo). Mesma técnica de construção (caixas via
+// THREE.BoxGeometry) já usada e aprovada no Estudo 3D experimental, reescrita aqui de forma
+// independente para manter amostra2/js3d/ autocontido.
+//
+// [MIGRAÇÃO ETAPA 2] Acrescenta o que a transição de câmera (zoom magnético + inflar/desinflar +
+// fade do andar superior) precisa animar em tempo real: paredes com userData.isParede/normalFora/
+// centro (para a opacidade dinâmica por ângulo de câmera, D-462), grupoTerreo/grupoSuperior
+// expostos para escala/posição (inflar/desinflar), a lista de paredes do andar de cima (para
+// aplicar o fade acelerado só nelas) e o piso/pilar do térreo (para o "destaque alternado" já
+// aprovado). Por isso os materiais do andar de cima agora nascem sempre com transparent:true —
+// sem isso não dá pra animar a opacidade depois (réplica do mesmo comentário em cena-loja.js do
+// Estudo 3D).
 
 import * as THREE from './vendor/three.module.min.js';
 import { lerDadosLoja, ALTURA_PAV } from './dados-loja-3d.js';
@@ -35,9 +44,11 @@ export function criarCenaLoja3D() {
   const grupoSuperior = new THREE.Group();
   scene.add(grupoTerreo, grupoSuperior);
 
-  function caixa(grupo, x, y, w, h, altBase, altTopo, cor, opacidade = 1) {
+  function caixa(grupo, x, y, w, h, altBase, altTopo, cor, opts = {}) {
     const geo = new THREE.BoxGeometry(w, altTopo - altBase, h);
-    const mat = new THREE.MeshLambertMaterial({ color: cor, flatShading: true, transparent: opacidade < 1, opacity: opacidade });
+    const opacidade = opts.opacidade ?? 1;
+    const forcarTransparente = opts.transparente ?? (opacidade < 1);
+    const mat = new THREE.MeshLambertMaterial({ color: cor, flatShading: true, transparent: forcarTransparente, opacity: opacidade });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x + w / 2, altBase + (altTopo - altBase) / 2, y + h / 2);
     grupo.add(mesh);
@@ -46,17 +57,31 @@ export function criarCenaLoja3D() {
 
   function construirParedes(grupo, paredes, baseY) {
     const ESP = 0.15;
+    const out = [];
     for (const p of paredes) {
-      if (p.eixo === 'x') caixa(grupo, p.x0, p.y - ESP / 2, p.x1 - p.x0, ESP, baseY, baseY + p.alt, PALETA.parede);
-      else caixa(grupo, p.x - ESP / 2, p.y0, ESP, p.y1 - p.y0, baseY, baseY + p.alt, PALETA.parede);
+      let mesh;
+      if (p.eixo === 'x') {
+        mesh = caixa(grupo, p.x0, p.y - ESP / 2, p.x1 - p.x0, ESP, baseY, baseY + p.alt, PALETA.parede, { transparente: true });
+        mesh.userData.normalFora = new THREE.Vector3(0, 0, p.normalForaZ);
+        mesh.userData.centro = new THREE.Vector3((p.x0 + p.x1) / 2, baseY + p.alt / 2, p.y);
+      } else {
+        mesh = caixa(grupo, p.x - ESP / 2, p.y0, ESP, p.y1 - p.y0, baseY, baseY + p.alt, PALETA.parede, { transparente: true });
+        mesh.userData.normalFora = new THREE.Vector3(p.normalForaX, 0, 0);
+        mesh.userData.centro = new THREE.Vector3(p.x, baseY + p.alt / 2, (p.y0 + p.y1) / 2);
+      }
+      mesh.userData.isParede = true;
+      out.push(mesh);
     }
+    return out;
   }
 
   // ---------- TÉRREO (y de mundo = 0) ----------
   const T = dados.terreo;
-  caixa(grupoTerreo, T.piso.x, T.piso.y, T.piso.w, T.piso.h, -0.1, 0, PALETA.pisoTerreo);
+  // piso e pilar nascem transparentes: o "destaque alternado" aprovado (réplica de amostra2/js/
+  // camera.js: REF.tile e REF.pilarT) anima a opacidade dos dois em tempo real.
+  const pisoTerreoMesh = caixa(grupoTerreo, T.piso.x, T.piso.y, T.piso.w, T.piso.h, -0.1, 0, PALETA.pisoTerreo, { transparente: true });
   caixa(grupoTerreo, T.tapete.x, T.tapete.y, T.tapete.w, T.tapete.h, 0, 0.02, PALETA.tapete);
-  caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar);
+  const pilarMesh = caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar, { transparente: true });
 
   // escada: degraus subindo de baseY (térreo) até topoY (chegada no andar de cima)
   const esc = T.escada;
@@ -67,24 +92,26 @@ export function criarCenaLoja3D() {
     caixa(grupoTerreo, esc.x, y0, esc.w, 1, 0, Math.min(altoDegraus, ALTURA_PAV), PALETA.escada);
   }
 
-  construirParedes(grupoTerreo, T.paredes, 0);
+  const paredesTerreo = construirParedes(grupoTerreo, T.paredes, 0);
 
   // ---------- SUPERIOR (y de mundo = ALTURA_PAV) ----------
   const S = dados.superior;
   const baseSup = ALTURA_PAV;
   const vao = S.vao;
-  // laje com buraco no vão da escada (duas faixas, sem geometria booleana)
-  if (vao.y > S.piso.y) caixa(grupoSuperior, S.piso.x, S.piso.y, S.piso.w, vao.y - S.piso.y, baseSup - 0.1, baseSup, PALETA.pisoSuperior);
+  // laje com buraco no vão da escada (duas faixas, sem geometria booleana). Todo o andar de cima
+  // (laje incluída) nasce com transparent:true — a transição de câmera anima a opacidade de tudo
+  // que não é parede (ver atualizarTransicaoPavimentos em amostra2/3d.html).
+  if (vao.y > S.piso.y) caixa(grupoSuperior, S.piso.x, S.piso.y, S.piso.w, vao.y - S.piso.y, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true });
   const fimVaoY = vao.y + vao.h;
-  if (fimVaoY < S.piso.y + S.piso.h) caixa(grupoSuperior, S.piso.x, fimVaoY, S.piso.w, (S.piso.y + S.piso.h) - fimVaoY, baseSup - 0.1, baseSup, PALETA.pisoSuperior);
+  if (fimVaoY < S.piso.y + S.piso.h) caixa(grupoSuperior, S.piso.x, fimVaoY, S.piso.w, (S.piso.y + S.piso.h) - fimVaoY, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true });
   const fimVaoX = vao.x + vao.w;
-  if (fimVaoX < S.piso.x + S.piso.w) caixa(grupoSuperior, fimVaoX, vao.y, (S.piso.x + S.piso.w) - fimVaoX, vao.h, baseSup - 0.1, baseSup, PALETA.pisoSuperior);
+  if (fimVaoX < S.piso.x + S.piso.w) caixa(grupoSuperior, fimVaoX, vao.y, (S.piso.x + S.piso.w) - fimVaoX, vao.h, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true });
 
   // marcador da faixa reservada do caixa (D-348 × D-360 ainda pendente — sem balcão desenhado)
-  caixa(grupoSuperior, S.caixaPendente.x, S.caixaPendente.y, S.caixaPendente.w, S.caixaPendente.h, baseSup, baseSup + 0.03, PALETA.caixaPendente, 0.5);
+  caixa(grupoSuperior, S.caixaPendente.x, S.caixaPendente.y, S.caixaPendente.w, S.caixaPendente.h, baseSup, baseSup + 0.03, PALETA.caixaPendente, { opacidade: 0.5, transparente: true });
 
   // estoque: só o contorno do piso (marcador), sem interior — mundo.js não define um [GDD D-317]
-  caixa(grupoSuperior, S.estoque.x, S.estoque.y, S.estoque.w, S.estoque.h, baseSup, baseSup + 0.03, PALETA.estoque, 0.5);
+  caixa(grupoSuperior, S.estoque.x, S.estoque.y, S.estoque.w, S.estoque.h, baseSup, baseSup + 0.03, PALETA.estoque, { opacidade: 0.5, transparente: true });
 
   // refeitório: móveis fixos reais (de mundo.js: pia, bebedouro, armários, micro-ondas,
   // geladeira, mesa, 4 cadeiras — sem cor/altura em mundo.js, usamos valores de apresentação
@@ -99,10 +126,17 @@ export function criarCenaLoja3D() {
   for (const m of S.refeitorioMoveis) {
     const cor = CORES_MOVEL[m.t] ?? 0x999999;
     const alt = ALT_MOVEL[m.t] ?? 1.0;
-    caixa(grupoSuperior, m.x, m.y, m.w, m.h, baseSup, baseSup + alt, cor);
+    caixa(grupoSuperior, m.x, m.y, m.w, m.h, baseSup, baseSup + alt, cor, { transparente: true });
   }
 
-  construirParedes(grupoSuperior, S.paredes, baseSup);
+  const paredesSuperior = construirParedes(grupoSuperior, S.paredes, baseSup);
 
-  return { scene, dados, grupoTerreo, grupoSuperior };
+  return {
+    scene, dados, grupoTerreo, grupoSuperior,
+    todasParedes: [...paredesTerreo, ...paredesSuperior],
+    paredesSuperior,
+    // expostos para o esmaecimento/destaque do térreo durante a transição de zoom (replica
+    // amostra2/js/camera.js: REF.tile e REF.pilarT, igual em espírito ao Estudo 3D aprovado).
+    pisoTerreoMesh, pilarMesh,
+  };
 }
