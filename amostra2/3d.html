@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Lojas 1000 — Amostra 2: inspeção 3D (Migração, Etapa 2)</title>
-<meta name="claude:search" content="Visualização 3D da planta real da Amostra 2 (Three.js), Etapa 2 do plano de migração aprovado: câmera orbital, zoom magnético, inflar/desinflar e fade do andar superior, portados do Estudo 3D aprovado na Rodada 10 (commit 262ecce). Sem construção, sem personagens, sem catálogo. Não substitui nem altera a Amostra 2 original (index.html) nem o Estudo 3D experimental aprovado.">
+<title>Lojas 1000 — Amostra 2: inspeção 3D (Migração, Etapa 4)</title>
+<meta name="claude:search" content="Visualização 3D da planta real da Amostra 2 (Three.js), Etapa 4 do plano de migração aprovado: câmera orbital, zoom magnético, inflar/desinflar, fade do andar superior (Rodada 10) e agora construção por grade (prévia, rotação, colisão, botões flutuantes), portados do Estudo 3D aprovado, com o catálogo experimental de teste (sem M3, sem personagens). Não substitui nem altera a Amostra 2 original (index.html) nem o Estudo 3D experimental aprovado.">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#232018}
   #cena{position:fixed;inset:0}
@@ -26,12 +26,13 @@
 <div id="cena"></div>
 <div id="hud">
   <div class="painel" id="leitura">carregando…</div>
-  <div class="painel nota">Migração — Etapa 2. Câmera, zoom magnético, inflar/desinflar e fade
-  portados do Estudo 3D aprovado (Rodada 10). Gire com 1 dedo, belisque com 2 pra zoom. Sem
-  construção, sem personagens nesta etapa.</div>
+  <div class="painel nota">Migração — Etapa 4. Câmera, zoom magnético, inflar/desinflar, fade e
+  agora construção por grade (catálogo experimental, sem M3) portados do Estudo 3D aprovado. Gire
+  com 1 dedo, belisque com 2 pra zoom. Escolha um móvel abaixo, arraste com 1 dedo e confirme.</div>
 </div>
 <div id="rodape">
   <div class="grupo" id="pavimentos"></div>
+  <div class="grupo" id="paleta"></div>
 </div>
 
 <!-- Scripts clássicos da Amostra 2 original, inalterados, só para preencher window.L2 com os dados
@@ -46,6 +47,9 @@ import { criarCenaLoja3D } from './js3d/cena-loja-3d.js';
 import { criarCamera } from './js3d/camera-3d.js';
 import { criarGestos2 } from './js3d/gestos2.js';
 import { criarZoomMagnetico } from './js3d/zoom-magnetico.js';
+import { criarConstrucao } from './js3d/construcao.js';
+import { criarGrafoNavegacao } from './js3d/navegacao.js';
+import { CATALOGO_LOJA } from './js3d/catalogo-experimental.js';
 import { ALTURA_PAV } from './js3d/dados-loja-3d.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
@@ -56,7 +60,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 montagem.appendChild(renderer.domElement);
 
 const cenaLoja = criarCenaLoja3D();
-const { scene, dados, grupoTerreo, grupoSuperior, todasParedes, paredesSuperior, pisoTerreoMesh, pilarMesh } = cenaLoja;
+const { scene, dados, grupoTerreo, grupoSuperior, todasParedes, paredesSuperior, pisoTerreoMesh, pilarMesh, pisos } = cenaLoja;
 const paredesSuperiorSet = new Set(paredesSuperior);
 
 const centroTerreoX = dados.terreo.piso.x + dados.terreo.piso.w / 2;
@@ -113,41 +117,306 @@ function redimensionar() {
 window.addEventListener('resize', redimensionar);
 redimensionar();
 
-// ---------- gestos: 1 dedo gira a câmera livremente, 2 dedos em pinça fazem zoom (igual ao
-// Estudo 3D aprovado). Sem construção nesta etapa, então onArraste1Dedo não precisa fazer nada. ----------
+// ---------- navegação (Etapa 4): só mantém a grade de obstáculos atualizada a cada construção
+// confirmada (marcarConstruido) — sem personagens nesta etapa, então encontrarCaminho/tilesAndaveis
+// não são usados ainda, mas o grafo já fica correto para quando os personagens voltarem (Etapa 5+). ----------
+const grafo = criarGrafoNavegacao({
+  mapa: dados, moveisProvTerreo: [], moveisProvSuperior: [], ALTURA_PAV,
+});
+
+// ---------- construção por grade (Etapa 4): mesmo módulo aprovado no Estudo 3D, catálogo
+// experimental (sem M3). limiteInferiorNDC reserva, em espaço de tela, a altura real da barra
+// fixa do rodapé (pavimentos + paleta), para os botões flutuantes nunca caírem atrás dela. ----------
+function limiteInferiorNDC() {
+  const rodape = document.getElementById('rodape');
+  const alturaCanvas = renderer.domElement.clientHeight || window.innerHeight;
+  const r = rodape.getBoundingClientRect();
+  const MARGEM_SEGURANCA_PX = 14;
+  const alturaReservadaPx = Math.max(0, (alturaCanvas - r.top) + MARGEM_SEGURANCA_PX);
+  return -1 + 2 * (alturaReservadaPx / alturaCanvas);
+}
+// [MIGRAÇÃO ETAPA 4] tamanho dos botões flutuantes (= área clicável) em pixels de tela, crescendo
+// suavemente com o zoom: ~48 px no zoom típico de inspeção, proporcional ao zoom e limitado entre
+// BOTAO_PX_MIN e BOTAO_PX_MAX. Como o zoom da câmera já é proporcional ao tamanho na tela, isso equivale
+// a manter o botão com tamanho fixo no mundo dentro dos limites — ele "acompanha" a aproximação.
+const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX = 64;
+const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
+const construcao = criarConstrucao({
+  tamanhoBotaoPx, alturaTelaPx: () => renderer.domElement.clientHeight || window.innerHeight,
+  scene, camera: cam, camEstado,
+  pisos: [pisos.terreo, pisos.superior],
+  limiteInferiorNDC,
+  aoConfirmar: (nomePiso, grade) => grafo.marcarConstruido(nomePiso, grade),
+});
+
+// ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
+// construção; 2 dedos em pinça sempre fazem zoom (igual ao Estudo 3D aprovado). Prioridade testada
+// explicitamente no Estudo 3D: 1º o botão flutuante consome o toque; se não, e há construção ativa,
+// 1 dedo arrasta o móvel; só fora da construção é que 1 dedo gira a câmera. ----------
+// ---------- MODO INSPEÇÃO da construção (Etapa 4, substitui as duas tentativas anteriores de
+// correção do conflito câmera × construção). Enquanto há um móvel selecionado:
+//  - o ímã do zoom fica PAUSADO (não recebe pinça/roda/atalho nem roda atualizar/finalizarGesto) e
+//    mixApresentacao fica congelado → não há troca de pavimento, o inflar/fade não muda e o plano
+//    de mira da construção fica estável;
+//  - a câmera passa a seguir uma "pose de construção" própria (alvo + zoom), animada suavemente:
+//    ao soltar o móvel pela 1ª vez, enquadra o móvel + MARGEM_GRADES ao redor (zoom calculado pelo
+//    tamanho real do móvel e pela área útil da tela); nas solturas seguintes, só recentraliza se o
+//    móvel tiver saído da área útil; a pinça ajusta o zoom numa faixa curta em volta do enquadramento;
+//  - ao confirmar/cancelar, a câmera volta suavemente à pose normal (calculada ao vivo pelo mesmo
+//    código de sempre) e só então o ímã é reativado — como o ímã não foi tocado, a pose normal é
+//    exatamente a de antes da construção: sem salto.
+// Fora da construção, os caminhos de câmera/zoom são os mesmos aprovados (sem nenhuma alteração).
+const INSP_MARGEM_GRADES = 2;
+const INSP_DUR_MS = 350;
+const INSP_PINCA_MIN = 0.7, INSP_PINCA_MAX = 1.6;   // faixa da pinça, relativa ao zoom de referência
+const INSP_ZOOM_ABS_MIN = 0.6, INSP_ZOOM_ABS_MAX = 8;
+const suavizarT = t => t * t * (3 - 2 * t);
+
+let defConstrucao = null;          // definição do móvel em construção (tamanho/altura) — vem da paleta
+let precisaEnquadrar = false;      // 1ª soltura após escolher o móvel → enquadrar
+let inspecao = null;               // { fase: 'construcao'|'retorno', poseAlvo, poseZoom, zoomRef, tween }
+
+function poseNormal() {
+  return {
+    alvo: new THREE.Vector3(
+      THREE.MathUtils.lerp(centroSuperiorX, centroTerreoX, mixApresentacao),
+      THREE.MathUtils.lerp(pisos.superior.y, pisos.terreo.y, mixApresentacao),
+      THREE.MathUtils.lerp(centroSuperiorZ, centroTerreoZ, mixApresentacao)
+    ),
+    zoom: zoomMag.zoom,
+  };
+}
+function iniciarTween() {
+  inspecao.tween = { deAlvo: camEstado.alvo.clone(), deZoom: camEstado.zoom, inicio: performance.now() };
+}
+function cameraEmControleDaConstrucao() { return !!inspecao; }
+
+// faixa vertical útil da tela em NDC (abaixo do HUD do topo, acima do rodapé)
+function faixaUtilNDC() {
+  const h = renderer.domElement.clientHeight || window.innerHeight;
+  const hud = document.getElementById('hud').getBoundingClientRect();
+  const sup = Math.min(1, 1 - 2 * ((hud.bottom + 8) / h));
+  return { inf: limiteInferiorNDC(), sup };
+}
+
+// caixa do móvel + margem, em coordenadas da câmera (direita/cima), relativa ao centro c
+// tamanho do botão em unidades de mundo para um dado zoom, e o espaço (na vertical da tela, em
+// unidades de mundo) que o grupo de botões ocupa abaixo da borda inferior do móvel
+function escalaBotaoMundo(zoom) {
+  const hTela = renderer.domElement.clientHeight || window.innerHeight;
+  return tamanhoBotaoPx(zoom) * ((cam.top - cam.bottom) * camEstado.zoom / zoom) / hTela;
+}
+const reservaBotoes = zoom => 2.3 * escalaBotaoMundo(zoom);
+function extensoesMovel(reserva = 0) {
+  const g = construcao.gradeAtual;
+  const base = pisos[construcao.pisoAtivoNome].y;
+  const M = INSP_MARGEM_GRADES;
+  const c = new THREE.Vector3(g.x + g.w / 2, base, g.y + g.h / 2);
+  const dir = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+  const cima = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).normalize();
+  let hx = 0, ymin = Infinity, ymax = -Infinity;
+  for (const x of [g.x - M, g.x + g.w + M]) for (const z of [g.y - M, g.y + g.h + M])
+    for (const y of [base, base + (defConstrucao ? defConstrucao.alt : 1)]) {
+      const d = new THREE.Vector3(x, y, z).sub(c);
+      hx = Math.max(hx, Math.abs(d.dot(dir)));
+      ymin = Math.min(ymin, d.dot(cima)); ymax = Math.max(ymax, d.dot(cima));
+    }
+  // borda inferior do móvel em si (sem a margem de grades) e espaço dos botões logo abaixo dela
+  let yminF = Infinity;
+  for (const x of [g.x, g.x + g.w]) for (const z of [g.y, g.y + g.h]) yminF = Math.min(yminF, new THREE.Vector3(x, base, z).sub(c).dot(cima));
+  ymin = Math.min(ymin, yminF - reserva);
+  return { c, cima, hx, yc: (ymin + ymax) / 2, hy: (ymax - ymin) / 2, yminF, reserva };
+}
+// alvo que põe o centro da caixa no meio da faixa útil, para um dado zoom
+function alvoParaEnquadrar(ext, zoom, faixa) {
+  const meioNDC = (faixa.inf + faixa.sup) / 2;
+  return ext.c.clone().addScaledVector(ext.cima, ext.yc - meioNDC * (18 / zoom));
+}
+function enquadrarMovel() {
+  cam.updateMatrixWorld();
+  const faixa = faixaUtilNDC();
+  const aspecto = window.innerWidth / window.innerHeight;
+  const meiaAlturaUtil = (faixa.sup - faixa.inf) / 2;
+  // o espaço dos botões depende do zoom e o zoom depende desse espaço: 3 passadas convergem
+  let zoom = camEstado.zoom, ext;
+  for (let i = 0; i < 3; i++) {
+    ext = extensoesMovel(reservaBotoes(zoom));
+    zoom = clamp(Math.min(18 * meiaAlturaUtil / ext.hy, 18 * aspecto * 0.96 / ext.hx), INSP_ZOOM_ABS_MIN, INSP_ZOOM_ABS_MAX);
+  }
+  ext = extensoesMovel(reservaBotoes(zoom));
+  iniciarTween();
+  inspecao.poseZoom = zoom;
+  inspecao.zoomRef = zoom;
+  inspecao.poseAlvo = alvoParaEnquadrar(ext, zoom, faixa);
+}
+// recentraliza (mantendo o zoom atual) só se alguma quina da caixa do móvel saiu da área útil
+function recentralizarSeNecessario() {
+  cam.updateMatrixWorld();
+  const ext = extensoesMovel(reservaBotoes(inspecao.poseZoom));
+  const faixa = faixaUtilNDC();
+  const g = construcao.gradeAtual, base = pisos[construcao.pisoAtivoNome].y, M = INSP_MARGEM_GRADES;
+  let fora = false;
+  for (const x of [g.x - M / 2, g.x + g.w + M / 2]) for (const z of [g.y - M / 2, g.y + g.h + M / 2]) {
+    const p = new THREE.Vector3(x, base, z).project(cam);
+    if (p.x < -0.96 || p.x > 0.96 || p.y < faixa.inf || p.y > faixa.sup) fora = true;
+  }
+  // o grupo de botões, logo abaixo do móvel, também precisa continuar visível
+  const pBot = ext.c.clone().addScaledVector(ext.cima, ext.yminF - ext.reserva).project(cam);
+  if (pBot.y < faixa.inf) fora = true;
+  if (!fora) return;
+  iniciarTween();
+  inspecao.poseAlvo = alvoParaEnquadrar(ext, inspecao.poseZoom, faixa);
+}
+// chamado quando o dedo (ou o botão do mouse) solta
+function aoSoltarConstrucao() {
+  // gradeAtual vem como {} (objeto vazio) antes do 1º mover() — por isso o teste é em .w
+  const g = construcao.gradeAtual;
+  if (!inspecao || inspecao.fase !== 'construcao' || !construcao.ativo || !g || !g.w) return;
+  if (precisaEnquadrar) { precisaEnquadrar = false; enquadrarMovel(); }
+  else recentralizarSeNecessario();
+}
+function iniciarConstrucao(def) {
+  defConstrucao = def;
+  precisaEnquadrar = true;
+  construcao.iniciar(def);
+  if (!inspecao || inspecao.fase === 'retorno') {
+    // pose inicial = câmera exatamente como está (nada se move até o jogador soltar o móvel)
+    inspecao = { fase: 'construcao', poseAlvo: camEstado.alvo.clone(), poseZoom: camEstado.zoom, zoomRef: camEstado.zoom, tween: null };
+  }
+}
+function pincaNaInspecao(fator) {
+  if (inspecao.fase !== 'construcao') return; // durante o retorno, a pinça é ignorada
+  inspecao.poseZoom = clamp(inspecao.poseZoom * fator,
+    Math.max(INSP_ZOOM_ABS_MIN, inspecao.zoomRef * INSP_PINCA_MIN),
+    Math.min(INSP_ZOOM_ABS_MAX, inspecao.zoomRef * INSP_PINCA_MAX));
+  if (inspecao.tween) { // pinça durante a animação: interrompe a animação a partir da pose atual
+    inspecao.tween = null;
+    inspecao.poseAlvo = camEstado.alvo.clone();
+  }
+}
+// aplica, a cada quadro, a pose de construção (ou o retorno) à câmera
+function atualizarCameraInspecao(agora) {
+  if (inspecao.fase === 'construcao' && !construcao.ativo) {
+    inspecao.fase = 'retorno';
+    iniciarTween();
+  }
+  const destino = inspecao.fase === 'retorno' ? poseNormal() : { alvo: inspecao.poseAlvo, zoom: inspecao.poseZoom };
+  let w = 1;
+  if (inspecao.tween) {
+    const t = Math.min(1, (agora - inspecao.tween.inicio) / INSP_DUR_MS);
+    w = suavizarT(t);
+    if (t >= 1) inspecao.tween = null;
+  }
+  const de = inspecao.tween || { deAlvo: destino.alvo, deZoom: destino.zoom };
+  camEstado.alvo.lerpVectors(de.deAlvo, destino.alvo, w);
+  camEstado.zoom = de.deZoom + (destino.zoom - de.deZoom) * w;
+  atualizarCamera(window.innerWidth / window.innerHeight);
+  if (inspecao.fase === 'retorno' && !inspecao.tween) inspecao = null; // volta ao modo normal
+}
+
+// [MIGRAÇÃO ETAPA 4] com um móvel em pré-visualização, cada gesto de 1 dedo tem UM dono, decidido no
+// toque inicial: 'botao' (botões flutuantes, prioridade máxima) > 'movel' (dedo sobre o móvel — ou
+// ainda sem móvel posicionado — arrasta o móvel pela grade) > 'camera' (dedo fora do móvel gira a
+// câmera). Fora da construção, 1 dedo sempre gira a câmera (como antes).
+let gestoModo = null;
+const raioToque = new THREE.Raycaster();
+function tocouMovel(ndcX, ndcY) {
+  const g = construcao.gradeAtual;
+  if (!g || !g.w) return false;
+  cam.updateMatrixWorld();
+  raioToque.setFromCamera({ x: ndcX, y: ndcY }, cam);
+  const base = pisos[construcao.pisoAtivoNome].y, alt = defConstrucao ? defConstrucao.alt : 1, M = 0.5; // folga pro dedo
+  for (const yPlano of [base, base + alt]) { // chão (pegada) e topo do móvel
+    const p = new THREE.Vector3();
+    if (raioToque.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -yPlano), p) &&
+        p.x >= g.x - M && p.x <= g.x + g.w + M && p.z >= g.y - M && p.z <= g.y + g.h + M) return true;
+  }
+  return false;
+}
+// gira a câmera; na inspeção, gira em torno do móvel (o alvo enquadrado orbita junto), para o móvel
+// continuar no mesmo lugar da tela enquanto a câmera gira
+function girarCamera(dTheta) {
+  const g = construcao.gradeAtual;
+  if (inspecao && inspecao.fase === 'construcao' && construcao.ativo && g && g.w) {
+    const c = new THREE.Vector3(g.x + g.w / 2, pisos[construcao.pisoAtivoNome].y, g.y + g.h / 2);
+    const eixo = new THREE.Vector3(0, 1, 0);
+    const rot = v => v.sub(c).applyAxisAngle(eixo, dTheta).add(c);
+    rot(inspecao.poseAlvo);
+    if (inspecao.tween) rot(inspecao.tween.deAlvo);
+  }
+  camEstado.azimute += dTheta;
+  atualizarCamera(window.innerWidth / window.innerHeight);
+}
+
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
+    if (cameraEmControleDaConstrucao()) { pincaNaInspecao(fatorZoom); return; }
     zoomMag.processarPinca(fatorZoom);
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
-  onInicioPinca() { zoomMag.iniciarGesto(); },
+  onInicioPinca() { if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto(); },
   onFimPinca() {
+    if (cameraEmControleDaConstrucao()) return;
     zoomMag.finalizarGesto();
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onGiro1Dedo(dx) {
-    camEstado.azimute += dx * 0.006;
-    atualizarCamera(window.innerWidth / window.innerHeight);
+    if (construcao.ativo && gestoModo !== 'camera') return;
+    girarCamera(dx * 0.006);
+  },
+  onArraste1Dedo(x, y, fase) {
+    if (fase === 'end') { gestoModo = null; aoSoltarConstrucao(); return; }
+    if (fase === 'start') {
+      gestoModo = null;
+      if (construcao.ativo) {
+        if (construcao.testarBotao(x, y)) gestoModo = 'botao';
+        else if (tocouMovel(x, y) || !(construcao.gradeAtual && construcao.gradeAtual.w)) gestoModo = 'movel';
+        else gestoModo = 'camera';
+      }
+      return;
+    }
+    if (gestoModo === 'movel' && construcao.ativo) construcao.mover(x, y);
   },
 });
 
-// mouse (desktop, só para facilitar teste/depuração fora do celular): botão direito gira, roda faz zoom
-let mouseArrastando = false, mousePrev = null;
+// mouse (desktop, só para facilitar teste/depuração fora do celular): botão direito gira, botão
+// esquerdo arrasta o móvel em construção (ou testa os botões flutuantes), roda faz zoom
+let mouseArrastando = false, mousePrev = null, mouseConsumidoPorBotao = false;
+// No celular, um toque rápido (sem arrastar) gera depois eventos de mouse de "compatibilidade"
+// (mousedown/mouseup). Sem este filtro, um toque no botão Girar era processado duas vezes (pelo
+// gesto de toque e de novo pelo mousedown) e o móvel girava 180° em vez de 90°. Eventos de mouse
+// logo após um toque são ignorados; o mouse de verdade (desktop) continua funcionando.
+let ultimoToqueMs = -Infinity;
+renderer.domElement.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') ultimoToqueMs = performance.now(); });
+renderer.domElement.addEventListener('pointerup', e => { if (e.pointerType === 'touch') ultimoToqueMs = performance.now(); });
+const mouseEhCompatDeToque = () => performance.now() - ultimoToqueMs < 1000;
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('mousedown', e => {
-  if (e.button === 2) { mouseArrastando = true; mousePrev = { x: e.clientX, y: e.clientY }; }
+  if (mouseEhCompatDeToque()) return;
+  if (e.button === 2) { mouseArrastando = true; mousePrev = { x: e.clientX, y: e.clientY }; return; }
+  // o pointerdown (gestos2) já chegou antes e já decidiu o dono do gesto (gestoModo)
+  mouseConsumidoPorBotao = gestoModo === 'botao';
 });
-window.addEventListener('mouseup', () => { mouseArrastando = false; });
+window.addEventListener('mouseup', e => {
+  if (mouseEhCompatDeToque()) return;
+  const eraEsquerdo = e.button === 0;
+  mouseArrastando = false; mouseConsumidoPorBotao = false;
+  if (eraEsquerdo) aoSoltarConstrucao();
+});
 window.addEventListener('mousemove', e => {
+  if (mouseEhCompatDeToque()) return;
   if (mouseArrastando) {
-    camEstado.azimute += (e.clientX - mousePrev.x) * 0.006;
+    girarCamera((e.clientX - mousePrev.x) * 0.006);
     mousePrev = { x: e.clientX, y: e.clientY };
-    atualizarCamera(window.innerWidth / window.innerHeight);
+  } else if (construcao.ativo && gestoModo === 'movel' && e.buttons === 1) {
+    const r = renderer.domElement.getBoundingClientRect();
+    construcao.mover(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
   }
 });
 renderer.domElement.addEventListener('wheel', e => {
+  if (cameraEmControleDaConstrucao()) { pincaNaInspecao(e.deltaY < 0 ? 1.08 : 0.93); return; }
   zoomMag.processarRoda(e.deltaY < 0 ? 1.08 : 0.93);
   camEstado.zoom = zoomMag.zoom;
   atualizarCamera(window.innerWidth / window.innerHeight);
@@ -188,7 +457,22 @@ function atualizarTransicaoPavimentos(mix) {
   pisoTerreoMesh.material.opacity = THREE.MathUtils.lerp(TERREO_OPACIDADE_MIN, 1, mix);
   pilarMesh.material.opacity = THREE.MathUtils.lerp(PILAR_ALFA_LONGE, PILAR_ALFA_PERTO, mix);
 
+  // [MIGRAÇÃO ETAPA 4] o plano de raio da construção no andar de cima (construcao.js:
+  // planoAtivo()/aplicarGrade() leem pisos.superior.y ao vivo) precisa acompanhar a MESMA elevação
+  // visual aplicada acima — mesma correção já aprovada no Estudo 3D (sem ela, construir no andar de
+  // cima mirava uma altura fixa bem abaixo de onde a laje realmente aparece na tela).
+  pisos.superior.y = ALTURA_PAV + elevacao;
+
   return { elevacao, escalaTerreo, escalaSuperior };
+}
+
+// ---------- paleta do catálogo experimental (Etapa 4) ----------
+const paletaEl = document.getElementById('paleta');
+for (const def of CATALOGO_LOJA) {
+  const b = document.createElement('button');
+  b.textContent = def.nome;
+  b.addEventListener('click', () => iniciarConstrucao(def));
+  paletaEl.appendChild(b);
 }
 
 // ---------- atalhos de pavimento (mesmo papel dos botões Térreo/Superior do Estudo 3D: só um
@@ -200,6 +484,7 @@ for (const nome in BOTAO_PAV) {
   const b = document.createElement('button');
   b.textContent = BOTAO_PAV[nome].rotulo;
   b.addEventListener('click', () => {
+    if (cameraEmControleDaConstrucao()) return; // troca de pavimento bloqueada durante a construção
     zoomMag.definirZoom(BOTAO_PAV[nome].zoomAlvo);
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
@@ -219,26 +504,38 @@ function animar() {
   const dt = Math.min(0.05, (agora - tQuadroAnterior) / 1000);
   tQuadroAnterior = agora;
 
-  zoomMag.atualizar(agora);
-  if (Math.abs(camEstado.zoom - zoomMag.zoom) > 1e-6) {
-    camEstado.zoom = zoomMag.zoom;
+  // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
+  if (construcao.ativo && !inspecao) {
+    precisaEnquadrar = true;
+    inspecao = { fase: 'construcao', poseAlvo: camEstado.alvo.clone(), poseZoom: camEstado.zoom, zoomRef: camEstado.zoom, tween: null };
+  }
+
+  if (inspecao) {
+    // MODO INSPEÇÃO: ímã pausado e mixApresentacao congelado (sem troca de pavimento); a câmera
+    // segue a pose de construção / retorno (ver atualizarCameraInspecao)
+    atualizarTransicaoPavimentos(mixApresentacao);
+    atualizarCameraInspecao(agora);
+  } else {
+    // modo normal — exatamente o laço aprovado (Rodada 10 / Etapa 2)
+    zoomMag.atualizar(agora);
+    if (Math.abs(camEstado.zoom - zoomMag.zoom) > 1e-6) {
+      camEstado.zoom = zoomMag.zoom;
+      atualizarCamera(window.innerWidth / window.innerHeight);
+    }
+    const alfaSuavizacao = 1 - Math.exp(-dt / MIX_APRESENTACAO_TAU_S);
+    mixApresentacao = clamp(mixApresentacao + (zoomMag.mix - mixApresentacao) * alfaSuavizacao, 0, 1);
+    atualizarTransicaoPavimentos(mixApresentacao);
+
+    const pisoDesejado = mixApresentacao >= 0.5 ? 'terreo' : 'superior';
+    if (pisoDesejado !== construcao.pisoAtivoNome) construcao.definirPisoAtivo(pisoDesejado);
+    camEstado.alvo.copy(poseNormal().alvo);
     atualizarCamera(window.innerWidth / window.innerHeight);
   }
   const mix = zoomMag.mix;
-  const alfaSuavizacao = 1 - Math.exp(-dt / MIX_APRESENTACAO_TAU_S);
-  mixApresentacao = clamp(mixApresentacao + (mix - mixApresentacao) * alfaSuavizacao, 0, 1);
-  atualizarTransicaoPavimentos(mixApresentacao);
-
-  const pisoAtivo = mixApresentacao >= 0.5 ? 'terreo' : 'superior';
-  camEstado.alvo.set(
-    THREE.MathUtils.lerp(centroSuperiorX, centroTerreoX, mixApresentacao),
-    THREE.MathUtils.lerp(ALTURA_PAV, 0, mixApresentacao),
-    THREE.MathUtils.lerp(centroSuperiorZ, centroTerreoZ, mixApresentacao)
-  );
-  atualizarCamera(window.innerWidth / window.innerHeight);
-  for (const n in botoesPav) botoesPav[n].classList.toggle('ativo', n === pisoAtivo);
+  for (const n in botoesPav) botoesPav[n].classList.toggle('ativo', n === construcao.pisoAtivoNome);
 
   atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
+  if (construcao.ativo) construcao.atualizarBotoes();
   renderer.render(scene, cam);
 
   quadros++;
@@ -249,10 +546,13 @@ function animar() {
   }
   const azGraus = ((camEstado.azimute * 180 / Math.PI) % 360 + 360) % 360;
   leituraEl.textContent =
-    `azimute ${azGraus.toFixed(0)}°  zoom ${camEstado.zoom.toFixed(2)}×  pav. ${pisoAtivo}  mix ${mix.toFixed(2)} (apres. ${mixApresentacao.toFixed(2)})\n` +
-    `${fps} fps (mín ${fpsMin === Infinity ? '—' : fpsMin})`;
+    `azimute ${azGraus.toFixed(0)}°  zoom ${camEstado.zoom.toFixed(2)}×  pav. ${construcao.pisoAtivoNome}  mix ${mix.toFixed(2)} (apres. ${mixApresentacao.toFixed(2)})\n` +
+    `construindo: ${construcao.ativo ? (construcao.valido ? 'sim (válido)' : 'sim (inválido)') : 'não'}  ${fps} fps (mín ${fpsMin === Infinity ? '—' : fpsMin})`;
 
-  window.__amostra2_3d_estado = { azimuteGraus: azGraus, zoom: camEstado.zoom, mix, mixApresentacao, pisoAtivo, fps, fpsMin };
+  window.__amostra2_3d_estado = {
+    azimuteGraus: azGraus, zoom: camEstado.zoom, mix, mixApresentacao, pisoAtivo: construcao.pisoAtivoNome, fps, fpsMin,
+    construcaoAtiva: construcao.ativo, construcaoValida: construcao.valido, gradeAtual: construcao.gradeAtual, rotacaoGraus: construcao.rotacaoGraus,
+  };
 }
 animar();
 
@@ -265,6 +565,21 @@ window.__finalizarGestoPinca = () => { zoomMag.finalizarGesto(); camEstado.zoom 
 window.__definirZoom = z => { zoomMag.definirZoom(z); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
+window.__construcaoRef = construcao; // só para depuração
+window.__iniciarConstrucao = iniciarConstrucao;
+window.__aoSoltarConstrucao = aoSoltarConstrucao;
+window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };
+window.__camEstado = camEstado;
+window.__grafoRef = grafo;
+window.__CATALOGO_LOJA = CATALOGO_LOJA;
+window.__ndcDeMundo = (x, y, z = 0) => { const v = new THREE.Vector3(x, y, z).project(cam); return { x: v.x, y: v.y }; };
+window.__limiteInferiorNDC = limiteInferiorNDC;
+window.__ndcBotoes = () => {
+  if (!construcao.ativo || !construcao.gradeAtual) return null;
+  const p = construcao.posicoesBotoes();
+  const proj = v => { const c = v.clone().project(cam); return { x: c.x, y: c.y }; };
+  return { girar: proj(p.girar), confirmar: proj(p.confirmar), cancelar: proj(p.cancelar) };
+};
 </script>
 </body>
 </html>

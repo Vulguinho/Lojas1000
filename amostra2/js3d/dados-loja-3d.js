@@ -87,14 +87,36 @@ export function lerDadosLoja() {
     { id: 's-estoque-sul-b', x0: M.estoque.porta.x + 1, x1: M.estoque.x + M.estoque.w, y: M.estoque.y + M.estoque.h, alt: ALT_PAREDE, eixo: 'x', normalForaZ: 1 },
   );
 
+  // [MIGRAÇÃO ETAPA 4] escada com topoY/baseY (derivados de x/y/degraus já existentes em mundo.js,
+  // não um dado novo) — formato que navegacao.js precisa para calcular a altura da rampa.
+  const escadaComTopoBase = { ...M.escada, topoY: M.escada.y, baseY: M.escada.y + M.escada.degraus - 1 };
+
+  // [MIGRAÇÃO ETAPA 4] áreas onde a construção (grade) não pode colocar móvel — mesmos retângulos
+  // já documentados em mundo.js (entrada livre, interior do estoque — sem interior definido,
+  // GDD D-317 —, faixa pendente do caixa, interior do refeitório), só reorganizados aqui.
+  const areasProibidasTerreo = [
+    { id: 'frente-entrada', x: M.entrada.x, y: M.entrada.y, w: M.entrada.w, h: M.entrada.h },
+  ];
+  const areasProibidasSuperior = [
+    { id: 'estoque-interior', x: M.estoque.x, y: M.estoque.y, w: M.estoque.w, h: M.estoque.h },
+    { id: 'caixa-pendente', x: M.caixaPendente.x, y: M.caixaPendente.y, w: M.caixaPendente.w, h: M.caixaPendente.h },
+    { id: 'refeitorio-interior', x: M.refeitorio.x, y: M.refeitorio.y, w: M.refeitorio.w, h: M.refeitorio.h },
+  ];
+  // [MIGRAÇÃO ETAPA 4] bloqueios de NAVEGAÇÃO (mais restrito que os de construção): só o estoque,
+  // sem interior nenhum — o refeitório e a faixa do caixa continuam andáveis.
+  const bloqueiosNavegacaoSuperior = [
+    { id: 'estoque-interior', x: M.estoque.x, y: M.estoque.y, w: M.estoque.w, h: M.estoque.h },
+  ];
+
   return {
     terreo: {
       piso: pisoTerreo,
-      escada: M.escada,
+      escada: escadaComTopoBase,
       pilar: M.pilar,
       entrada: M.entrada,
       tapete: M.tapete,
       paredes: paredesTerreo,
+      areasProibidas: areasProibidasTerreo,
     },
     superior: {
       piso: pisoSuperior,
@@ -105,6 +127,8 @@ export function lerDadosLoja() {
       refeitorio: M.refeitorio,
       refeitorioMoveis: M.refeMoveis,
       paredes: paredesSuperior,
+      areasProibidas: areasProibidasSuperior,
+      bloqueiosNavegacao: bloqueiosNavegacaoSuperior,
     },
   };
 }

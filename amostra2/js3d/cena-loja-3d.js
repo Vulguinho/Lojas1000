@@ -94,6 +94,13 @@ export function criarCenaLoja3D() {
 
   const paredesTerreo = construirParedes(grupoTerreo, T.paredes, 0);
 
+  // [MIGRAÇÃO ETAPA 4] obstáculos fixos do térreo para a construção/navegação (não removíveis):
+  // pilar e a área da escada (rampa inteira, do topo à base).
+  const objetosTerreo = [
+    { mesh: pilarMesh, grade: { x: T.pilar.x, y: T.pilar.y, w: T.pilar.w, h: T.pilar.h } },
+    { mesh: null, grade: { x: esc.x, y: esc.topoY, w: esc.w, h: esc.baseY - esc.topoY } },
+  ];
+
   // ---------- SUPERIOR (y de mundo = ALTURA_PAV) ----------
   const S = dados.superior;
   const baseSup = ALTURA_PAV;
@@ -123,10 +130,14 @@ export function criarCenaLoja3D() {
   const ALT_MOVEL = {
     pia: 0.9, bebedouro: 1.1, armario: 1.8, micro: 1.0, geladeira: 1.8, mesa: 0.9, cadeira: 0.8,
   };
+  // [MIGRAÇÃO ETAPA 4] obstáculos fixos do andar de cima: os móveis reais do refeitório (mundo.js:
+  // refeMoveis) — não removíveis, igual ao térreo.
+  const objetosSuperior = [];
   for (const m of S.refeitorioMoveis) {
     const cor = CORES_MOVEL[m.t] ?? 0x999999;
     const alt = ALT_MOVEL[m.t] ?? 1.0;
-    caixa(grupoSuperior, m.x, m.y, m.w, m.h, baseSup, baseSup + alt, cor, { transparente: true });
+    const mesh = caixa(grupoSuperior, m.x, m.y, m.w, m.h, baseSup, baseSup + alt, cor, { transparente: true });
+    objetosSuperior.push({ mesh, grade: { x: m.x, y: m.y, w: m.w, h: m.h } });
   }
 
   const paredesSuperior = construirParedes(grupoSuperior, S.paredes, baseSup);
@@ -138,5 +149,13 @@ export function criarCenaLoja3D() {
     // expostos para o esmaecimento/destaque do térreo durante a transição de zoom (replica
     // amostra2/js/camera.js: REF.tile e REF.pilarT, igual em espírito ao Estudo 3D aprovado).
     pisoTerreoMesh, pilarMesh,
+    // [MIGRAÇÃO ETAPA 4] estrutura que construcao.js/navegacao.js esperam: nome, altura (y) do
+    // pavimento (a do térreo nunca muda; a do superior é atualizada ao vivo pela transição visual,
+    // em amostra2/3d.html — mesma correção já aprovada no Estudo 3D para o raio de construção
+    // acompanhar a elevação do inflar/desinflar), piso, áreas proibidas e obstáculos fixos reais.
+    pisos: {
+      terreo: { nome: 'terreo', y: 0, piso: T.piso, areasProibidas: T.areasProibidas, objetos: objetosTerreo },
+      superior: { nome: 'superior', y: baseSup, piso: S.piso, areasProibidas: S.areasProibidas, objetos: objetosSuperior },
+    },
   };
 }
