@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lojas 1000 — Amostra 2: inspeção 3D (Migração, Etapa 1)</title>
+<meta name="claude:search" content="Visualização 3D estática e isolada da planta real da Amostra 2 (Three.js), Etapa 1 do plano de migração aprovado: câmera fixa, sem zoom, sem rotação, sem construção, sem personagens. Não substitui nem altera a Amostra 2 original (index.html) nem o Estudo 3D experimental aprovado.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#232018}
+  #cena{position:fixed;inset:0}
+  #cena canvas{display:block}
+  #aviso{position:fixed;left:8px;top:8px;right:8px;background:#fffdf8ee;border:1px solid #d8d0be;border-radius:10px;padding:8px 12px;max-width:56ch;box-shadow:0 1px 4px #0002}
+  #aviso b{color:#8a5a00}
+</style>
+</head>
+<body>
+<div id="cena"></div>
+<div id="aviso">
+  <b>Migração — Etapa 1 (inspeção).</b> Planta 3D estática lida direto de <code>js/mundo.js</code> e
+  <code>js/config.js</code>. Câmera fixa, sem zoom, rotação, construção ou personagens — isso vem nas
+  próximas etapas. Paredes são uma reconstrução não oficial (GDD D-462 pendente), igual em espírito
+  à já aprovada no Estudo 3D.
+</div>
+
+<!-- Scripts clássicos da Amostra 2 original, inalterados, só para preencher window.L2 com os dados reais -->
+<script src="js/config.js"></script>
+<script src="js/mundo.js"></script>
+
+<script type="module">
+import * as THREE from './js3d/vendor/three.module.min.js';
+import { criarCenaLoja3D } from './js3d/cena-loja-3d.js';
+import { criarCameraFixa } from './js3d/camera-3d.js';
+import { ALTURA_PAV } from './js3d/dados-loja-3d.js';
+
+const montagem = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+montagem.appendChild(renderer.domElement);
+
+const { scene, dados } = criarCenaLoja3D();
+
+// alvo: centro horizontal do térreo, altura no meio dos dois pavimentos — enquadra a loja inteira
+const centroX = dados.terreo.piso.x + dados.terreo.piso.w / 2;
+const centroZ = dados.terreo.piso.y + dados.terreo.piso.h / 2;
+const alvo = new THREE.Vector3(centroX, ALTURA_PAV, centroZ);
+
+const { cam, atualizar } = criarCameraFixa(window.innerWidth / window.innerHeight, alvo);
+
+function redimensionar() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  atualizar(w / h);
+}
+window.addEventListener('resize', redimensionar);
+redimensionar();
+
+// cena estática: sem loop de animação dependente de estado, só um render inicial + redraw no resize
+function desenhar() { renderer.render(scene, cam); }
+window.addEventListener('resize', desenhar);
+desenhar();
+
+// exposto para inspeção/depuração e para os scripts de validação automatizada
+window.__amostra2_3d = { scene, cam, dados, renderer, redesenhar: desenhar };
+</script>
+</body>
+</html>

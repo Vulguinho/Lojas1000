@@ -1,0 +1,108 @@
+// Lojas 1000 — Migração Three.js, Etapa 1: cena estática da loja (dados reais da Amostra 2)
+// [MIGRAÇÃO ETAPA 1] Monta a geometria Three.js a partir de dados-loja-3d.js (que por sua vez lê
+// direto de amostra2/js/mundo.js e config.js). Só renderização estática: piso, pilar, escada,
+// paredes (reconstrução não oficial, ver dados-loja-3d.js), estoque (marcador de porta, sem
+// interior — mundo.js não define um), faixa reservada do caixa, refeitório com seus móveis fixos
+// reais (não há geração de móveis de loja provisórios aqui — isso é M3/Etapa 4, fora de escopo).
+// Mesma técnica de construção (caixas via THREE.BoxGeometry) já usada e aprovada no Estudo 3D
+// experimental, reescrita aqui de forma independente para manter amostra2/js3d/ autocontido.
+
+import * as THREE from './vendor/three.module.min.js';
+import { lerDadosLoja, ALTURA_PAV } from './dados-loja-3d.js';
+
+const PALETA = {
+  pisoTerreo: 0xece7dc,
+  pisoSuperior: 0xe7e2d4,
+  parede: 0xe2dccd,
+  pilar: 0x8a8a8a,
+  escada: 0x9aa0a6,
+  fundo: 0xf4f1ea,
+  tapete: 0xb33b3b,
+  estoque: 0xc9a86a,
+  caixaPendente: 0x6ea8ae,
+};
+
+export function criarCenaLoja3D() {
+  const dados = lerDadosLoja();
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(PALETA.fundo);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const sol = new THREE.DirectionalLight(0xffffff, 0.9);
+  sol.position.set(10, 16, 6);
+  scene.add(sol);
+
+  const grupoTerreo = new THREE.Group();
+  const grupoSuperior = new THREE.Group();
+  scene.add(grupoTerreo, grupoSuperior);
+
+  function caixa(grupo, x, y, w, h, altBase, altTopo, cor, opacidade = 1) {
+    const geo = new THREE.BoxGeometry(w, altTopo - altBase, h);
+    const mat = new THREE.MeshLambertMaterial({ color: cor, flatShading: true, transparent: opacidade < 1, opacity: opacidade });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x + w / 2, altBase + (altTopo - altBase) / 2, y + h / 2);
+    grupo.add(mesh);
+    return mesh;
+  }
+
+  function construirParedes(grupo, paredes, baseY) {
+    const ESP = 0.15;
+    for (const p of paredes) {
+      if (p.eixo === 'x') caixa(grupo, p.x0, p.y - ESP / 2, p.x1 - p.x0, ESP, baseY, baseY + p.alt, PALETA.parede);
+      else caixa(grupo, p.x - ESP / 2, p.y0, ESP, p.y1 - p.y0, baseY, baseY + p.alt, PALETA.parede);
+    }
+  }
+
+  // ---------- TÉRREO (y de mundo = 0) ----------
+  const T = dados.terreo;
+  caixa(grupoTerreo, T.piso.x, T.piso.y, T.piso.w, T.piso.h, -0.1, 0, PALETA.pisoTerreo);
+  caixa(grupoTerreo, T.tapete.x, T.tapete.y, T.tapete.w, T.tapete.h, 0, 0.02, PALETA.tapete);
+  caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar);
+
+  // escada: degraus subindo de baseY (térreo) até topoY (chegada no andar de cima)
+  const esc = T.escada;
+  const nDegraus = esc.degraus;
+  for (let i = 0; i < nDegraus - 1; i++) {
+    const y0 = esc.y + i, y1 = y0 + 1;
+    const altoDegraus = ALTURA_PAV * (i + 1) / (nDegraus - 1);
+    caixa(grupoTerreo, esc.x, y0, esc.w, 1, 0, Math.min(altoDegraus, ALTURA_PAV), PALETA.escada);
+  }
+
+  construirParedes(grupoTerreo, T.paredes, 0);
+
+  // ---------- SUPERIOR (y de mundo = ALTURA_PAV) ----------
+  const S = dados.superior;
+  const baseSup = ALTURA_PAV;
+  const vao = S.vao;
+  // laje com buraco no vão da escada (duas faixas, sem geometria booleana)
+  if (vao.y > S.piso.y) caixa(grupoSuperior, S.piso.x, S.piso.y, S.piso.w, vao.y - S.piso.y, baseSup - 0.1, baseSup, PALETA.pisoSuperior);
+  const fimVaoY = vao.y + vao.h;
+  if (fimVaoY < S.piso.y + S.piso.h) caixa(grupoSuperior, S.piso.x, fimVaoY, S.piso.w, (S.piso.y + S.piso.h) - fimVaoY, baseSup - 0.1, baseSup, PALETA.pisoSuperior);
+  const fimVaoX = vao.x + vao.w;
+  if (fimVaoX < S.piso.x + S.piso.w) caixa(grupoSuperior, fimVaoX, vao.y, (S.piso.x + S.piso.w) - fimVaoX, vao.h, baseSup - 0.1, baseSup, PALETA.pisoSuperior);
+
+  // marcador da faixa reservada do caixa (D-348 × D-360 ainda pendente — sem balcão desenhado)
+  caixa(grupoSuperior, S.caixaPendente.x, S.caixaPendente.y, S.caixaPendente.w, S.caixaPendente.h, baseSup, baseSup + 0.03, PALETA.caixaPendente, 0.5);
+
+  // estoque: só o contorno do piso (marcador), sem interior — mundo.js não define um [GDD D-317]
+  caixa(grupoSuperior, S.estoque.x, S.estoque.y, S.estoque.w, S.estoque.h, baseSup, baseSup + 0.03, PALETA.estoque, 0.5);
+
+  // refeitório: móveis fixos reais (de mundo.js: pia, bebedouro, armários, micro-ondas,
+  // geladeira, mesa, 4 cadeiras — sem cor/altura em mundo.js, usamos valores de apresentação
+  // iguais aos já aprovados no Estudo 3D, por tipo de móvel)
+  const CORES_MOVEL = {
+    pia: 0x9aa0a6, bebedouro: 0x7f8c8d, armario: 0xb07d4f, micro: 0x5b6672,
+    geladeira: 0xe8e8e8, mesa: 0x8b5a2b, cadeira: 0xc0392b,
+  };
+  const ALT_MOVEL = {
+    pia: 0.9, bebedouro: 1.1, armario: 1.8, micro: 1.0, geladeira: 1.8, mesa: 0.9, cadeira: 0.8,
+  };
+  for (const m of S.refeitorioMoveis) {
+    const cor = CORES_MOVEL[m.t] ?? 0x999999;
+    const alt = ALT_MOVEL[m.t] ?? 1.0;
+    caixa(grupoSuperior, m.x, m.y, m.w, m.h, baseSup, baseSup + alt, cor);
+  }
+
+  construirParedes(grupoSuperior, S.paredes, baseSup);
+
+  return { scene, dados, grupoTerreo, grupoSuperior };
+}
