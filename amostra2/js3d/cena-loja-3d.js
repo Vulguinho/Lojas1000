@@ -44,11 +44,38 @@ export function criarCenaLoja3D() {
   const grupoSuperior = new THREE.Group();
   scene.add(grupoTerreo, grupoSuperior);
 
+  // [AJUSTE VISUAL] azulejo de piso: 1 tile da grade = 1 azulejo, rejunte discreto. Só muda o
+  // material/UV do piso; nenhuma coordenada, colisão ou lógica depende disso.
+  let texAzulejo = null;
+  function texturaAzulejo() {
+    if (texAzulejo) return texAzulejo;
+    const N = 128, c = document.createElement('canvas');
+    c.width = c.height = N;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, N, N);
+    g.strokeStyle = '#d9d5c9'; g.lineWidth = 3; // ~1,5px de cada lado => rejunte de ~3px entre azulejos
+    g.strokeRect(0, 0, N, N);
+    texAzulejo = new THREE.CanvasTexture(c);
+    texAzulejo.wrapS = texAzulejo.wrapT = THREE.RepeatWrapping;
+    texAzulejo.colorSpace = THREE.SRGBColorSpace;
+    texAzulejo.anisotropy = 8;
+    return texAzulejo;
+  }
+  function aplicarAzulejo(geo, w, h) {
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      if (i >= 8 && i < 12) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h); // face de cima: 1 unidade UV = 1 tile
+      else uv.setXY(i, 0.5, 0.5);                                         // laterais: cor lisa do azulejo
+    }
+    uv.needsUpdate = true;
+  }
+
   function caixa(grupo, x, y, w, h, altBase, altTopo, cor, opts = {}) {
     const geo = new THREE.BoxGeometry(w, altTopo - altBase, h);
+    if (opts.azulejo) aplicarAzulejo(geo, w, h);
     const opacidade = opts.opacidade ?? 1;
     const forcarTransparente = opts.transparente ?? (opacidade < 1);
-    const mat = new THREE.MeshLambertMaterial({ color: cor, flatShading: true, transparent: forcarTransparente, opacity: opacidade });
+    const mat = new THREE.MeshLambertMaterial({ color: cor, flatShading: true, transparent: forcarTransparente, opacity: opacidade, map: opts.azulejo ? texturaAzulejo() : null });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x + w / 2, altBase + (altTopo - altBase) / 2, y + h / 2);
     grupo.add(mesh);
@@ -79,7 +106,7 @@ export function criarCenaLoja3D() {
   const T = dados.terreo;
   // piso e pilar nascem transparentes: o "destaque alternado" aprovado (réplica de amostra2/js/
   // camera.js: REF.tile e REF.pilarT) anima a opacidade dos dois em tempo real.
-  const pisoTerreoMesh = caixa(grupoTerreo, T.piso.x, T.piso.y, T.piso.w, T.piso.h, -0.1, 0, PALETA.pisoTerreo, { transparente: true });
+  const pisoTerreoMesh = caixa(grupoTerreo, T.piso.x, T.piso.y, T.piso.w, T.piso.h, -0.1, 0, PALETA.pisoTerreo, { transparente: true, azulejo: true });
   caixa(grupoTerreo, T.tapete.x, T.tapete.y, T.tapete.w, T.tapete.h, 0, 0.02, PALETA.tapete);
   const pilarMesh = caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar, { transparente: true });
 
@@ -108,11 +135,11 @@ export function criarCenaLoja3D() {
   // laje com buraco no vão da escada (duas faixas, sem geometria booleana). Todo o andar de cima
   // (laje incluída) nasce com transparent:true — a transição de câmera anima a opacidade de tudo
   // que não é parede (ver atualizarTransicaoPavimentos em amostra2/3d.html).
-  if (vao.y > S.piso.y) caixa(grupoSuperior, S.piso.x, S.piso.y, S.piso.w, vao.y - S.piso.y, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true });
+  if (vao.y > S.piso.y) caixa(grupoSuperior, S.piso.x, S.piso.y, S.piso.w, vao.y - S.piso.y, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true, azulejo: true });
   const fimVaoY = vao.y + vao.h;
-  if (fimVaoY < S.piso.y + S.piso.h) caixa(grupoSuperior, S.piso.x, fimVaoY, S.piso.w, (S.piso.y + S.piso.h) - fimVaoY, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true });
+  if (fimVaoY < S.piso.y + S.piso.h) caixa(grupoSuperior, S.piso.x, fimVaoY, S.piso.w, (S.piso.y + S.piso.h) - fimVaoY, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true, azulejo: true });
   const fimVaoX = vao.x + vao.w;
-  if (fimVaoX < S.piso.x + S.piso.w) caixa(grupoSuperior, fimVaoX, vao.y, (S.piso.x + S.piso.w) - fimVaoX, vao.h, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true });
+  if (fimVaoX < S.piso.x + S.piso.w) caixa(grupoSuperior, fimVaoX, vao.y, (S.piso.x + S.piso.w) - fimVaoX, vao.h, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true, azulejo: true });
 
   // marcador da faixa reservada do caixa (D-348 × D-360 ainda pendente — sem balcão desenhado)
   caixa(grupoSuperior, S.caixaPendente.x, S.caixaPendente.y, S.caixaPendente.w, S.caixaPendente.h, baseSup, baseSup + 0.03, PALETA.caixaPendente, { opacidade: 0.5, transparente: true });

@@ -86,6 +86,13 @@ export function lerDadosLoja() {
     { id: 's-estoque-sul-a', x0: M.estoque.x, x1: M.estoque.porta.x, y: M.estoque.y + M.estoque.h, alt: ALT_PAREDE, eixo: 'x', normalForaZ: 1 },
     { id: 's-estoque-sul-b', x0: M.estoque.porta.x + 1, x1: M.estoque.x + M.estoque.w, y: M.estoque.y + M.estoque.h, alt: ALT_PAREDE, eixo: 'x', normalForaZ: 1 },
   );
+  // divisórias do refeitório (8×8, canto inferior direito), restauradas como no Estudo 3D (mapa-loja.js):
+  // parede norte até a porta (1 tile em porta.x, sem parede) e parede oeste. Leste e sul já são o perímetro.
+  const R = M.refeitorio;
+  paredesSuperior.push(
+    { id: 's-refe-norte', x0: R.x, x1: R.porta.x, y: R.y, alt: ALT_PAREDE, eixo: 'x', normalForaZ: -1 },
+    { id: 's-refe-oeste', y0: R.y, y1: R.y + R.h, x: R.x, alt: ALT_PAREDE, eixo: 'y', normalForaX: -1 },
+  );
 
   // [MIGRAÇÃO ETAPA 4] escada com topoY/baseY (derivados de x/y/degraus já existentes em mundo.js,
   // não um dado novo) — formato que navegacao.js precisa para calcular a altura da rampa.

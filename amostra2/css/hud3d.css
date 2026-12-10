@@ -1,0 +1,24 @@
+/* Lojas 1000 — Migração Three.js, Etapa 5: complementos do HUD oficial (css/estilo.css, sem alterações)
+   só para o que é novo na versão 3D: a faixa da paleta experimental (acima da barra) e o painel ?debug.
+   VOICE/COLOUR/TYPE: os mesmos tokens do HUD oficial (azul-escuro e dourado, system-ui). */
+#jogo canvas{display:block;touch-action:none}
+#paleta3d{position:absolute;left:calc(6px + env(safe-area-inset-left,0px));right:calc(6px + env(safe-area-inset-right,0px));
+  bottom:calc(62px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+  background:rgba(20,27,39,.94);border:1px solid #33445f;border-radius:14px;padding:6px}
+#paleta3d[hidden]{display:none}
+@media (orientation:landscape) and (min-width:600px){#paleta3d{left:auto;width:min(460px,50%)}}
+#paleta3d button{font:600 12px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--hud2);border:1px solid var(--borda);
+  border-radius:10px;min-height:46px;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:manipulation}
+#paleta3d button:active{transform:scale(.96)}
+#paleta3d button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#paleta3d small{color:var(--mu);font-weight:400;font-size:10px}
+#barra button.on{background:var(--ac);color:#201400;border-color:var(--ac)}
+#paleta3d:not([hidden]) ~ #aviso{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+#debug3d{position:absolute;left:calc(6px + env(safe-area-inset-left,0px));top:calc(42px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:5px;
+  align-items:flex-start;max-width:calc(100% - 12px);pointer-events:none}
+#debug3d > *{pointer-events:auto;background:rgba(20,27,39,.88);color:var(--tx);border:1px solid #33445f;border-radius:10px;padding:4px 8px;font-size:11px}
+#debug3d #leitura{white-space:pre-line;font-variant-numeric:tabular-nums}
+#debug3d .grupo{display:flex;gap:4px}
+#debug3d button{font:inherit;color:var(--tx);background:var(--hud2);border:1px solid var(--borda);border-radius:8px;padding:5px 9px;cursor:pointer}
+#debug3d button.ativo{background:var(--ac);color:#201400;border-color:var(--ac)}
+@media (prefers-reduced-motion:reduce){#paleta3d button:active{transform:none}}
