@@ -56,7 +56,7 @@
 }
 
 /* acesso provisório às cartas de teste (M4.1) */
-#btnCartas{position:absolute;right:calc(6px + env(safe-area-inset-right,0px));top:calc(44px + env(safe-area-inset-top,0px));z-index:20;
+#btnCartas,#btnCampanhas{position:absolute;right:calc(6px + env(safe-area-inset-right,0px));top:calc(44px + env(safe-area-inset-top,0px));z-index:20;
   font:700 12px/1 monospace;padding:9px 10px;min-height:36px;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;cursor:pointer}
 
 /* M4.2: sorteio de teste */
@@ -72,3 +72,4 @@
   .ca-sorteio{gap:4px}.ca-fechar{width:32px;height:32px;padding:5px;border-width:2px}
   .ca-janela{gap:4px}
 }
+#btnCampanhas{top:calc(86px + env(safe-area-inset-top,0px))}

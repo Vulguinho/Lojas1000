@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/hud3d.css">
 <link rel="stylesheet" href="css/catalogo3d.css">
 <link rel="stylesheet" href="css/carta3d.css">
+<link rel="stylesheet" href="css/recrutamento3d.css">
 </head>
 <body>
 <div id="app">
@@ -40,6 +41,7 @@ import { ALTURA_PAV } from './js3d/dados-loja-3d.js';
 import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 import { criarCartaUI } from './js3d/carta-ui.js';
+import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -488,6 +490,12 @@ const bCarta = document.createElement('button');
 bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (teste M4.1)';
 bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
+// [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
+const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app') });
+const bCamp = document.createElement('button');
+bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
+bCamp.addEventListener('click', () => recrUI.alternar());
+document.getElementById('app').appendChild(bCamp);
 hud3d = criarHud3D({
   aoConstruir: MODO_DEBUG ? null : (btn => catalogoUI.alternar(btn)),
   raiz: document.getElementById('app'),

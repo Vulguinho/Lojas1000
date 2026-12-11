@@ -58,5 +58,5 @@ export function criarGeradorCartas({ rng = Math.random, personagens = PERSONAGEN
     return carta;
   }
   const gerarLote = (modalidade, n = CANDIDATOS_POR_CAMPANHA) => Array.from({ length: n }, () => gerarCandidato(modalidade));
-  return { gerarCandidato, gerarLote };
+  return { gerarCandidato, gerarLote, validarModalidade: pesosDe }; // validarModalidade: lança erro se algum peso for null/inválido
 }
