@@ -1,14 +1,17 @@
-// Lojas 1000 — M4.3: lógica das campanhas de recrutamento (SEM interface, SEM contratação, SEM salários).
+// Lojas 1000 — M4.3/M4.4: lógica das campanhas de recrutamento e da contratação (SEM interface).
 // Estado simples e serializável. O tempo avança dia a dia, processando cada acontecimento na ordem
 // (cobrança de fim de mês → expirações → revelações); nada é pulado.
 import { CONFIG_OFICIAL } from '../dados/campanhas-recrutamento.js';
 import { criarGeradorCartas } from './gerador-cartas.js';
+import { CONTRATACAO_OFICIAL } from '../dados/contratacao.js';
+import * as ctr from './contratacao.js';
 
 const erro = (msg, extra = {}) => Object.assign(new Error(msg), extra);
-export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0 });
+export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0, contratados: [], seqContratado: 0 });
+const completar = e => Object.assign(novoEstado(), e); // aceita estados salvos antes da M4.4
 
-export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null } = {}) {
-  let st = estado ? structuredClone(estado) : novoEstado();
+export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL } = {}) {
+  let st = estado ? completar(structuredClone(estado)) : novoEstado();
   const dpm = config.diasPorMes;
   const mesDe = d => Math.floor((d - 1) / dpm) + 1;
   const fimDeMes = d => d % dpm === 0;
@@ -42,6 +45,7 @@ export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng =
         st.livro.push({ tipo: 'debito', origem: 'fechamento', campanhaId: p.campanhaId, valor: p.valor, dia: st.dia, mes, descricao: p.descricao });
         ev.push({ tipo: 'cobranca', dia: st.dia, mes, campanhaId: p.campanhaId, valor: p.valor });
       }
+      ev.push(...ctr.lancarFolha(st, mes)); // salários de quem está contratado
     }
     st.dia++;
     for (const c of st.candidatos.filter(x => x.expiraEmDia <= st.dia)) ev.push({ tipo: 'expiracao', dia: st.dia, candidatoId: c.candidatoId, campanhaId: c.campanhaId });
@@ -65,9 +69,14 @@ export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng =
     return { carta: structuredClone(cand.carta), estadoSimulado: copia };
   }
 
+  // M4.4: contratação (a lista de contratados é separada da futura Equipe Ativa)
+  const contratar = candidatoId => ctr.contratar(st, candidatoId, contratacao, mesDe);
+  const dispensar = contratadoId => structuredClone(ctr.dispensar(st, contratadoId));
+
   return {
+    contratar, dispensar, contratacao: () => contratacao,
     iniciarCampanha, avancarDia, avancarDias, avancarMes, simularRetiradaIsolada,
-    estado: () => structuredClone(st), serializar: () => JSON.stringify(st), restaurar: json => { st = JSON.parse(json); },
+    estado: () => structuredClone(st), serializar: () => JSON.stringify(st), restaurar: json => { st = completar(JSON.parse(json)); },
     mes: () => mesDe(st.dia), diaDoMes: () => ((st.dia - 1) % dpm) + 1, config: () => config,
   };
 }

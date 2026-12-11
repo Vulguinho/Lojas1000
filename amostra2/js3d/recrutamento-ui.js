@@ -1,21 +1,23 @@
-// Lojas 1000 — M4.3: tela de TESTES das campanhas de recrutamento (separada do HUD oficial).
-// Só exibe e aciona js3d/recrutamento.js. Não contrata, não cria salários, não mexe na Equipe Ativa.
+// Lojas 1000 — M4.3/M4.4: tela de TESTES das campanhas e da contratação (separada do HUD oficial).
+// Só exibe e aciona js3d/recrutamento.js. A lista de contratados é separada da futura Equipe Ativa.
 import { criarRecrutamento } from './recrutamento.js';
 import { montarExibicao } from './cartas-funcionarios.js';
 import { CONFIG_OFICIAL } from '../dados/campanhas-recrutamento.js';
 import { configComValoresTeste } from '../dados/campanhas-testes.js';
 import { PESOS_TESTE } from '../dados/geracao-cartas-teste.js';
+import { CONTRATACAO_OFICIAL } from '../dados/contratacao.js';
+import { contratacaoComValoresTeste } from '../dados/contratacao-testes.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
-const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento' };
+const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
 export function criarRecrutamentoUI({ raiz }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
-    <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas de recrutamento (teste M4.3)">
-      <div class="rc-barra"><h2>Campanhas · TESTE M4.3</h2>
+    <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
+      <div class="rc-barra"><h2>Campanhas e contratação · TESTE M4.4</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -25,20 +27,22 @@ export function criarRecrutamentoUI({ raiz }) {
         <p class="rc-msg" aria-live="polite"></p>
         <h3>Campanha em andamento</h3><div class="rc-andamento"></div>
         <h3>Candidatos disponíveis</h3><ul class="rc-cands"></ul>
+        <h3 class="rc-h-equipe">Contratados</h3><ul class="rc-equipe"></ul>
         <h3>Pagamentos</h3><ul class="rc-livro"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
       </div>
     </div>`;
   raiz.appendChild(fundo);
   const q = s => fundo.querySelector(s);
-  let rec, cfg, aberto = false, log = [];
+  let rec, cfg, cfgC, aberto = false, log = [];
 
   function novo() {
     const teste = q('.rc-dados').value === 'teste';
     cfg = teste ? configComValoresTeste() : CONFIG_OFICIAL;
-    rec = criarRecrutamento({ config: cfg, pesos: teste ? PESOS_TESTE : null });
+    cfgC = teste ? contratacaoComValoresTeste() : CONTRATACAO_OFICIAL;
+    rec = criarRecrutamento({ config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
     log = []; q('.rc-msg').textContent = '';
-    q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade e pesos de raridade abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos e validade ainda "A definir"; as campanhas recusam iniciar.';
+    q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade, pesos de raridade, taxas e salário da Lendária abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos, validade e taxas de contratação ainda "A definir"; campanhas e contratações recusam.';
     desenhar();
   }
   function desenhar() {
@@ -51,7 +55,15 @@ export function criarRecrutamentoUI({ raiz }) {
     q('.rc-andamento').textContent = and ? `${cfg.modalidades[and.modalidade].rotulo}: revela no dia ${and.diaRevelacao} (faltam ${and.diaRevelacao - st.dia})` : 'Nenhuma';
     q('.rc-cands').innerHTML = st.candidatos.length ? st.candidatos.map(c => {
       const d = montarExibicao(c.carta), at = d.atributos.map(a => a.nome[0] + a.valor).join(' ');
-      return `<li style="--rar:${d.cor}" data-cand="${esc(c.candidatoId)}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<span>${at}</span><small>${esc(cfg.modalidades[c.modalidade].rotulo)} · revelado dia ${c.reveladoEmDia} · expira dia ${c.expiraEmDia}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small></li>`;
+      return `<li style="--rar:${d.cor}" data-cand="${esc(c.candidatoId)}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<span>${at}</span><small>${esc(cfg.modalidades[c.modalidade].rotulo)} · revelado dia ${c.reveladoEmDia} · expira dia ${c.expiraEmDia}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+        <small>Taxa ${val(cfgC.taxaPorRaridade[c.carta.raridade], brl)} · salário ${val(cfgC.salarioPorRaridade[c.carta.raridade], v => brl(v) + '/mês')}</small>
+        <button type="button" class="rc-contratar" data-contratar="${esc(c.candidatoId)}">Contratar</button></li>`;
+    }).join('') : '<li class="vazio">Nenhum</li>';
+    q('.rc-h-equipe').textContent = `Contratados (${st.contratados.length}/${cfgC.limiteVendedores}) · lista separada da futura Equipe Ativa`;
+    q('.rc-equipe').innerHTML = st.contratados.length ? st.contratados.map(h => {
+      const d = montarExibicao(h.carta);
+      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Contratado no dia ${h.contratadoEmDia} · taxa paga ${brl(h.taxa)} · salário ${brl(h.salario)}/mês${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+        <button type="button" class="rc-dispensar" data-dispensar="${esc(h.contratadoId)}">Dispensar (teste)</button></li>`;
     }).join('') : '<li class="vazio">Nenhum</li>';
     const pend = st.programadas.filter(p => !p.paga).map(p => `<li class="prog">A pagar no fechamento do mês ${p.mesCobranca}: ${brl(p.valor)} — ${esc(p.descricao)}</li>`);
     const pagos = st.livro.map(l => `<li>Dia ${l.dia}: −${brl(l.valor)} — ${esc(l.descricao)}</li>`);
@@ -61,7 +73,9 @@ export function criarRecrutamentoUI({ raiz }) {
   fundo.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const msg = q('.rc-msg'); msg.textContent = '';
-    if (b.dataset.mod) { try { rec.iniciarCampanha(b.dataset.mod); } catch (er) { msg.textContent = er.message; } }
+    if (b.dataset.contratar) { try { rec.contratar(b.dataset.contratar); } catch (er) { msg.textContent = er.message; } }
+    else if (b.dataset.dispensar) { try { rec.dispensar(b.dataset.dispensar); } catch (er) { msg.textContent = er.message; } }
+    else if (b.dataset.mod) { try { rec.iniciarCampanha(b.dataset.mod); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.a === 'dia') log.push(...rec.avancarDia());
     else if (b.dataset.a === 'mes') log.push(...rec.avancarMes());
     else if (b.dataset.a === 'reset') return novo();
