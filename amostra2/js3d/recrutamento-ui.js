@@ -1,4 +1,4 @@
-// Lojas 1000 — M4.3–M4.6: tela de TESTES das campanhas, contratação, Equipe Ativa e presença na loja (separada do HUD oficial).
+// Lojas 1000 — M4.3–M4.7: tela de TESTES das campanhas, contratação, Equipe Ativa, presença e movimentação na loja (separada do HUD oficial).
 // Só exibe e aciona js3d/recrutamento.js. A lista de contratados é separada da futura Equipe Ativa.
 import { criarRecrutamento } from './recrutamento.js';
 import { montarExibicao } from './cartas-funcionarios.js';
@@ -12,12 +12,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [] }) {
+export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
-      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.6</h2>
+      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.7</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -27,7 +27,7 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
         <p class="rc-msg" aria-live="polite"></p>
         <h3>Campanha em andamento</h3><div class="rc-andamento"></div>
         <h3>Candidatos disponíveis</h3><ul class="rc-cands"></ul>
-        <h3 class="rc-h-ativa">Equipe Ativa</h3><ul class="rc-ativa"></ul>
+        <h3 class="rc-h-ativa">Equipe Ativa</h3><div class="rc-mov-barra"><button type="button" data-a="passeio"></button></div><ul class="rc-ativa"></ul>
         <h3 class="rc-h-equipe">Contratados</h3><ul class="rc-equipe"></ul>
         <h3>Pagamentos</h3><ul class="rc-livro"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
@@ -45,6 +45,16 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     log = []; q('.rc-msg').textContent = '';
     q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade, pesos de raridade, taxas e salário da Lendária abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos, validade e taxas de contratação ainda "A definir"; campanhas e contratações recusam.';
     desenhar();
+  }
+  // texto de movimentação: atualizado sem recriar o DOM (para não perder toques nos botões)
+  function atualizarMov() {
+    if (!movimento) return;
+    const pass = q('[data-a="passeio"]'); if (pass) pass.textContent = 'Passeio aleatório (teste): ' + (movimento.passeioLigado() ? 'LIGADO' : 'desligado');
+    const mapa = Object.fromEntries(ocupantes().map(o => [o.contratadoId, o]));
+    fundo.querySelectorAll('[data-mov]').forEach(el => {
+      const o = mapa[el.dataset.mov]; if (!o) return;
+      el.textContent = `${o.estado} · tile (${o.tile.x}, ${o.tile.y})${o.destino ? ` → (${o.destino.x}, ${o.destino.y})` : ''}${o.motivoFalha ? ` · falha: ${o.motivoFalha}` : ''}`;
+    });
   }
   function desenhar() {
     const st = rec.estado();
@@ -73,18 +83,24 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     q('.rc-h-ativa').textContent = `Equipe Ativa (${rs.total}) · Geral ${rs.geral} · Portátil ${rs.portatil}`;
     q('.rc-ativa').innerHTML = st.equipe.length ? st.equipe.map(id => {
       const h = st.contratados.find(c => c.contratadoId === id), d = montarExibicao(h.carta);
-      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Referência ${esc(id)} · ${pos[id] ? `na loja: ${pos[id].pavimento === 'terreo' ? 'térreo' : esc(pos[id].pavimento)} (${pos[id].tile.x}, ${pos[id].tile.y})` : 'SEM posição livre na loja'}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Referência ${esc(id)} · ${pos[id] ? `na loja: ${pos[id].pavimento === 'terreo' ? 'térreo' : esc(pos[id].pavimento)}` : 'SEM posição livre na loja'}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+        <small class="rc-mov" data-mov="${esc(id)}"></small>
+        <button type="button" class="rc-ir" data-ir="${esc(id)}">Ir para…</button><button type="button" class="rc-ir" data-parar="${esc(id)}">Parar</button>
         <button type="button" class="rc-escalar" data-escalar="${esc(id)}">Retirar da equipe</button></li>`;
     }).join('') : '<li class="vazio">Ninguém escalado</li>';
     const pend = st.programadas.filter(p => !p.paga).map(p => `<li class="prog">A pagar no fechamento do mês ${p.mesCobranca}: ${brl(p.valor)} — ${esc(p.descricao)}</li>`);
     const pagos = st.livro.map(l => `<li>Dia ${l.dia}: −${brl(l.valor)} — ${esc(l.descricao)}</li>`);
     q('.rc-livro').innerHTML = pend.concat(pagos).join('') || '<li class="vazio">Nenhum lançamento</li>';
     q('.rc-log').innerHTML = log.slice(-8).reverse().map(e => `<li>Dia ${e.dia}: ${ROT_EV[e.tipo] || e.tipo}${e.valor ? ' ' + brl(e.valor) : ''}${e.candidatos ? ' (' + e.candidatos.length + ' candidatos)' : ''}</li>`).join('') || '<li class="vazio">—</li>';
+    atualizarMov();
   }
   fundo.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const msg = q('.rc-msg'); msg.textContent = '';
-    if (b.dataset.contratar) { try { rec.contratar(b.dataset.contratar); } catch (er) { msg.textContent = er.message; } }
+    if (b.dataset.a === 'passeio') { if (movimento) movimento.passeio(!movimento.passeioLigado()); }
+    else if (b.dataset.ir) { const r = movimento ? movimento.ordenarAleatorio(b.dataset.ir) : { ok: false, motivo: 'sem movimentação' }; if (!r.ok) msg.textContent = r.motivo; }
+    else if (b.dataset.parar) { if (movimento) movimento.parar(b.dataset.parar); }
+    else if (b.dataset.contratar) { try { rec.contratar(b.dataset.contratar); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.escalar) { try { rec.estado().equipe.includes(b.dataset.escalar) ? rec.retirar(b.dataset.escalar) : rec.escalar(b.dataset.escalar); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.dispensar) { try { rec.dispensar(b.dataset.dispensar); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.mod) { try { rec.iniciarCampanha(b.dataset.mod); } catch (er) { msg.textContent = er.message; } }
@@ -94,8 +110,9 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     desenhar();
   });
   q('.rc-dados').addEventListener('change', novo);
-  const abrir = () => { aberto = true; fundo.hidden = false; if (!rec) novo(); else desenhar(); aoMudarClasse(true); };
-  const fechar = () => { aberto = false; fundo.hidden = true; aoMudarClasse(false); };
+  let timer = null;
+  const abrir = () => { aberto = true; clearInterval(timer); timer = setInterval(atualizarMov, 250); fundo.hidden = false; if (!rec) novo(); else desenhar(); aoMudarClasse(true); };
+  const fechar = () => { aberto = false; clearInterval(timer); fundo.hidden = true; aoMudarClasse(false); };
   const aoMudarClasse = v => fundo.classList.toggle('vis', v);
   q('.rc-fechar').addEventListener('click', fechar);
   window.addEventListener('keydown', e => { if (aberto && e.key === 'Escape') fechar(); });
