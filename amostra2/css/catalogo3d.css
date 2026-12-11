@@ -1,0 +1,143 @@
+/* Lojas 1000 — Migração Three.js, M3.1: janela flutuante do catálogo (só estrutura visual).
+   Referência: arte conceitual aprovada (cabeçalho azul-claro, fundo bege, moldura azul, contornos
+   "desenhados à mão", botão de fechar laranja). Tamanho em unidades do container (cqw/cqh) para
+   adaptar ao celular na vertical e na horizontal. */
+#catalogo3d{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
+  background:rgba(14,26,48,0);transition:background .3s ease;touch-action:none;-webkit-tap-highlight-color:transparent}
+#catalogo3d[hidden]{display:none}
+#catalogo3d.vis{background:rgba(14,26,48,.45)}
+
+.cat-janela{container-type:size;display:flex;flex-direction:column;box-sizing:border-box;
+  /* quase quadrado: lado = o menor entre 88% da largura e 72% da altura (≈60–70% da tela útil) */
+  --lado:min(88vw,74vh);width:var(--lado);height:calc(var(--lado)*1.04);max-height:100%;
+  border:4px solid #1f4f9c;border-radius:20px;overflow:hidden;background:#f6e9cb;
+  box-shadow:0 6px 0 #163b78,0 12px 24px rgba(0,0,0,.35);
+  opacity:0;transform:scale(.35);transition:transform .3s cubic-bezier(.2,1.25,.4,1),opacity .2s ease}
+#catalogo3d.vis .cat-janela{opacity:1;transform:scale(1)}
+@media (orientation:landscape){.cat-janela{--lado:min(88vw,84vh)}}
+
+.cat-topo{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  height:17cqh;background:linear-gradient(#58b2f2,#3b97e2);border-bottom:.7cqmin solid #1f4f9c;
+  box-shadow:inset 0 .6cqmin 0 rgba(255,255,255,.35)}
+.cat-topo::after{content:"";position:absolute;left:3cqw;right:3cqw;bottom:.9cqmin;border-bottom:.35cqmin dotted rgba(255,255,255,.45)}
+.cat-carrinho{position:absolute;left:4cqw;top:50%;width:11cqw;height:auto;transform:translateY(-50%);filter:drop-shadow(0 .4cqmin 0 #1a4c92)}
+.cat-topo h2{margin:0;font:900 8.6cqw/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em;color:#fff;
+  -webkit-text-stroke:.9cqmin #1a4c92;paint-order:stroke fill;text-shadow:0 .7cqmin 0 #1a4c92}
+.cat-fechar{position:absolute;right:3cqw;top:50%;transform:translateY(-50%);width:11.5cqw;height:11.5cqw;min-width:44px;min-height:44px;padding:0;cursor:pointer;
+  background:linear-gradient(#ffa03a,#ee7d12);border:.7cqmin solid #1f4f9c;border-radius:2.6cqmin;box-shadow:0 .7cqmin 0 #a8530a,inset 0 .5cqmin 0 rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.cat-fechar svg{width:62%;height:62%;filter:drop-shadow(0 .3cqmin 0 #a8530a)}
+.cat-fechar:active{transform:translateY(-50%) scale(.94)}
+.cat-fechar:focus-visible,.cat-card:focus-visible{outline:3px solid #ffd44d;outline-offset:2px}
+
+.cat-corpo{flex:1 1 auto;min-height:0;display:flex;padding:2.6cqw;
+  background:radial-gradient(120% 90% at 50% 0,#fbf0d6,#f4e4c2)}
+.cat-grade{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:2.2cqw}
+.cat-grade li{display:flex;min-height:0;min-width:0}
+
+.cat-tela[hidden],.cat-produtos [hidden]{display:none}
+.cat-card{flex:1;display:flex;align-items:center;gap:1.2cqw;min-width:0;min-height:44px;padding:0 1.6cqw 0 1cqw;cursor:pointer;
+  font:800 4.5cqw/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2a4a;text-align:left;
+  background:#fbf3df;border:.45cqmin dashed #5b4630;
+  /* cantos levemente irregulares: contorno "feito à mão" */
+  border-radius:2.4cqmin 2.9cqmin 2.2cqmin 3cqmin/2.9cqmin 2.2cqmin 3cqmin 2.4cqmin;
+  box-shadow:inset 0 0 0 .5cqmin #fffaf0,0 .5cqmin 0 rgba(91,70,48,.28);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cat-icone{flex:0 0 40%;height:84%;display:flex;align-items:center;justify-content:center}
+.cat-icone svg{width:100%;height:100%;overflow:visible}
+.cat-nome{flex:1;min-width:0;hyphens:auto;overflow-wrap:break-word}
+.cat-card.toque{animation:cat-toque .22s ease-out}
+@keyframes cat-toque{0%{transform:scale(1)}40%{transform:scale(.95);background:#fff7e2}100%{transform:scale(1)}}
+
+/* ---- M3.3: tela de produtos (mesmo cartão/visual das categorias) ---- */
+.cat-produtos{width:100%;display:flex;flex-direction:column;gap:2.2cqw;min-height:0}
+.cat-barra{flex:0 0 auto;display:flex;align-items:center;gap:2.6cqw}
+.cat-voltar{display:flex;align-items:center;gap:.8cqw;min-height:44px;padding:0 3cqw 0 2cqw;cursor:pointer;
+  font:800 4.4cqw/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+  background:linear-gradient(#58b2f2,#3b97e2);border:.45cqmin solid #1f4f9c;border-radius:2.4cqmin;box-shadow:0 .6cqmin 0 #163b78,inset 0 .4cqmin 0 rgba(255,255,255,.35);
+  text-shadow:0 .4cqmin 0 #1a4c92;touch-action:manipulation}
+.cat-voltar svg{width:4.8cqw;height:4.8cqw;filter:drop-shadow(0 .3cqmin 0 #1a4c92)}
+.cat-voltar:active{transform:translateY(.4cqmin)}
+.cat-voltar:focus-visible{outline:3px solid #ffd44d;outline-offset:2px}
+.cat-subtitulo{margin:0;flex:1;min-width:0;font:900 5.4cqw/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2a4a;text-align:right}
+.cat-grade-prod{flex:1 1 auto;min-height:0;overflow-y:auto;grid-template-rows:none;grid-auto-rows:calc((100cqh - 17cqh - 5.2cqw - 6.6cqw)/4);align-content:start;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.cat-produto{cursor:pointer;flex:1;width:100%}
+/* M3.4: produto selecionado — mesmas cores do catálogo (azul da moldura/cabeçalho), contorno cheio no lugar do tracejado */
+.cat-produto.sel{background:#e3f1fd;border-style:solid;border-color:#1f4f9c;
+  box-shadow:inset 0 0 0 .6cqmin #58b2f2,0 .5cqmin 0 #163b78}
+.entra-dir{animation:cat-dir .22s ease-out}
+.entra-esq{animation:cat-esq .22s ease-out}
+@keyframes cat-dir{from{opacity:0;transform:translateX(6cqw)}to{opacity:1;transform:none}}
+@keyframes cat-esq{from{opacity:0;transform:translateX(-6cqw)}to{opacity:1;transform:none}}
+
+/* ---- M3.5: painel de detalhes ao lado da grade (a janela é sempre quase quadrada, então o mesmo
+   layout serve a celular e tablet, na vertical e na horizontal) ---- */
+.cat-conteudo{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2.2cqw}
+.cat-conteudo[hidden]{display:none}
+.cat-conteudo.com-det{grid-template-columns:minmax(0,40fr) minmax(0,60fr)}
+.cat-conteudo .cat-grade-prod{min-height:0}
+.cat-conteudo.com-det .cat-grade-prod{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max(40px,calc((100% - 6.6cqw)/4));align-content:start}
+.cat-conteudo.com-det .cat-produto{min-height:40px;padding:0 1.2cqw 0 .8cqw}
+.cat-conteudo.com-det .cat-produto .cat-nome{font-size:max(10px,3.3cqw)}
+.cat-conteudo.com-det .cat-produto .cat-icone{flex-basis:30%}
+.cat-detalhe{display:flex;flex-direction:column;gap:1.4cqw;min-height:0;overflow-y:auto;box-sizing:border-box;padding:2cqw;overscroll-behavior:contain;touch-action:pan-y;
+  background:#fffaf0;border:.45cqmin dashed #5b4630;
+  border-radius:2.9cqmin 2.4cqmin 3cqmin 2.2cqmin/2.4cqmin 3cqmin 2.2cqmin 2.9cqmin;
+  box-shadow:inset 0 0 0 .5cqmin #fff,0 .5cqmin 0 rgba(91,70,48,.28)}
+.cat-detalhe[hidden]{display:none}
+.cat-detalhe.troca{animation:cat-troca .2s ease-out}
+@keyframes cat-troca{from{opacity:.2;transform:translateY(1.2cqw)}to{opacity:1;transform:none}}
+.det-titulo{min-width:0;display:flex;flex-direction:column;gap:.6cqw}
+.det-versao{font:700 max(9px,2.9cqw)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#2f68a8}
+/* M3.5b: versões bloqueadas (cinza + cadeado preto no lugar do nome) e skins especiais reservadas (silhueta preta) */
+.cat-versao.bloq{background:#e6e2d8;border-color:#8c8677;cursor:default;box-shadow:inset 0 0 0 .5cqmin #f4f1ea,0 .5cqmin 0 rgba(91,70,48,.18)}
+.cat-versao.bloq .cat-icone svg{filter:grayscale(1) contrast(.85) opacity(.6)}
+.cat-versao.bloq.sel{border-style:solid;border-color:#1f4f9c;background:#dfe5ea;box-shadow:inset 0 0 0 .6cqmin #8fb7da,0 .5cqmin 0 #163b78}
+.cat-cadeado{flex:1;display:flex;align-items:center;justify-content:center;height:100%}
+.cat-cadeado svg{height:58%;max-height:9cqw;width:auto}
+.cat-versao.skin-esp{background:var(--raridade);border-color:#2b1f10;box-shadow:inset 0 0 0 .5cqmin rgba(255,255,255,.35),0 .5cqmin 0 rgba(0,0,0,.3)}
+.cat-versao.skin-esp.bloq .cat-icone svg{filter:brightness(0)}
+.cat-versao.skin-esp .cat-nome{color:#fff;text-shadow:0 .2cqmin .4cqmin rgba(0,0,0,.6)}
+.cat-versao.skin-esp.bloq.sel,.cat-versao.skin-esp.sel{background:var(--raridade);border-style:solid;border-color:#fff;box-shadow:0 0 0 .7cqmin #163b78,0 .5cqmin 0 rgba(0,0,0,.35)}
+.cat-detalhe.bloqueado.skin-bloq .det-mini svg{filter:brightness(0)}
+.cat-detalhe.bloqueado .det-mini svg{filter:grayscale(1) contrast(.85) opacity(.6)}
+.det-bloqueio{flex:0 0 auto;display:flex;align-items:center;gap:1.6cqw;padding:1.2cqw 1.6cqw;background:#e6e2d8;border:.35cqmin solid #8c8677;border-radius:1.8cqmin;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.det-bloqueio b{display:block;font-size:max(11px,3.6cqw);font-weight:900;color:#111;line-height:1.05}
+.det-bloqueio small{display:block;font-size:max(8.5px,2.6cqw);color:#4a4538;line-height:1.15}
+.det-cadeado svg{display:block;height:max(16px,5.6cqw);width:auto}
+.det-desc.def{color:#8a7a5c;font-style:italic}
+.det-topo{flex:0 0 auto;display:flex;align-items:center;gap:1.8cqw}
+.det-mini{flex:0 0 17cqw;height:13cqw;display:flex;align-items:center;justify-content:center;background:#fbf3df;border-radius:2cqmin}
+.det-mini svg{height:92%;width:auto;max-width:100%;overflow:visible}
+.det-nome{margin:0;min-width:0;font:900 max(12px,4.4cqw)/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2a4a}
+.det-desc{margin:0;font:600 max(10px,3.2cqw)/1.22 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#4a3b28}
+.det-lista{margin:0;display:grid;gap:.8cqw}
+.det-item{border-top:.3cqmin dotted #8a7352;padding-top:.8cqw;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.det-linha{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:1.5cqw}
+.det-item dt{font-size:max(9px,2.9cqw);font-weight:700;color:#7a6446}
+.det-item dd{margin:0;font-size:max(11px,4cqw);font-weight:800;color:#1b2a4a}
+.det-item dd.def{color:#8a7a5c;font-style:italic;font-weight:700}
+.det-item small{display:block;font-size:max(8.5px,2.6cqw);color:#7a6446;line-height:1.15}
+#barra button.on{background:var(--ac);color:#201400;border-color:var(--ac)}
+
+@media (prefers-reduced-motion:reduce){
+  .cat-janela{transition:opacity .15s linear;transform:none}
+  #catalogo3d{transition:none}
+  .cat-card.toque{animation:none}
+  .entra-dir,.entra-esq,.cat-detalhe.troca{animation:none}
+}
+/* nomes de produto são mais longos (ex.: Ar-condicionado, Refrigerador): fonte um pouco menor, sem quebra no meio da palavra */
+.cat-produto .cat-nome{font-size:3.7cqw;hyphens:manual;overflow-wrap:normal}
+.cat-produto .cat-icone{flex-basis:34%}
+
+/* M3.6: nível bloqueado — notas repetidas ocultas para o painel caber sem rolagem */
+.cat-detalhe.bloqueado .det-item small{display:none}
+.cat-detalhe.bloqueado .det-desc{font-size:max(9px,2.85cqw);line-height:1.15}
+.cat-detalhe.bloqueado .det-bloqueio{padding:.8cqw 1.4cqw}
+.cat-detalhe.bloqueado .det-lista{gap:.4cqw}
+
+/* M3.8: detalhes de skins especiais */
+.det-item dd .def,.det-bonus+.def{color:#8a7a5c;font-style:italic;font-weight:700}
+.det-item dd:has(.det-bonus){flex-basis:100%;font-size:max(9.5px,3cqw);font-weight:700}
+.det-bonus{margin:0;padding-left:3.2cqw}

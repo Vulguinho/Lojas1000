@@ -11,7 +11,7 @@
 //    enquadramento da inspeção e os botões flutuantes nunca ficarem atrás da interface.
 // Os demais botões (Estoque, + Vendedor, + Caixa) seguem exatamente como no HUD oficial.
 
-export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMudarLayout }) {
+export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMudarLayout, aoConstruir = null }) {
   const L2 = window.L2;
   const $ = s => raiz.querySelector(s);
   const aviso = $('#aviso'), paleta = $('#paleta3d'), selo = $('#selo'), marca = $('#marca');
@@ -43,7 +43,8 @@ export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMu
   barra.addEventListener('click', e => {
     if (!e.target.closest('button[data-b="construir"]')) return;
     e.stopPropagation();
-    alternarPaleta();
+    if (aoConstruir) aoConstruir(btnConstruir); // M3.1: abre o catálogo (a paleta experimental fica só em ?debug)
+    else alternarPaleta();
   }, true);
   paleta.addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
@@ -53,6 +54,7 @@ export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMu
 
   return {
     avisar, alternarPaleta, paletaAberta,
+    marcarConstruir(on) { btnConstruir.classList.toggle('on', on); btnConstruir.setAttribute('aria-expanded', String(on)); },
     // chamado a cada quadro: o próprio selo do hud.js só mexe no DOM quando algo muda
     atualizar() { const s = estado(); L2.HUD.selo(s.fl, s.nivelIdx, s.travado); },
     // topo (px) da interface inferior visível: barra de 5 botões e, se aberta, a paleta

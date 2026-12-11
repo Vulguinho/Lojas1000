@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Lojas 1000 — Amostra 2 em 3D (Migração, Etapa 5)</title>
-<meta name="claude:search" content="Amostra 2 de um jogo tycoon de loja de departamentos em 3D (Three.js), com a planta real dos dois pavimentos, câmera orbital, zoom magnético, construção por grade com modo inspeção e o HUD oficial da Amostra 2 (selo do pavimento e barra de cinco botões). O botão Construir abre uma paleta experimental de móveis de teste. Não substitui a versão em SVG (index.html) nem o Estudo 3D. Use ?debug para os controles experimentais.">
+<title>Lojas 1000 — Amostra 2 em 3D (Migração, M3.1)</title>
+<meta name="claude:search" content="Amostra 2 de um jogo tycoon de loja de departamentos em 3D (Three.js), com a planta real dos dois pavimentos, câmera orbital, zoom magnético, construção por grade com modo inspeção e o HUD oficial da Amostra 2 (selo do pavimento e barra de cinco botões). O botão Construir abre a janela do catálogo (só a estrutura visual, M3.1). Em ?debug abre a paleta experimental de móveis de teste. Não substitui a versão em SVG (index.html) nem o Estudo 3D. Use ?debug para os controles experimentais.">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/hud3d.css">
+<link rel="stylesheet" href="css/catalogo3d.css">
 </head>
 <body>
 <div id="app">
@@ -36,6 +37,7 @@ import { criarGrafoNavegacao } from './js3d/navegacao.js';
 import { CATALOGO_LOJA } from './js3d/catalogo-experimental.js';
 import { ALTURA_PAV } from './js3d/dados-loja-3d.js';
 import { criarHud3D } from './js3d/hud-ponte.js';
+import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -474,7 +476,11 @@ function layoutMudou() {
   const g = construcao.gradeAtual;
   if (inspecao && inspecao.fase === 'construcao' && construcao.ativo && !precisaEnquadrar && g && g.w) recentralizarSeNecessario();
 }
+// [M3.1] janela do catálogo (só estrutura visual). Em ?debug o botão Construir continua abrindo a
+// paleta experimental de móveis de teste; o catálogo fica acessível pelo botão "Catálogo" do painel.
+const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarConstruir(aberto); } });
 hud3d = criarHud3D({
+  aoConstruir: MODO_DEBUG ? null : (btn => catalogoUI.alternar(btn)),
   raiz: document.getElementById('app'),
   catalogo: CATALOGO_LOJA,
   aoEscolher: def => { verLojaAnim = null; iniciarConstrucao(def); },
@@ -495,6 +501,10 @@ if (MODO_DEBUG) {
   document.getElementById('app').appendChild(painel);
   leituraEl = painel.querySelector('#leitura');
   const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: CFG.DESCE_FIM + (camEstado.zoomMax - CFG.DESCE_FIM) * 0.6 }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
+  const bCat = document.createElement('button');
+  bCat.textContent = 'Catálogo (M3.1)';
+  bCat.addEventListener('click', () => catalogoUI.alternar(bCat));
+  painel.querySelector('#pavimentos').appendChild(bCat);
   for (const nome in BOTAO_PAV) {
     const b = document.createElement('button');
     b.textContent = BOTAO_PAV[nome].rotulo;
