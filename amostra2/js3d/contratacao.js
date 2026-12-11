@@ -41,7 +41,9 @@ export function contratar(st, candidatoId, cfg, mesDe) {
 export function dispensar(st, contratadoId) {
   const i = st.contratados.findIndex(c => c.contratadoId === contratadoId);
   if (i < 0) throw erro('Contratado inexistente: ' + contratadoId);
-  return st.contratados.splice(i, 1)[0];
+  const [h] = st.contratados.splice(i, 1);
+  st.equipe = st.equipe.filter(id => id !== contratadoId); // dispensado sai da Equipe Ativa
+  return h;
 }
 
 // Folha: um lançamento de salário por contratado, integral, no fechamento do mês (1º fechamento após a contratação).

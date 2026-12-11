@@ -5,12 +5,14 @@ import { CONFIG_OFICIAL } from '../dados/campanhas-recrutamento.js';
 import { criarGeradorCartas } from './gerador-cartas.js';
 import { CONTRATACAO_OFICIAL } from '../dados/contratacao.js';
 import * as ctr from './contratacao.js';
+import * as eq from './equipe-ativa.js';
+import { EQUIPE_ATIVA_CONFIG } from '../dados/equipe-ativa.js';
 
 const erro = (msg, extra = {}) => Object.assign(new Error(msg), extra);
-export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0, contratados: [], seqContratado: 0 });
+export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0, contratados: [], seqContratado: 0, equipe: [] });
 const completar = e => Object.assign(novoEstado(), e); // aceita estados salvos antes da M4.4
 
-export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL } = {}) {
+export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
   let st = estado ? completar(structuredClone(estado)) : novoEstado();
   const dpm = config.diasPorMes;
   const mesDe = d => Math.floor((d - 1) / dpm) + 1;
@@ -73,7 +75,12 @@ export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng =
   const contratar = candidatoId => ctr.contratar(st, candidatoId, contratacao, mesDe);
   const dispensar = contratadoId => structuredClone(ctr.dispensar(st, contratadoId));
 
+  // M4.5: Equipe Ativa = referências a contratados (contratar não escala automaticamente)
+  const escalar = id => eq.escalar(st, id, equipeConfig, contratacao);
+  const retirar = id => eq.retirar(st, id);
+
   return {
+    escalar, retirar, resumoEquipe: () => eq.resumoEquipe(st),
     contratar, dispensar, contratacao: () => contratacao,
     iniciarCampanha, avancarDia, avancarDias, avancarMes, simularRetiradaIsolada,
     estado: () => structuredClone(st), serializar: () => JSON.stringify(st), restaurar: json => { st = completar(JSON.parse(json)); },

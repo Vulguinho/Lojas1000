@@ -1,4 +1,4 @@
-// Lojas 1000 — M4.3/M4.4: tela de TESTES das campanhas e da contratação (separada do HUD oficial).
+// Lojas 1000 — M4.3–M4.5: tela de TESTES das campanhas, contratação e Equipe Ativa (separada do HUD oficial).
 // Só exibe e aciona js3d/recrutamento.js. A lista de contratados é separada da futura Equipe Ativa.
 import { criarRecrutamento } from './recrutamento.js';
 import { montarExibicao } from './cartas-funcionarios.js';
@@ -17,7 +17,7 @@ export function criarRecrutamentoUI({ raiz }) {
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
-      <div class="rc-barra"><h2>Campanhas e contratação · TESTE M4.4</h2>
+      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.5</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -27,6 +27,7 @@ export function criarRecrutamentoUI({ raiz }) {
         <p class="rc-msg" aria-live="polite"></p>
         <h3>Campanha em andamento</h3><div class="rc-andamento"></div>
         <h3>Candidatos disponíveis</h3><ul class="rc-cands"></ul>
+        <h3 class="rc-h-ativa">Equipe Ativa</h3><ul class="rc-ativa"></ul>
         <h3 class="rc-h-equipe">Contratados</h3><ul class="rc-equipe"></ul>
         <h3>Pagamentos</h3><ul class="rc-livro"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
@@ -63,8 +64,16 @@ export function criarRecrutamentoUI({ raiz }) {
     q('.rc-equipe').innerHTML = st.contratados.length ? st.contratados.map(h => {
       const d = montarExibicao(h.carta);
       return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Contratado no dia ${h.contratadoEmDia} · taxa paga ${brl(h.taxa)} · salário ${brl(h.salario)}/mês${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+        <button type="button" class="rc-escalar" data-escalar="${esc(h.contratadoId)}">${st.equipe.includes(h.contratadoId) ? 'Retirar da equipe' : 'Escalar'}</button>
         <button type="button" class="rc-dispensar" data-dispensar="${esc(h.contratadoId)}">Dispensar (teste)</button></li>`;
     }).join('') : '<li class="vazio">Nenhum</li>';
+    const rs = rec.resumoEquipe();
+    q('.rc-h-ativa').textContent = `Equipe Ativa (${rs.total}) · Geral ${rs.geral} · Portátil ${rs.portatil}`;
+    q('.rc-ativa').innerHTML = st.equipe.length ? st.equipe.map(id => {
+      const h = st.contratados.find(c => c.contratadoId === id), d = montarExibicao(h.carta);
+      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Referência ${esc(id)}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+        <button type="button" class="rc-escalar" data-escalar="${esc(id)}">Retirar da equipe</button></li>`;
+    }).join('') : '<li class="vazio">Ninguém escalado</li>';
     const pend = st.programadas.filter(p => !p.paga).map(p => `<li class="prog">A pagar no fechamento do mês ${p.mesCobranca}: ${brl(p.valor)} — ${esc(p.descricao)}</li>`);
     const pagos = st.livro.map(l => `<li>Dia ${l.dia}: −${brl(l.valor)} — ${esc(l.descricao)}</li>`);
     q('.rc-livro').innerHTML = pend.concat(pagos).join('') || '<li class="vazio">Nenhum lançamento</li>';
@@ -74,6 +83,7 @@ export function criarRecrutamentoUI({ raiz }) {
     const b = e.target.closest('button'); if (!b) return;
     const msg = q('.rc-msg'); msg.textContent = '';
     if (b.dataset.contratar) { try { rec.contratar(b.dataset.contratar); } catch (er) { msg.textContent = er.message; } }
+    else if (b.dataset.escalar) { try { rec.estado().equipe.includes(b.dataset.escalar) ? rec.retirar(b.dataset.escalar) : rec.escalar(b.dataset.escalar); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.dispensar) { try { rec.dispensar(b.dataset.dispensar); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.mod) { try { rec.iniciarCampanha(b.dataset.mod); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.a === 'dia') log.push(...rec.avancarDia());
