@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/hud3d.css">
 <link rel="stylesheet" href="css/catalogo3d.css">
+<link rel="stylesheet" href="css/carta3d.css">
 </head>
 <body>
 <div id="app">
@@ -38,6 +39,7 @@ import { CATALOGO_LOJA } from './js3d/catalogo-experimental.js';
 import { ALTURA_PAV } from './js3d/dados-loja-3d.js';
 import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
+import { criarCartaUI } from './js3d/carta-ui.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -479,6 +481,13 @@ function layoutMudou() {
 // [M3.1] janela do catálogo (só estrutura visual). Em ?debug o botão Construir continua abrindo a
 // paleta experimental de móveis de teste; o catálogo fica acessível pelo botão "Catálogo" do painel.
 const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarConstruir(aberto); } });
+// [M4.1] acesso PROVISÓRIO às cartas de teste. Não depende de ?debug (o Artifact não repassa a query string).
+// Remover quando o sistema de contratação existir.
+const cartaUI = criarCartaUI({ raiz: document.getElementById('app') });
+const bCarta = document.createElement('button');
+bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (teste M4.1)';
+bCarta.addEventListener('click', () => cartaUI.alternar());
+document.getElementById('app').appendChild(bCarta);
 hud3d = criarHud3D({
   aoConstruir: MODO_DEBUG ? null : (btn => catalogoUI.alternar(btn)),
   raiz: document.getElementById('app'),

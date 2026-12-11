@@ -1,0 +1,74 @@
+/* Lojas 1000 — M4.1: carta de funcionário em pixel art (acesso só por ?debug). Tamanhos em cqw da própria carta. */
+#carta3d{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
+  background:rgba(14,26,48,0);transition:background .3s;touch-action:none;-webkit-tap-highlight-color:transparent}
+#carta3d[hidden]{display:none}
+#carta3d.vis{background:rgba(14,26,48,.6)}
+.ca-janela{display:flex;flex-direction:column;gap:8px;width:100%;height:100%;max-width:900px}
+.ca-barra{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.ca-abas{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.ca-abas button{font:700 13px/1 monospace;padding:8px 10px;min-height:36px;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;cursor:pointer}
+.ca-abas button[aria-selected=true]{background:var(--rar);color:#fff;text-shadow:1px 1px 0 #000}
+.ca-fechar{flex:0 0 auto;width:40px;height:40px;border:3px solid #1b1b1b;background:#e8731f;padding:7px;cursor:pointer}
+.ca-fechar svg{width:100%;height:100%;display:block}
+.ca-area{filter:drop-shadow(.6vmin 0 0 #1b1b1b) drop-shadow(-.6vmin 0 0 #1b1b1b) drop-shadow(0 .6vmin 0 #1b1b1b) drop-shadow(0 -.6vmin 0 #1b1b1b);flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}
+.ca-slot{display:contents}
+
+/* tamanho da carta: vertical 5:7 (retrato) ou horizontal 7:5 (paisagem), sempre inteira na área */
+.carta{--h:min(100cqh,calc(100cqw*1.4));height:var(--h);width:calc(var(--h)*5/7);container-type:size;position:relative;box-sizing:border-box;
+  display:grid;grid-template-rows:auto 31fr 38fr auto;gap:1.6cqw;padding:2cqw;color:#1b1b1b;image-rendering:pixelated;
+  font-family:ui-monospace,"Courier New",monospace;background:#f3ecd8;
+  border:1.6cqw solid var(--rar);box-shadow:inset 0 0 0 .7cqw #1b1b1b;
+  clip-path:polygon(0 3cqw,3cqw 3cqw,3cqw 0,calc(100% - 3cqw) 0,calc(100% - 3cqw) 3cqw,100% 3cqw,100% calc(100% - 3cqw),calc(100% - 3cqw) calc(100% - 3cqw),calc(100% - 3cqw) 100%,3cqw 100%,3cqw calc(100% - 3cqw),0 calc(100% - 3cqw))}
+.ca-exemplo{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:2;background:#c0392b;color:#fff;font-weight:900;font-size:3cqw;letter-spacing:.08em;padding:.6cqw 2.4cqw;border:.5cqw solid #1b1b1b;white-space:nowrap}
+.ca-topo{display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding-top:3cqw;background:transparent}
+.ca-nome{margin:0;font-size:6cqw;line-height:1;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ca-rar{flex:0 0 auto;background:var(--rar);color:#fff;font-weight:900;font-size:3.6cqw;padding:.8cqw 2cqw;border:.5cqw solid #1b1b1b;text-shadow:.3cqw .3cqw 0 #000}
+.ca-retrato{position:relative;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--rar) 35%,#f3ecd8);border:.7cqw solid #1b1b1b;min-height:0}
+.ca-foto{height:88%;aspect-ratio:1;image-rendering:pixelated}
+.ca-foto svg{width:100%;height:100%;display:block}
+.ca-esp{position:absolute;left:1.5cqw;bottom:1.5cqw;background:#1b1b1b;color:#fff;font-weight:700;font-size:3.2cqw;padding:.6cqw 1.8cqw}
+.ca-attrs{list-style:none;margin:0;padding:0;display:grid;grid-template-rows:repeat(4,1fr);gap:1.2cqw;min-height:0}
+.ca-attr{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto;column-gap:2cqw;align-items:center;background:#e6dcc0;border:.5cqw solid #1b1b1b;padding:.8cqw 1.6cqw;min-height:0}
+.ca-ico{grid-row:1/3;width:7cqw;height:7cqw;background:var(--rar);border:.4cqw solid #1b1b1b;padding:.6cqw;box-sizing:border-box}
+.ca-ico svg{width:100%;height:100%;display:block}
+.ca-txt{display:flex;flex-direction:column;min-width:0;line-height:1.05}
+.ca-txt b{font-size:3.9cqw}
+.ca-txt small{font-size:max(2.5cqw,8px);color:#4a4332;font-weight:600;white-space:normal}
+.ca-val{font-size:6.4cqw;font-weight:900;line-height:1;text-align:right;min-width:7cqw}
+.ca-pips{grid-column:2/4;display:grid;grid-template-columns:repeat(10,1fr);gap:.5cqw}
+.ca-pips i{display:block;height:1.3cqw;background:#bdb293;border:.2cqw solid #1b1b1b}
+.ca-pips i.on{background:var(--rar)}
+.ca-rodape{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4cqw 2cqw;font-size:max(2.7cqw,8.5px);font-weight:600;border-top:.6cqw solid #1b1b1b;padding-top:1cqw}
+.ca-rodape .def{color:#8a7a5c;font-style:italic}
+
+/* paisagem: carta horizontal 7:5 — retrato à esquerda, atributos à direita */
+@container (min-aspect-ratio:1/1){
+  .carta{--w:min(100cqw,calc(100cqh*1.4));width:var(--w);height:calc(var(--w)*5/7);
+    grid-template-columns:34fr 66fr;grid-template-rows:auto 1fr auto}
+  .ca-topo{grid-column:1/3}
+  .ca-retrato{grid-column:1;grid-row:2}
+  .ca-attrs{grid-column:2;grid-row:2}
+  .ca-rodape{grid-column:1/3}
+  .ca-nome{font-size:4.4cqw}.ca-rar{font-size:2.6cqw}.ca-exemplo{font-size:2.2cqw}.ca-esp{font-size:2.4cqw}
+  .ca-txt b{font-size:2.8cqw}.ca-txt small{font-size:max(1.9cqw,8px)}.ca-val{font-size:4.6cqw}.ca-ico{width:5cqw;height:5cqw}
+  .ca-rodape{font-size:max(2cqw,8.5px)}
+}
+
+/* acesso provisório às cartas de teste (M4.1) */
+#btnCartas{position:absolute;right:calc(6px + env(safe-area-inset-right,0px));top:calc(44px + env(safe-area-inset-top,0px));z-index:20;
+  font:700 12px/1 monospace;padding:9px 10px;min-height:36px;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;cursor:pointer}
+
+/* M4.2: sorteio de teste */
+.ca-barra{flex-wrap:wrap}
+.ca-sorteio{display:flex;gap:6px;align-items:center}
+.ca-sorteio select,.ca-sorteio button{font:700 12px/1 monospace;padding:8px;min-height:36px;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;cursor:pointer}
+.ca-sortear{background:#e8731f!important;color:#fff!important}
+.ca-aviso{flex:0 0 auto;margin:0;min-height:0;font:700 11px/1.2 monospace;color:#fff;background:rgba(192,57,43,.9);padding:0 6px}
+.ca-aviso:not(:empty){padding:4px 6px}
+@media (max-height:420px){
+  .ca-barra{flex-wrap:nowrap;gap:5px}.ca-abas{flex-wrap:nowrap;gap:4px;min-width:0}
+  .ca-abas button,.ca-sorteio select,.ca-sorteio button{font-size:11px;padding:4px 7px;min-height:30px;border-width:2px}
+  .ca-sorteio{gap:4px}.ca-fechar{width:32px;height:32px;padding:5px;border-width:2px}
+  .ca-janela{gap:4px}
+}
