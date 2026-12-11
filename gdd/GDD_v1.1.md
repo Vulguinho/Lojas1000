@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | Lojas 1000 |
 | **Versão do documento** | 1.1 (consolidação das respostas à v1.0; a v1.0 segue salva em `GDD_v1.0.md`) |
-| **Última atualização** | 09/12/2026 |
+| **Última atualização** | 11/12/2026 |
 | **Status do projeto** | Prototipagem: protótipo jogável em HTML, CSS e JavaScript, no navegador de celular e tablet (D-101). Desenvolvimento só pelo celular e tablet por enquanto (D-435); Unity no futuro (D-436). 1ª etapa: ter o jogo rodando (D-432). Sem lançamento antes de estar 100% (D-431) |
 | **Prioridade atual** | Gestão e evolução de **uma única loja** (D-033); mecânicas de gameplay antes do refinamento gráfico (D-102) |
 | **Fora do escopo inicial** | Filiais (ideia de longo prazo) e expansão física da loja (fora do escopo atual, passível de reconsideração; D-134). Ver seção 13. Versão para PC: depois (D-438). Rankings entre jogadores: descartados (D-430) |
@@ -878,6 +878,14 @@ Esta é a seção central do jogo: a loja é o centro da experiência de desenvo
 
 ## 6. Sistema de clientes e atendimento
 
+### Revisões aprovadas em 11/12/2026 — negociação, cartas e contratação (D-464 a D-471)
+
+As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **Não implementadas no código por este registro.** Fórmulas, taxas de conversão, preços, salários finais e durações de campanhas/validade ainda precisam de balanceamento.
+
+- **Negociação simplificada (D-464):** substituir os quatro duelos da D-442 por **uma única probabilidade de sucesso da venda por atendimento**. Os quatro atributos da carta continuam existindo e têm funções distintas: Negociação influencia a chance de venda; Fechamento reduz a duração do atendimento; Objeções protege contra falhas e negociações difíceis; Humor influencia a satisfação e a reputação. O atendimento permanece automático. As regras exatas de chance, eventual segunda chance e efeitos adicionais precisam ser reconciliadas e balanceadas; **não usar a fórmula de quatro duelos da D-442 como regra vigente**.
+- **Desempenho observável (D-465):** acompanhar atendimentos, vendas concluídas, taxa de conversão (vendas/atendimentos) e faturamento gerado por vendedor. Os indicadores são resultados medidos, não atributos extras fixos da carta. Os atributos e especialidades continuam relevantes, e vendedores não devem ter 100% de sucesso garantido.
+
+
 ### Decisões confirmadas
 - ✅ O jogo possui sistema de **clientes e atendimento** (base do projeto).
 - ✅ Clientes **precisam de atendimento de vendedores para concluir compras** (D-016).
@@ -1581,6 +1589,15 @@ Esta é a seção central do jogo: a loja é o centro da experiência de desenvo
 
 ## 7. Funcionários representados por cartas
 
+### Revisões aprovadas em 11/12/2026 — negociação, cartas e contratação (D-464 a D-471)
+
+As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **Não implementadas no código por este registro.** Fórmulas, taxas de conversão, preços, salários finais e durações de campanhas/validade ainda precisam de balanceamento.
+
+- **Carta Lendária (D-466):** variante de uma mesma identidade de funcionário que poderia aparecer como Épica, mas com **exatamente um dos quatro status em 10 e os outros três em 9** (não é uma carta 10/10/10/10). A definição de qual atributo recebe 10 e sua distribuição ficam a definir. Revelação especial planejada, visual laranja; arte e animação não implementadas.
+- **Campanhas de contratação (D-467 a D-469):** substituir a rotação mensal automática de candidatos da D-380 por campanhas pagas, iniciadas pelo jogador: **Panfletagem** (mais lenta, apenas cartas Simples), **Jornal** (intermediária, Simples ou Comum) e **Comercial de televisão** (mais rápido, Comum, Épica ou Lendária, sem Simples). Panfletagem e jornal podem ser contratados **várias vezes no mês** e são pagos **na hora**; televisão, **uma vez por mês**, é cobrada no **fechamento mensal**, gerando despesa programada visível. Os prazos 5/3/1 dias e a validade de dois dias foram sugeridos para teste, **não aprovados como valores definitivos**. As campanhas revelam três candidatos; contratar um não remove os demais. Candidatos têm prazo limitado e expiram; duração a definir. Não há renovação automática de candidatos. Contratar funcionário exige taxa paga imediatamente e cria salário mensal. O tutorial com três vendedores e uma operadora iniciais continua válido.
+- **Probabilidade da Lendária (D-468):** **0,6% por carta de candidato de televisão**, exclusivamente nessa modalidade; não é 0,6% por campanha. Probabilidades das outras raridades e interação da reputação com D-381 precisam de revisão. A raridade máxima deve ser rara e valiosa, sem garantia de sucesso absoluto ou contratação financeiramente segura.
+
+
 ### Decisões confirmadas
 
 **Representação**
@@ -1760,6 +1777,13 @@ Esta é a seção central do jogo: a loja é o centro da experiência de desenvo
 ---
 
 ## 9. Economia: faturamento e despesas
+
+### Revisões aprovadas em 11/12/2026 — negociação, cartas e contratação (D-464 a D-471)
+
+As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **Não implementadas no código por este registro.** Fórmulas, taxas de conversão, preços, salários finais e durações de campanhas/validade ainda precisam de balanceamento.
+
+- **Gestão e economia (D-470 e D-471):** boa administração deve resultar em crescimento sustentável; expansão/compra de setores sem planejamento deve elevar despesas e retardar a progressão. Separar **faturamento, despesas, lucro e fluxo de caixa** e exibir obrigações futuras ao jogador, inclusive televisão a pagar no fechamento do mês. Contratação de funcionário paga na hora e implica salário mensal recorrente; a possibilidade de contratar não garante que o jogador consiga sustentar o funcionário. As despesas mensais por unidade exposta (D-450) e proporcionais às vendas de marca (D-451) continuam; **valores ainda a definir**. Cálculos de custos de construção, campanhas, salários e margens devem partir de simulações de fluxo de clientes, conversão e ticket médio, sem converter estimativas ilustrativas em decisões.
+
 
 **Atualização vigente de 09/12/2026 (D-450 a D-452):** o modelo de estoque quantitativo e compra/reposição de mercadorias é substituído por despesas mensais. Produtos genéricos têm custo mensal fixo por unidade exposta; produtos de marca têm despesa proporcional às vendas. Não há controle de quantidade em estoque nem falta de mercadorias. Regras anteriores incompatíveis permanecem como histórico, não como regras vigentes. Valores, fórmula proporcional, eventual incidência cumulativa do custo fixo sobre marcas e destino físico do depósito e das animações de reposição ainda precisam ser definidos.
 
@@ -2682,6 +2706,15 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-461 | 09/12/2026 | **Câmera com rotação horizontal livre de 360°**, contínua, sem travamento em ângulos de 90°, por gesto de rotação com dois dedos; manter inclinação fixa, perspectiva elevada semi-isométrica e zoom por pinça. Preservar coordenadas e construção por grade. | 4, 5 | Substitui a câmera fixa de D-009 e D-098; controle de gestos e viabilidade técnica a avaliar. |
 | D-462 | 09/12/2026 | **Paredes externas nos dois pavimentos e divisórias internas no térreo.** Respeitar entradas e aberturas; paredes que obstruem a visão devem ficar transparentes dinamicamente conforme a câmera; impedir passagem e posicionamento incompatível de móveis. | 4, 5 | Posições exatas e possibilidade de construção livre de divisórias a definir. |
 | D-463 | 09/12/2026 | **Direção artística híbrida:** ambiente, estrutura, móveis, produtos e personagens em 3D; cartas de funcionários em pixel art. Preservar inspiração estética do Habbo nos móveis e menus. Modelos 3D simples na prototipagem; arte definitiva e moldes dos personagens posteriormente. | 1, 4, 5 | Revisa D-094 e demais regras incompatíveis de pixel art aplicada ao ambiente; não define motor gráfico nem autoriza implementação. Avaliar adaptação da Amostra 2 preservando mecânicas. |
+
+| D-464 | 11/12/2026 | **Negociação simplificada:** substituir os quatro duelos por uma probabilidade única de sucesso por atendimento; manter Negociação (conversão), Fechamento (velocidade), Objeções (evita falhas) e Humor (satisfação/reputação). | 6, 7 | 🔄 Substitui D-442 quanto aos quatro duelos, barra e fórmula associada; fórmulas e reconciliação dos efeitos detalhados pendentes. |
+| D-465 | 11/12/2026 | **Métricas de funcionários:** atendimentos, vendas, taxa de conversão e faturamento gerado; desempenho observado separado dos status e das especialidades das cartas. | 6, 7 | Fórmulas e interface a definir; nenhum vendedor tem sucesso garantido. |
+| D-466 | 11/12/2026 | **Carta Lendária:** mesma identidade de uma Épica, porém com um status 10 e os outros três 9; raridade visual laranja e revelação especial planejada. | 7 | Qual status recebe 10 a definir; substitui a ideia anterior de quatro status 10. |
+| D-467 | 11/12/2026 | **Campanhas de contratação por modalidade:** panfletagem mais lenta, apenas Simples; jornal intermediário, Simples ou Comum; televisão mais rápida, Comum/Épica/Lendária, sem Simples. Cada campanha revela três candidatos com validade limitada; renovação somente por nova campanha paga. | 7 | 🔄 Substitui rotação automática mensal da D-380; tempos e prazo de validade ainda não aprovados. Candidatos restantes permanecem disponíveis até expirar. |
+| D-468 | 11/12/2026 | **Lendária exclusiva de televisão:** probabilidade de 0,6% por candidato. Televisão só uma vez por mês; panfletagem e jornal podem ser repetidos no mês. | 7 | 🔄 Probabilidades de D-381 devem ser recalibradas por modalidade, inclusive bônus de reputação; sem probabilidades inventadas para outras raridades. |
+| D-469 | 11/12/2026 | **Pagamento híbrido de campanhas:** panfletagem e jornal pagos imediatamente; televisão é contratada agora e cobrada no fechamento mensal, como obrigação financeira visível. Contratações individuais de funcionários são pagas imediatamente, com salário mensal recorrente. | 7, 9 | Valores, prazos e eventual inadimplência a balancear. |
+| D-470 | 11/12/2026 | **Gestão como eixo do balanceamento:** planejamento deve favorecer crescimento sustentável; exposições/contratações desnecessárias aumentam custos e podem desacelerar o jogador. | 9 | Complementa D-450/D-451. Não define números. |
+| D-471 | 11/12/2026 | **Indicadores econômicos:** distinguir faturamento, despesas, lucro e fluxo de caixa; mostrar despesas futuras. Usar clientes, conversão e ticket médio para simular receitas antes de fixar preços de cartas, campanhas, setores e custos mensais. | 9 | Valores ilustrativos de conversas não são balanço oficial. |
 
 ---
 
