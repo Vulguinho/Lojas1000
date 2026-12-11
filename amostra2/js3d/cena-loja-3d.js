@@ -97,6 +97,8 @@ export function criarCenaLoja3D() {
         mesh.userData.centro = new THREE.Vector3(p.x, baseY + p.alt / 2, (p.y0 + p.y1) / 2);
       }
       mesh.userData.isParede = true;
+      // parede translúcida não grava profundidade: senão apaga o piso/móveis que ficam atrás dela (manchas brancas)
+      mesh.material.depthWrite = false;
       out.push(mesh);
     }
     return out;
