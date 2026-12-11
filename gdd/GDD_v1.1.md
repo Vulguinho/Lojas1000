@@ -1589,6 +1589,8 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 
 ## 7. Funcionários representados por cartas
 
+**Atualização D-472 (11/12/2026):** os quatro atributos da carta **Épica** (Negociação, Fechamento, Objeções e Humor) variam de **5 a 9, inclusive**. O atributo **10 fica reservado à Lendária**, que segue D-466 (um atributo 10 e três atributos 9). Essa definição fecha o teto antes marcado como pendente, sem alterar preços ou probabilidades.
+
 ### Revisões aprovadas em 11/12/2026 — negociação, cartas e contratação (D-464 a D-471)
 
 As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **Não implementadas no código por este registro.** Fórmulas, taxas de conversão, preços, salários finais e durações de campanhas/validade ainda precisam de balanceamento.
@@ -1634,7 +1636,7 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 - ✅ **Cartas de funcionários (D-185):** estilo de **cartas de trunfo**, com **pixel art criada pelo responsável**.
   - **Status (0 a 10):** **Negociação**, que interfere em quanto o cliente vai gastar e quantos produtos vai levar. **Fechamento**, que interfere na velocidade da venda. **Objeções**, que muda o humor do cliente (se ele estava ficando bravo, melhora). **Humor**, que interfere na chance de a venda falhar.
   - 🔄 ~~**Raridades:** **simples**, com status aleatórios que não passam de 4 em cada status; **comuns**, com status aleatórios que não passam de 6 ou 7 em cada status; **raras**, com pelo menos 1 status de 8, 9 ou 10.~~ (substituído por D-282)
-  - ✅ **Raridades e status (D-282):** as cartas são aleatórias. **Simples:** cada status (negociação, fechamento, objeções e humor) vem de **1 a 3**. **Comuns:** cada status vem de **2 a 5**. **Raras/épicas:** o **mínimo é 5** em cada status (teto a confirmar).
+  - ✅ **Raridades e status (D-282):** as cartas são aleatórias. **Simples:** cada status (negociação, fechamento, objeções e humor) vem de **1 a 3**. **Comuns:** cada status vem de **2 a 5**. **Raras/épicas:** o **mínimo é 5** em cada status (🔄 **D-472 define o teto da Épica em 9**; a menção histórica a Rara/Épica não estabelece uma raridade Rara separada na estrutura atual).
   - ✅ **Salário (D-282):** base mensal por raridade: **simples R$ 800**, **comum R$ 1.200**, **épico R$ 2.200**. Cada status que vier **no máximo da faixa da raridade** (simples 3, comum 5) aumenta o salário em **1,6x**. A confirmar: se o 1,6x se multiplica a cada status (1,6, 2,56…) ou soma +60% por status; se "raro" e "épico" são a mesma raridade; qual o máximo do raro/épico para aplicar o 1,6x.
 - ✅ **Operadores de caixa:** atributos de **velocidade**, **eficiência**, **carisma** e **concentração**, **habilidades especiais** e **bônus** que influenciam o funcionamento dos caixas.
 
@@ -1654,7 +1656,7 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 - ✅ **Prioridade e lentidão ao expor (D-281):** os funcionários **sempre priorizam os clientes** e, depois, os **setores sem produtos**. O **humor** ajuda nessa priorização e na **velocidade de expor o item**. Enquanto expõe itens, o funcionário anda **25% mais devagar**; quanto maior o humor, menor essa lentidão, chegando a **12,5% com humor 10** (máximo). A confirmar: a fórmula ("1,2x por ponto de humor" não fecha com 25% → 12,5%; o que fecha é −1,25 ponto percentual por ponto); como o humor ajuda na priorização; se "funcionários" aqui são os vendedores.
 - 🔄 ~~Valores das habilidades e bônus específicos das cartas, salários e balanceamento (D-127). Os atributos e suas faixas estão em D-185.~~ Faixas e salários definidos por D-282; habilidades e bônus específicos continuam em aberto.
 - 🔄 ~~**Limite da carta comum (D-185):** ficou "6 ou 7". Falta fechar qual é o teto.~~ Resolvido por D-282: comum vem de 2 a 5.
-- 🔄 ~~**Carta rara (D-185):** os outros status, além do que chega a 8, 9 ou 10, têm algum limite?~~ D-282: rara/épica tem mínimo 5 em cada status; o teto ainda está em aberto.
+- 🔄 ~~**Carta rara (D-185):** os outros status, além do que chega a 8, 9 ou 10, têm algum limite?~~ D-282: rara/épica tem mínimo 5 em cada status; 🔄 **D-472: Épica tem máximo 9 em cada um dos quatro status.**
 - ❓ **Escopo de D-185:** os 4 status valem só para vendedores ou também para os operadores de caixa, que em D-127 têm velocidade, eficiência, carisma e concentração? E as cartas de apoio (D-133)?
   - *💡 Proposta P-10 no fim da seção 6 (NÃO é decisão; aguarda aval).*
 - 🔄 ~~**Humor (D-185):** D-200 diz que o humor serve para a venda não simplesmente falhar (entendido: quanto maior, menor a chance de falha; a confirmar). E como "objeções" (humor do cliente) e "humor" (status do vendedor) se diferenciam na interface?~~
@@ -2715,6 +2717,8 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-469 | 11/12/2026 | **Pagamento híbrido de campanhas:** panfletagem e jornal pagos imediatamente; televisão é contratada agora e cobrada no fechamento mensal, como obrigação financeira visível. Contratações individuais de funcionários são pagas imediatamente, com salário mensal recorrente. | 7, 9 | Valores, prazos e eventual inadimplência a balancear. |
 | D-470 | 11/12/2026 | **Gestão como eixo do balanceamento:** planejamento deve favorecer crescimento sustentável; exposições/contratações desnecessárias aumentam custos e podem desacelerar o jogador. | 9 | Complementa D-450/D-451. Não define números. |
 | D-471 | 11/12/2026 | **Indicadores econômicos:** distinguir faturamento, despesas, lucro e fluxo de caixa; mostrar despesas futuras. Usar clientes, conversão e ticket médio para simular receitas antes de fixar preços de cartas, campanhas, setores e custos mensais. | 9 | Valores ilustrativos de conversas não são balanço oficial. |
+
+| D-472 | 11/12/2026 | **Teto da carta Épica:** cada um dos quatro atributos (Negociação, Fechamento, Objeções e Humor) varia de **5 a 9**, inclusive; nenhum atributo da Épica chega a 10. | 7 | Fecha a pendência do teto em D-282; preserva D-466: Lendária com um atributo 10 e três atributos 9. Não define novas probabilidades, salários ou mecânicas. |
 
 ---
 
