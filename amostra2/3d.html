@@ -42,6 +42,8 @@ import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 import { criarCartaUI } from './js3d/carta-ui.js';
 import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
+import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
+import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -134,12 +136,15 @@ function limiteInferiorNDC() {
 // a manter o botão com tamanho fixo no mundo dentro dos limites — ele "acompanha" a aproximação.
 const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX = 64;
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
+// [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
+const funcLoja = criarFuncionariosLoja({ pisos });
+const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
   tamanhoBotaoPx, alturaTelaPx: () => renderer.domElement.clientHeight || window.innerHeight,
   scene, camera: cam, camEstado,
   pisos: [pisos.terreo, pisos.superior],
   limiteInferiorNDC,
-  aoConfirmar: (nomePiso, grade) => grafo.marcarConstruido(nomePiso, grade),
+  aoConfirmar: (nomePiso, grade) => { grafo.marcarConstruido(nomePiso, grade); funcLoja.revalidar(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6] funcionário em cima do móvel novo é reposicionado
 });
 
 // ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
@@ -491,7 +496,8 @@ bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (t
 bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
-const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app') });
+const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
+  aoMudar: est => { funcLoja.sincronizar(est); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes() });
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
@@ -608,7 +614,7 @@ function animar() {
 animar();
 
 // ---------- ganchos de teste automatizado (mesmo padrão do Estudo 3D aprovado) ----------
-window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja };
+window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d };
 window.__zoomMag = zoomMag;
 window.__pinca = fatorZoom => { zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__iniciarGestoPinca = () => zoomMag.iniciarGesto();

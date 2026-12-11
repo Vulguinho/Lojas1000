@@ -1,4 +1,4 @@
-// Lojas 1000 — M4.3–M4.5: tela de TESTES das campanhas, contratação e Equipe Ativa (separada do HUD oficial).
+// Lojas 1000 — M4.3–M4.6: tela de TESTES das campanhas, contratação, Equipe Ativa e presença na loja (separada do HUD oficial).
 // Só exibe e aciona js3d/recrutamento.js. A lista de contratados é separada da futura Equipe Ativa.
 import { criarRecrutamento } from './recrutamento.js';
 import { montarExibicao } from './cartas-funcionarios.js';
@@ -12,12 +12,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz }) {
+export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [] }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
-      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.5</h2>
+      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.6</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -48,6 +48,8 @@ export function criarRecrutamentoUI({ raiz }) {
   }
   function desenhar() {
     const st = rec.estado();
+    if (aoMudar) aoMudar(st); // M4.6: a loja 3D acompanha a Equipe Ativa
+    const pos = Object.fromEntries(ocupantes().map(o => [o.contratadoId, o]));
     q('.rc-data').textContent = `Dia ${st.dia} · Mês ${rec.mes()} (dia ${rec.diaDoMes()}/${cfg.diasPorMes})`;
     const val = (v, f) => v == null ? 'A definir' : f(v);
     q('.rc-modalidades').innerHTML = Object.entries(cfg.modalidades).map(([k, m]) =>
@@ -71,7 +73,7 @@ export function criarRecrutamentoUI({ raiz }) {
     q('.rc-h-ativa').textContent = `Equipe Ativa (${rs.total}) · Geral ${rs.geral} · Portátil ${rs.portatil}`;
     q('.rc-ativa').innerHTML = st.equipe.length ? st.equipe.map(id => {
       const h = st.contratados.find(c => c.contratadoId === id), d = montarExibicao(h.carta);
-      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Referência ${esc(id)}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Referência ${esc(id)} · ${pos[id] ? `na loja: ${pos[id].pavimento === 'terreo' ? 'térreo' : esc(pos[id].pavimento)} (${pos[id].tile.x}, ${pos[id].tile.y})` : 'SEM posição livre na loja'}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
         <button type="button" class="rc-escalar" data-escalar="${esc(id)}">Retirar da equipe</button></li>`;
     }).join('') : '<li class="vazio">Ninguém escalado</li>';
     const pend = st.programadas.filter(p => !p.paga).map(p => `<li class="prog">A pagar no fechamento do mês ${p.mesCobranca}: ${brl(p.valor)} — ${esc(p.descricao)}</li>`);
