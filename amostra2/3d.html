@@ -81,9 +81,13 @@ const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
 // Rodadas 9/10 (tendência de direção do gesto + duração própria do gatilho de fim de gesto) não
 // têm equivalente em config.js (são refinamentos só do Three.js) e mantêm os mesmos valores já
 // validados no Estudo 3D. ----------
+// [AJUSTE CÂMERA] faixa de transição entre pavimentos própria da versão 3D (config.js, compartilhado com a Amostra 2
+// SVG original, não é alterado): o térreo passa a ficar completo a partir de 1,6 (antes 1,9), permitindo afastar
+// mais o zoom no térreo sem trocar de andar. Faixa de 1,25 a 1,6 (antes 1,35 a 1,9); limites de zoom (1 a 2,6) inalterados.
+const DESCE_INI_3D = 1.25, DESCE_FIM_3D = 1.6;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
-  desceIni: CFG.DESCE_INI, desceFim: CFG.DESCE_FIM,
+  desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
   pincaSens: CFG.PINCA_SENS,
   resistForca: CFG.RESIST_FORCA, resistLarg: CFG.RESIST_LARG,
   atraiFracao: CFG.ATRAI_FRACAO, atraiDurMs: CFG.ATRAI_DUR,
@@ -172,7 +176,7 @@ const construcao = criarConstrucao({
     funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
 });
-const zoomDoPavimento = nome => nome === 'terreo' ? CFG.DESCE_FIM + (camEstado.zoomMax - CFG.DESCE_FIM) * 0.6 : camEstado.zoomMin;
+const zoomDoPavimento = nome => nome === 'terreo' ? DESCE_FIM_3D + (camEstado.zoomMax - DESCE_FIM_3D) * 0.6 : camEstado.zoomMin;
 
 // ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
 // construção; 2 dedos em pinça sempre fazem zoom (igual ao Estudo 3D aprovado). Prioridade testada
@@ -201,15 +205,23 @@ let defConstrucao = null;          // definição do móvel em construção (tam
 let precisaEnquadrar = false;      // 1ª soltura após escolher o móvel → enquadrar
 let inspecao = null;               // { fase: 'construcao'|'retorno', poseAlvo, poseZoom, zoomRef, tween }
 
+// [AJUSTE CÂMERA] deslocamento (pan) do alvo pelo plano do pavimento, somado à pose normal. O alvo final fica
+// sempre DENTRO do retângulo do piso ativo, então o centro da tela nunca sai da loja.
+const panCamera = new THREE.Vector3();
+function limitarAlvoAoPiso(v) {
+  const p = pisos[construcao.pisoAtivoNome].piso;
+  v.x = clamp(v.x, p.x, p.x + p.w); v.z = clamp(v.z, p.y, p.y + p.h);
+  return v;
+}
 function poseNormal() {
-  return {
-    alvo: new THREE.Vector3(
-      THREE.MathUtils.lerp(centroSuperiorX, centroTerreoX, mixApresentacao),
-      THREE.MathUtils.lerp(pisos.superior.y, pisos.terreo.y, mixApresentacao),
-      THREE.MathUtils.lerp(centroSuperiorZ, centroTerreoZ, mixApresentacao)
-    ),
-    zoom: zoomMag.zoom,
-  };
+  const base = new THREE.Vector3(
+    THREE.MathUtils.lerp(centroSuperiorX, centroTerreoX, mixApresentacao),
+    THREE.MathUtils.lerp(pisos.superior.y, pisos.terreo.y, mixApresentacao),
+    THREE.MathUtils.lerp(centroSuperiorZ, centroTerreoZ, mixApresentacao)
+  );
+  const alvoFinal = limitarAlvoAoPiso(base.clone().add(panCamera));
+  panCamera.x = alvoFinal.x - base.x; panCamera.z = alvoFinal.z - base.z; // não acumula além do limite
+  return { alvo: alvoFinal, zoom: zoomMag.zoom };
 }
 function iniciarTween() {
   inspecao.tween = { deAlvo: camEstado.alvo.clone(), deZoom: camEstado.zoom, inicio: performance.now() };
@@ -444,6 +456,27 @@ renderer.domElement.addEventListener('pointermove', e => {
 renderer.domElement.addEventListener('pointerup', cancelarToqueLongo);
 renderer.domElement.addEventListener('pointercancel', cancelarToqueLongo);
 
+// ---------- [AJUSTE CÂMERA] arraste de 1 dedo: sobre o piso ativo DESLOCA a vista pelo plano do pavimento
+// (o ponto tocado continua sob o dedo; inclinação e azimute não mudam); fora do piso GIRA (como antes) ----------
+let panInicio = null;
+function pontoNoPlanoAtivo(ndcX, ndcY) {
+  cam.updateMatrixWorld();
+  raioToque.setFromCamera({ x: ndcX, y: ndcY }, cam);
+  const p = new THREE.Vector3();
+  return raioToque.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -pisos[construcao.pisoAtivoNome].y), p) ? p : null;
+}
+function pontoNoPiso(ndcX, ndcY) {
+  const p = pontoNoPlanoAtivo(ndcX, ndcY), r = pisos[construcao.pisoAtivoNome].piso;
+  return p && p.x >= r.x && p.x <= r.x + r.w && p.z >= r.y && p.z <= r.y + r.h ? p : null;
+}
+function deslocarCamera(ndcX, ndcY) {
+  const atual = pontoNoPlanoAtivo(ndcX, ndcY);
+  if (!atual || !panInicio) return;
+  panCamera.x += panInicio.x - atual.x; panCamera.z += panInicio.z - atual.z;
+  camEstado.alvo.copy(poseNormal().alvo);
+  atualizarCamera(window.innerWidth / window.innerHeight);
+}
+
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
     verLojaAnim = null;
@@ -452,7 +485,10 @@ criarGestos2(renderer.domElement, {
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
-  onInicioPinca() { if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto(); },
+  onInicioPinca() {
+    if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
+    if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
+  },
   onFimPinca() {
     if (cameraEmControleDaConstrucao()) return;
     zoomMag.finalizarGesto();
@@ -461,6 +497,7 @@ criarGestos2(renderer.domElement, {
   },
   onGiro1Dedo(dx) {
     if (construcao.ativo && gestoModo !== 'camera') return;
+    if (gestoModo === 'pan') return; // [AJUSTE CÂMERA] arraste sobre o piso desloca, não gira
     verLojaAnim = null;
     girarCamera(dx * 0.006);
   },
@@ -473,10 +510,12 @@ criarGestos2(renderer.domElement, {
         if (bt) { gestoModo = 'botao'; if (bt === 'remover') pedirRemocao(); }
         else if (tocouMovel(x, y) || !(construcao.gradeAtual && construcao.gradeAtual.w)) gestoModo = 'movel';
         else gestoModo = 'camera';
-      }
+      } else if (!inspecao && pontoNoPiso(x, y)) { gestoModo = 'pan'; panInicio = pontoNoPiso(x, y); verLojaAnim = null; }
+      else gestoModo = 'giro';
       return;
     }
     if (gestoModo === 'movel' && construcao.ativo) construcao.mover(x, y);
+    else if (gestoModo === 'pan' && !construcao.ativo && !inspecao) deslocarCamera(x, y);
   },
 });
 
@@ -572,7 +611,7 @@ const AZIMUTE_INICIAL = THREE.MathUtils.degToRad(35);
 let verLojaAnim = null;
 function verLoja(avisar) {
   if (construcao.ativo || inspecao) { avisar('Confirme ou cancele o móvel primeiro.'); return; }
-  verLojaAnim = { t0: performance.now(), z0: zoomMag.zoom, az0: camEstado.azimute };
+  verLojaAnim = { t0: performance.now(), z0: zoomMag.zoom, az0: camEstado.azimute, pan0: panCamera.clone() };
 }
 function nivelMaisPerto(z) {
   let melhor = 0;
@@ -629,7 +668,7 @@ if (MODO_DEBUG) {
   painel.innerHTML = '<div id="leitura">carregando…</div><div class="grupo" id="pavimentos"></div>';
   document.getElementById('app').appendChild(painel);
   leituraEl = painel.querySelector('#leitura');
-  const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: CFG.DESCE_FIM + (camEstado.zoomMax - CFG.DESCE_FIM) * 0.6 }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
+  const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: DESCE_FIM_3D + (camEstado.zoomMax - DESCE_FIM_3D) * 0.6 }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
   const bCat = document.createElement('button');
   bCat.textContent = 'Catálogo (M3.1)';
   bCat.addEventListener('click', () => catalogoUI.alternar(bCat));
@@ -677,6 +716,7 @@ function animar() {
       zoomMag.definirZoom(verLojaAnim.z0 + (camEstado.zoomMin - verLojaAnim.z0) * e);
       const dAz = ((AZIMUTE_INICIAL - verLojaAnim.az0 + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
       camEstado.azimute = verLojaAnim.az0 + dAz * e;
+      panCamera.copy(verLojaAnim.pan0).multiplyScalar(1 - e); // [AJUSTE CÂMERA] volta ao enquadramento sem deslocamento
       if (t >= 1) verLojaAnim = null;
     }
     // modo normal — exatamente o laço aprovado (Rodada 10 / Etapa 2)
@@ -698,6 +738,13 @@ function animar() {
   for (const n in botoesPav) botoesPav[n].classList.toggle('ativo', n === construcao.pisoAtivoNome);
   hud3d.atualizar();
 
+  // [AJUSTE CÂMERA] andar superior ativo: térreo (e seus móveis construídos) totalmente invisível; volta ao retornar.
+  // O objeto em edição nunca some (pode estar sendo levado do térreo para o andar de cima).
+  {
+    const ocultarTerreo = construcao.pisoAtivoNome === 'superior', ed = construcao.editando;
+    grupoTerreo.visible = !ocultarTerreo;
+    for (const o of pisos.terreo.objetos) if (o.mesh) o.mesh.visible = !ocultarTerreo || (ed && o.objetoId === ed);
+  }
   atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
   if (construcao.ativo) construcao.atualizarBotoes();
   if (construcao.editando) construcao.reaplicarEdicao(); // [M4.9] a prévia acompanha a elevação do andar superior
@@ -733,6 +780,7 @@ window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(gra
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
 window.__pisosRef = pisos;
+window.__panCamera = panCamera;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };
