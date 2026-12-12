@@ -84,7 +84,7 @@ const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
 // [AJUSTE CÂMERA] faixa de transição entre pavimentos própria da versão 3D (config.js, compartilhado com a Amostra 2
 // SVG original, não é alterado): o térreo passa a ficar completo a partir de 1,6 (antes 1,9), permitindo afastar
 // mais o zoom no térreo sem trocar de andar. Faixa de 1,25 a 1,6 (antes 1,35 a 1,9); limites de zoom (1 a 2,6) inalterados.
-const DESCE_INI_3D = 1.25, DESCE_FIM_3D = 1.6;
+const DESCE_INI_3D = 1.1, DESCE_FIM_3D = 1.4;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
   desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
