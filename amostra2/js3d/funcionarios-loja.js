@@ -71,6 +71,7 @@ export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, perso
   function revalidar() {
     const mov = [], semTile = [];
     for (const o of ocupantes) {
+      if (o.transito) continue; // [M5.2] subindo/descendo a escada: a rota cuida da chegada
       // passo em curso cujo tile de destino virou obstáculo: volta para o centro do tile atual (a rota é recalculada depois)
       if (o.proximo && !andavelEstatico(o.pavimento, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, o.tile); }
       if (!(emAreaProibida(o.pavimento, o.tile.x, o.tile.y) || !andavelEstatico(o.pavimento, o.tile.x, o.tile.y))) continue;
@@ -81,7 +82,7 @@ export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, perso
     if (semTile.length) { ocupantes = ocupantes.filter(o => !semTile.includes(o)); ultimosSemTile = semTile.map(o => o.contratadoId); } else ultimosSemTile = [];
     return mov;
   }
-  const poses = () => ocupantes.map(o => ({ contratadoId: o.contratadoId, pavimento: o.pavimento, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
+  const poses = () => ocupantes.map(o => ({ contratadoId: o.contratadoId, pavimento: o.pavimento, transito: o.transito || null, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
   return { sincronizar, revalidar, ocupantes: () => structuredClone(ocupantes), ocupantesRef: () => ocupantes, poses, tileLivre,
     andavelEstatico, emAreaProibida, semTileUltimaRevalidacao: () => [...ultimosSemTile], pisoDe: pav => pisos[pav].piso, config: () => config };
 }

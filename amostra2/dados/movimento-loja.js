@@ -10,6 +10,7 @@ export const MOVIMENTO_LOJA = {
   esperaAntesDeReplanejarSeg: 0.6,
   maxReplanejamentosPorOrdem: 3,
   limiteNosBusca: 4000,
+  escadaSegundos: 3,            // TESTE: duração de cada subida/descida pela escada (provisório; sem animação definitiva)
   // Passeio aleatório (botão de teste; começa desligado)
   passeio: { ligadoInicial: false, pausaSeg: [0.5, 2], tentativasDestino: 6, pausaAposFalhaSeg: 0.5 },
 };
