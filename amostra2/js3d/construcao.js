@@ -351,7 +351,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     if (ativo.edicao) { // [M4.9] restaura EXATAMENTE posição, rotação e aparência originais; não toca registro nem navegação
       const { entrada, original } = ativo.edicao, m = entrada.mesh;
       const gO = grupoDo(original.nomePiso); if (gO) gO.add(m); else scene.add(m); // volta ao grupo do andar original
-      m.position.copy(original.posicao); m.rotation.y = original.rotY;
+      m.position.copy(original.posicao); m.scale.copy(original.escala); m.rotation.y = original.rotY;
       m.material.transparent = original.transparent; m.material.opacity = original.opacity; m.material.color.setHex(original.cor);
       scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null; return;
     }
@@ -369,8 +369,9 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     if (!listaPisos.some(p => p.nome === nomePiso) || !entrada || !entrada.mesh) return false;
     pisoAtivoNome = nomePiso;
     const m = entrada.mesh;
-    const original = { posicao: m.position.clone(), rotY: m.rotation.y, transparent: m.material.transparent, opacity: m.material.opacity,
+    const original = { posicao: m.position.clone(), escala: m.scale.clone(), rotY: m.rotation.y, transparent: m.material.transparent, opacity: m.material.opacity,
       cor: m.material.color.getHex(), grade: { ...entrada.grade }, rotacaoGraus, nomePiso };
+    m.visible = true;
     scene.attach(m); // [M5.2] durante a edição a prévia fica no mundo (coordenadas de tela), como antes
     const tilesGrupo = new THREE.Group();
     for (let i = 0; i < def.w * def.h; i++) tilesGrupo.add(criarTileMesh());

@@ -2,6 +2,14 @@
 
 Atualizado na preparação do handoff (12/12/2026). Ao alterar algo, atualize este arquivo.
 
+## Visibilidade — revisão local sobre handoff/codex-migracao (050dbfa)
+
+- O mesmo limiar de foco controla o piso ativo e a visibilidade dos dois grupos. Móveis e subgrupos de personagens seguem o andar. Cancelar edição restaura também a escala local.
+- Chromium com Playwright Python, relógio controlado e ganchos da página. Os dois cenários de visibilidade descritos pelo `cl_ui` passaram nas sete telas (14/14, sem erros de página) em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Verificados os quadros da transição, a hierarquia e a transformação do sofá, e os grupos de clientes e funcionários.
+- Regressão direcionada passou nas sete telas. Construção, sobreposição, giro, cancelamento, transferência, remoção, registro, máscara de navegação, câmera, atribuição de posto e temporizador da última tentativa. Personagens posicionados no superior pelo teste, sem validar o trajeto.
+- Os scripts originais de /tmp não vieram com a branch. As verificações foram recriadas, sem executar a suíte histórica completa ou validar gestos em aparelho físico. Permanecem pendentes a validação do responsável, a escada lotada e os testes de navegação da escada. Sem publicação.
+- Os resultados abaixo são o histórico anterior à revisão.
+
 ## Versão e branch
 - Branch: `main`. Último commit: `f87617c` (feat: rotinas de trabalho dos funcionários M5.0). `origin/main` = `f87617c`.
 - Artifact publicado (cópia): versão `1797069903-eb39` (M5.1 ajustes). **Não reflete** o trabalho de escada e visibilidade, que está só na working tree.

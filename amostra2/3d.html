@@ -107,7 +107,6 @@ const zoomMag = criarZoomMagnetico({
 const SUPERIOR_OPACIDADE_MIN = 0;              // ocultação total do superior [Rodada 9]
 const FADE_SUPERIOR_ACELERA = 0.7;             // fade acelerado do superior [Rodada 10]
 function mixOpacidadeSuperiorDe(mix) { return clamp(mix / FADE_SUPERIOR_ACELERA, 0, 1); }
-const VISIVEL_SUPERIOR_MIX_MIN = 0.995;
 const SEPARACAO_VISUAL_EXTRA = ALTURA_PAV * 3;
 const TERREO_OPACIDADE_MIN = 0.72;
 const PILAR_ALFA_PERTO = CFG.PILAR_ALFA_PERTO;  // [config.js: PILAR_ALFA_PERTO] — dado oficial
@@ -591,6 +590,8 @@ function atualizarParedes(mixSuperior) {
   }
 }
 
+const pisoEmFoco = mix => mix >= 0.5 ? 'terreo' : 'superior';
+
 function atualizarTransicaoPavimentos(mix) {
   const elevacao = SEPARACAO_VISUAL_EXTRA * (1 - mix);
   const escalaTerreo = escalaInflar(mix);
@@ -606,14 +607,22 @@ function atualizarTransicaoPavimentos(mix) {
     centroSuperiorZ * (1 - escalaSuperior)
   );
 
-  const mixOpacidadeSuperior = mixOpacidadeSuperiorDe(mix);
-  grupoSuperior.visible = mixOpacidadeSuperior < VISIVEL_SUPERIOR_MIX_MIN;
-  const op = grupoSuperior.visible ? (1 - mixOpacidadeSuperior * (1 - SUPERIOR_OPACIDADE_MIN)) : 0;
-  grupoSuperior.children.forEach(o => { if (o.isMesh && !o.userData.isParede) o.material.opacity = op; });
-  // [M5.2] móveis construídos do térreo esmaecem com o andar, como o piso
+  // O foco muda no mesmo quadro para a planta, os móveis e os grupos de personagens.
+  // A prévia em edição fica na cena, fora dos dois grupos.
+  const terreoAtivo = pisoEmFoco(mix) === 'terreo';
+  grupoTerreo.visible = terreoAtivo;
+  grupoSuperior.visible = !terreoAtivo;
+  const op = 1 - mixOpacidadeSuperiorDe(mix) * (1 - SUPERIOR_OPACIDADE_MIN);
   const opT = THREE.MathUtils.lerp(TERREO_OPACIDADE_MIN, 1, mix);
-  grupoTerreo.children.forEach(o => { if (o.userData && o.userData.construido) o.material.opacity = opT; });
-  pisoTerreoMesh.material.opacity = THREE.MathUtils.lerp(TERREO_OPACIDADE_MIN, 1, mix);
+  for (const o of grupoSuperior.children) {
+    if (o.isGroup || o.userData.construido) o.visible = grupoSuperior.visible;
+    if (o.isMesh && !o.userData.isParede) o.material.opacity = op;
+  }
+  for (const o of grupoTerreo.children) {
+    if (o.isGroup || o.userData.construido) o.visible = grupoTerreo.visible;
+    if (o.userData.construido) o.material.opacity = opT;
+  }
+  pisoTerreoMesh.material.opacity = opT;
   pilarMesh.material.opacity = THREE.MathUtils.lerp(PILAR_ALFA_LONGE, PILAR_ALFA_PERTO, mix);
 
   // [MIGRAÇÃO ETAPA 4] o plano de raio da construção no andar de cima (construcao.js:
@@ -751,7 +760,7 @@ function animar() {
     mixApresentacao = clamp(mixApresentacao + (zoomMag.mix - mixApresentacao) * alfaSuavizacao, 0, 1);
     atualizarTransicaoPavimentos(mixApresentacao);
 
-    const pisoDesejado = mixApresentacao >= 0.5 ? 'terreo' : 'superior';
+    const pisoDesejado = pisoEmFoco(mixApresentacao);
     if (pisoDesejado !== construcao.pisoAtivoNome) construcao.definirPisoAtivo(pisoDesejado);
     camEstado.alvo.copy(poseNormal().alvo);
     atualizarCamera(window.innerWidth / window.innerHeight);
@@ -760,13 +769,6 @@ function animar() {
   for (const n in botoesPav) botoesPav[n].classList.toggle('ativo', n === construcao.pisoAtivoNome);
   hud3d.atualizar();
 
-  // [AJUSTE CÂMERA] andar superior ativo: térreo (e seus móveis construídos) totalmente invisível; volta ao retornar.
-  // O objeto em edição nunca some (pode estar sendo levado do térreo para o andar de cima).
-  {
-    // [M5.2] a ocultação é do GRUPO do andar: móveis, funcionários e clientes herdam (só visual; registros e grade intactos)
-    const ocultarTerreo = construcao.pisoAtivoNome === 'superior';
-    grupoTerreo.visible = !ocultarTerreo;
-  }
   atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
   if (construcao.ativo) construcao.atualizarBotoes();
   if (construcao.editando) construcao.reaplicarEdicao(); // [M4.9] a prévia acompanha a elevação do andar superior
