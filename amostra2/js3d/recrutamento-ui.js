@@ -12,12 +12,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [] }) {
+export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
-      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M5.0</h2>
+      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M5.1</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -32,6 +32,7 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
         <h3>Pagamentos</h3><ul class="rc-livro"></ul>
         <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
+        <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
       </div>
     </div>`;
@@ -61,8 +62,15 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     const html = l.length ? l.map(r => `<li><b>${esc(r.contratadoId)}</b> (${esc(r.especialidade)}) · ${esc(r.estado)}${r.postoId ? ' · ' + esc(r.postoId) + ' ' + esc(r.estrutura) + (r.foraDaEspecialidade ? ' · fora da especialidade' : '') : ''}</li>`).join('') : '<li>Nenhum funcionário na loja.</li>';
     if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   }
+  function atualizarClientes() {
+    const el = q('.rc-clientes'); if (!el || !clientesUI) return;
+    const l = clientesUI.resumo(), a = q('[data-a="autocli"]');
+    if (a) a.textContent = 'Chegada automática (teste): ' + (clientesUI.auto() ? 'LIGADA' : 'desligada');
+    const html = l.length ? l.map(c => `<li><b>${esc(c.clienteId)}</b> (${esc(c.tipo)}) · ${esc(c.estado)}${c.postoId ? ' · ' + esc(c.postoId) : ''} · paciência ${c.paciencia}s</li>`).join('') : '<li>Nenhum cliente na loja.</li>';
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
   function atualizarMov() {
-    atualizarObras(); atualizarRotinas();
+    atualizarObras(); atualizarRotinas(); atualizarClientes();
     if (!movimento) return;
     const pass = q('[data-a="passeio"]'); if (pass) pass.textContent = 'Passeio aleatório (teste): ' + (movimento.passeioLigado() ? 'LIGADO' : 'desligado');
     const mapa = Object.fromEntries(ocupantes().map(o => [o.contratadoId, o]));
@@ -112,7 +120,9 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
   fundo.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const msg = q('.rc-msg'); msg.textContent = '';
-    if (b.dataset.a === 'passeio') { if (movimento) movimento.passeio(!movimento.passeioLigado()); }
+    if (b.dataset.a === 'chamarcli') { if (clientesUI) { const r = clientesUI.chamar(); if (!r.ok) msg.textContent = r.motivo; } }
+    else if (b.dataset.a === 'autocli') { if (clientesUI) clientesUI.definirAuto(!clientesUI.auto()); }
+    else if (b.dataset.a === 'passeio') { if (movimento) movimento.passeio(!movimento.passeioLigado()); }
     else if (b.dataset.ir) { const r = movimento ? movimento.ordenarAleatorio(b.dataset.ir) : { ok: false, motivo: 'sem movimentação' }; if (!r.ok) msg.textContent = r.motivo; }
     else if (b.dataset.parar) { if (movimento) movimento.parar(b.dataset.parar); }
     else if (b.dataset.contratar) { try { rec.contratar(b.dataset.contratar); } catch (er) { msg.textContent = er.message; } }

@@ -1,8 +1,8 @@
 // Lojas 1000 — Migração Three.js: cena da loja (dados reais da Amostra 2)
 // [MIGRAÇÃO] Monta a geometria Three.js a partir de dados-loja-3d.js (que por sua vez lê direto de
 // amostra2/js/mundo.js e config.js). Piso, pilar, escada, paredes (reconstrução não oficial, ver
-// dados-loja-3d.js), estoque (marcador de porta, sem interior — mundo.js não define um), faixa
-// reservada do caixa, refeitório com seus móveis fixos reais (não há geração de móveis de loja
+// dados-loja-3d.js), estoque (marcador de porta, sem interior — mundo.js não define um), balcão
+// e fila visual, refeitório com seus móveis fixos reais (não há geração de móveis de loja
 // provisórios aqui — isso é M3/Etapa 4, fora de escopo). Mesma técnica de construção (caixas via
 // THREE.BoxGeometry) já usada e aprovada no Estudo 3D experimental, reescrita aqui de forma
 // independente para manter amostra2/js3d/ autocontido.
@@ -24,11 +24,11 @@ const PALETA = {
   pisoSuperior: 0xe7e2d4,
   parede: 0xe2dccd,
   pilar: 0x8a8a8a,
-  escada: 0x9aa0a6,
+  escada: 0x98a9b5,
   fundo: 0xf4f1ea,
   tapete: 0xb33b3b,
   estoque: 0xc9a86a,
-  caixaPendente: 0x6ea8ae,
+  comercial: 0xbec5cd,
 };
 
 export function criarCenaLoja3D() {
@@ -112,14 +112,41 @@ export function criarCenaLoja3D() {
   caixa(grupoTerreo, T.tapete.x, T.tapete.y, T.tapete.w, T.tapete.h, 0, 0.02, PALETA.tapete);
   const pilarMesh = caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar, { transparente: true });
 
-  // escada: degraus subindo de baseY (térreo) até topoY (chegada no andar de cima)
-  const esc = T.escada;
-  const nDegraus = esc.degraus;
-  for (let i = 0; i < nDegraus - 1; i++) {
-    const y0 = esc.y + i, y1 = y0 + 1;
-    const altoDegraus = ALTURA_PAV * (i + 1) / (nDegraus - 1);
-    caixa(grupoTerreo, esc.x, y0, esc.w, 1, 0, Math.min(altoDegraus, ALTURA_PAV), PALETA.escada);
+  // Vidro e perfis inclinados na mesma prumada, dentro da largura da escada.
+  function guardaCorpo(grupo, x, z, comprimento, altura, desnivel = 0) {
+    const perfil = 0x486378;
+    const barra = (y, h, largura, cor, vidro = false) => {
+      const m = caixa(grupo, x - largura / 2, z, largura, comprimento,
+        y - desnivel / 2, y + h - desnivel / 2, cor,
+        vidro ? { transparente: true, opacidade: 0.38 } : {});
+      if (vidro) m.material.depthWrite = false;
+      if (desnivel) m.geometry.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0, 0, 0, -desnivel / comprimento));
+    };
+    barra(altura + 0.08, 0.82, 0.045, 0x74dbed, true);
+    barra(altura + 0.05, 0.055, 0.065, perfil);
+    barra(altura + 0.9, 0.085, 0.1, perfil);
+    barra(altura + 0.985, 0.025, 0.1, 0xcfe6ec);
+    for (let i = 0; i <= comprimento; i++) {
+      const y = altura - desnivel * i / comprimento;
+      caixa(grupo, x - 0.035, z + i - 0.035, 0.07, 0.07, y - 0.04 - desnivel / comprimento, y + 0.94, perfil);
+    }
   }
+
+  const esc = T.escada;
+  const espelho = ALTURA_PAV / esc.degraus;
+  function degraus(grupo, x, z, quantidade, recorte = false) {
+    for (let i = 0; i < quantidade; i++) {
+      const topo = ALTURA_PAV - i * espelho;
+      caixa(grupo, x, z + i, esc.w, 1, recorte ? topo - espelho : 0, topo - 0.08, PALETA.escada);
+      caixa(grupo, x, z + i, esc.w, 1, topo - 0.08, topo, 0xe1e9eb);
+    }
+  }
+  const lance = new THREE.Group();
+  lance.name = 'escada';
+  grupoTerreo.add(lance);
+  degraus(lance, esc.x, esc.topoY, esc.degraus);
+  for (const x of [esc.x + 0.06, esc.x + esc.w - 0.06])
+    guardaCorpo(lance, x, esc.topoY, esc.degraus, ALTURA_PAV + espelho, ALTURA_PAV);
 
   const paredesTerreo = construirParedes(grupoTerreo, T.paredes, 0);
 
@@ -134,20 +161,90 @@ export function criarCenaLoja3D() {
   const S = dados.superior;
   const baseSup = ALTURA_PAV;
   const vao = S.vao;
-  // laje com buraco no vão da escada (duas faixas, sem geometria booleana). Todo o andar de cima
-  // (laje incluída) nasce com transparent:true — a transição de câmera anima a opacidade de tudo
-  // que não é parede (ver atualizarTransicaoPavimentos em amostra2/3d.html).
-  if (vao.y > S.piso.y) caixa(grupoSuperior, S.piso.x, S.piso.y, S.piso.w, vao.y - S.piso.y, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true, azulejo: true });
-  const fimVaoY = vao.y + vao.h;
-  if (fimVaoY < S.piso.y + S.piso.h) caixa(grupoSuperior, S.piso.x, fimVaoY, S.piso.w, (S.piso.y + S.piso.h) - fimVaoY, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true, azulejo: true });
-  const fimVaoX = vao.x + vao.w;
-  if (fimVaoX < S.piso.x + S.piso.w) caixa(grupoSuperior, fimVaoX, vao.y, (S.piso.x + S.piso.w) - fimVaoX, vao.h, baseSup - 0.1, baseSup, PALETA.pisoSuperior, { transparente: true, azulejo: true });
+  // Vista dos últimos degraus pelo recorte da laje, no referencial superior.
+  const abertura = new THREE.Group();
+  abertura.name = 'vao-escada';
+  grupoSuperior.add(abertura);
+  degraus(abertura, vao.x, vao.y, vao.h, true);
+  guardaCorpo(abertura, vao.x + vao.w - 0.06, vao.y, vao.h, baseSup);
+  guardaCorpo(abertura, vao.x + 0.06, vao.y, vao.h, baseSup + espelho / 2, vao.h * espelho);
+  const frente = new THREE.Group();
+  frente.name = 'vidro-frontal';
+  frente.position.set(vao.x + vao.w, 0, S.piso.h - 0.05);
+  frente.rotation.y = Math.PI / 2;
+  grupoSuperior.add(frente);
+  guardaCorpo(frente, 0, 0, S.piso.w - vao.w, baseSup);
 
-  // marcador da faixa reservada do caixa (D-348 × D-360 ainda pendente — sem balcão desenhado)
-  caixa(grupoSuperior, S.caixaPendente.x, S.caixaPendente.y, S.caixaPendente.w, S.caixaPendente.h, baseSup, baseSup + 0.03, PALETA.caixaPendente, { opacidade: 0.5, transparente: true });
+  // Lajes adjacentes, sem sobreposição nem desnível.
+  function laje({ x, y, w, h }, cor) {
+    caixa(grupoSuperior, x, y, w, h, baseSup - 0.1, baseSup, cor, { transparente: true, azulejo: true });
+  }
+  laje(S.refeitorio, 0xb4d3c3);
+  laje({ x: 0, y: 0, w: S.piso.w, h: S.comercial.y }, PALETA.pisoSuperior);
+  laje({ x: 0, y: S.comercial.y, w: vao.w, h: vao.y - S.comercial.y }, PALETA.pisoSuperior);
+  laje(S.comercial, PALETA.comercial);
 
-  // estoque: só o contorno do piso (marcador), sem interior — mundo.js não define um [GDD D-317]
-  caixa(grupoSuperior, S.estoque.x, S.estoque.y, S.estoque.w, S.estoque.h, baseSup, baseSup + 0.03, PALETA.estoque, { opacidade: 0.5, transparente: true });
+  const setor = new THREE.Group();
+  setor.name = 'caixas';
+  grupoSuperior.add(setor);
+  const metal = 0x36495a, tampo = 0xd8e5e8;
+  const bloco = (x, y, w, h, baixo, alto, cor) =>
+    caixa(setor, x, y, w, h, baseSup + baixo, baseSup + alto, cor);
+  const b = S.balcao;
+  bloco(b.x, b.y, b.w, b.h, 0, 0.83, 0x237880);
+  bloco(b.x, b.y, b.w, b.h, 0.83, 0.94, tampo);
+  for (let x = b.x; x < b.x + b.w; x++) {
+    bloco(x + 0.23, 3.25, 0.54, 0.4, 0.94, 1.06, metal);
+    bloco(x + 0.27, 3.5, 0.46, 0.08, 1.06, 1.39, metal);
+    bloco(x + 0.31, 3.49, 0.38, 0.02, 1.1, 1.35, 0x75d3dc);
+  }
+  // Fechamento dentro da reserva do caixa. A parede do prédio fecha a direita.
+  function painel(x, y, w, h) {
+    bloco(x, y, w, h, 0, 1.13, 0x237880);
+    bloco(x, y, w, h, 1.13, 1.23, tampo);
+  }
+  painel(7, 3, 1, 1);
+  painel(13, 3, 1, 1);
+  painel(7, 0, .15, 1);
+  painel(7, 2, .15, 1);
+  painel(13.85, 0, .15, 3);
+  // Portinhola lateral cenográfica, com moldura e puxador.
+  bloco(7.04, 1, .08, 1, .06, 1.13, metal);
+  bloco(7.02, 1.06, .12, .88, .14, 1.04, 0x45949b);
+  bloco(7, 1.73, .16, .11, .74, .86, tampo);
+
+  // Mesa, impressora com bandeja de papel e equipamentos de valores.
+  bloco(8.1, 0.15, 2.9, 0.8, 0, 0.73, 0x926342);
+  bloco(8.1, 0.15, 2.9, 0.8, 0.73, 0.84, 0xe4b57e);
+  bloco(10.27, 0.24, 0.7, 0.6, 0.84, 1.24, metal);
+  bloco(10.37, 0.49, 0.5, 0.42, 1.24, 1.28, 0xffffff);
+  for (const x of [11, 12]) {
+    bloco(x, 0.1, 0.9, 0.84, 0, 1.3, metal);
+    bloco(x + 0.1, 0.94, 0.7, 0.04, 0.15, 0.85, 0x81959e);
+    bloco(x + 0.2, 0.94, 0.5, 0.04, 1, 1.12, 0x83d4ba);
+  }
+
+  // Bordas da fila, abertas no desembarque e no balcão.
+  const [lateral, curva, final] = S.fila;
+  function delimitador(x, y, dx, dy) {
+    bloco(x - .025, y - .025, dx + .05, dy + .05, .42, .51, 0x9a4336);
+    const n = Math.ceil((dx + dy) / 2);
+    for (let i = 0; i <= n; i++)
+      bloco(x + dx * i / n - .045, y + dy * i / n - .045, .09, .09, 0, .54, metal);
+  }
+  for (const lado of [0.06, 0.94]) {
+    const y = curva.y + lado;
+    delimitador(lateral.x + lado, y, 0, lateral.y + lateral.h - y - .1);
+    delimitador(lateral.x + lado, y, final.x - lateral.x, 0);
+    delimitador(final.x + lado, final.y, 0, y - final.y);
+  }
+  // Volume fechado, sem interior jogável. A porta termina antes da passagem y=3.
+  const e = S.estoque;
+  caixa(grupoSuperior, e.x + .08, e.y + .08, e.w - .16, e.h - .16, baseSup, baseSup + 2, PALETA.estoque);
+  caixa(grupoSuperior, e.x, e.y, e.w, e.h, baseSup + 2, baseSup + 2.1, 0xe6d2ab);
+  caixa(grupoSuperior, e.porta.x, e.porta.y + .92, 1, .06, baseSup, baseSup + 1.72, metal);
+  caixa(grupoSuperior, e.porta.x + .12, e.porta.y + .98, .76, .02, baseSup + 1, baseSup + 1.55, 0x9bc6d1);
+  caixa(grupoSuperior, e.porta.x + .8, e.porta.y + .98, .08, .02, baseSup + .65, baseSup + .85, tampo);
 
   // refeitório: móveis fixos reais (de mundo.js: pia, bebedouro, armários, micro-ondas,
   // geladeira, mesa, 4 cadeiras — sem cor/altura em mundo.js, usamos valores de apresentação
@@ -169,10 +266,29 @@ export function criarCenaLoja3D() {
     objetosSuperior.push({ mesh, grade: { x: m.x, y: m.y, w: m.w, h: m.h } });
   }
 
+  // A folha corre pelo lado interno da parede, sem ocupar o corredor.
+  const porta = new THREE.Group();
+  porta.name = 'porta-refeitorio';
+  const entrada = S.refeitorio.porta;
+  porta.position.set(S.refeitorio.x + S.refeitorio.w, baseSup, entrada.y);
+  grupoSuperior.add(porta);
+  caixa(porta, -.15, 0, .065, 1, 0, 1.95, 0x247d80);
+  caixa(porta, -.16, .13, .085, .74, .94, 1.73, 0xb2e0e5);
+  caixa(porta, -.19, .83, .15, .055, .55, .88, metal);
+  let manterAberta = 0;
+  function atualizarPorta(dt, equipe) {
+    const cruzando = equipe.some(o => o.funcao === 'vendedor' && o.pavimento === 'superior' &&
+      o.proximo?.y === entrada.y && o.tile.y === entrada.y &&
+      Math.min(o.tile.x, o.proximo.x) === entrada.x && o.tile.x !== o.proximo.x);
+    manterAberta = cruzando ? .25 : Math.max(0, manterAberta - dt);
+    const alvo = entrada.y - (manterAberta > 0 ? 1 : 0);
+    porta.position.z += THREE.MathUtils.clamp(alvo - porta.position.z, -dt * 8, dt * 4);
+  }
+
   const paredesSuperior = construirParedes(grupoSuperior, S.paredes, baseSup);
 
   return {
-    scene, dados, grupoTerreo, grupoSuperior,
+    scene, dados, grupoTerreo, grupoSuperior, atualizarPorta,
     todasParedes: [...paredesTerreo, ...paredesSuperior],
     paredesSuperior,
     // expostos para o esmaecimento/destaque do térreo durante a transição de zoom (replica
@@ -183,8 +299,8 @@ export function criarCenaLoja3D() {
     // em amostra2/3d.html — mesma correção já aprovada no Estudo 3D para o raio de construção
     // acompanhar a elevação do inflar/desinflar), piso, áreas proibidas e obstáculos fixos reais.
     pisos: {
-      terreo: { nome: 'terreo', y: 0, piso: T.piso, areasProibidas: T.areasProibidas, objetos: objetosTerreo },
-      superior: { nome: 'superior', y: baseSup, piso: S.piso, areasProibidas: S.areasProibidas, objetos: objetosSuperior },
+      terreo: { nome: 'terreo', reservasConstrucao: [{ x: esc.x, y: esc.baseY, w: esc.w, h: 1 }], y: 0, piso: T.piso, areasProibidas: T.areasProibidas, objetos: objetosTerreo },
+      superior: { nome: 'superior', reservasConstrucao: S.reservasConstrucao, y: baseSup, piso: S.piso, areasProibidas: S.areasProibidas, objetos: objetosSuperior },
     },
   };
 }

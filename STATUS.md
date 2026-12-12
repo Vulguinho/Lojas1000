@@ -1,0 +1,105 @@
+# STATUS.md — Estado atual do projeto (dinâmico)
+
+Atualizado na preparação do handoff (12/12/2026). Ao alterar algo, atualize este arquivo.
+
+## Piso superior e fila visual — revisão local
+
+- Porta de correr do refeitório acionada na travessia de vendedores e vidro esquerdo inclinado no vão. Chromium 412 × 860 passou na regressão curta e nos dois ciclos da porta com os 120 grids comerciais ocupados.
+- Escada superior com três degraus de espessura uniforme, sem base prolongada. Captura verificada e regressão curta em 412 × 860 aprovada, incluindo travessias com 5 e 6 personagens.
+- Ajuste visual posterior em cena-loja-3d.js. Impressora junto aos equipamentos e balcão fechado com portinhola cenográfica. Regressão curta em Chromium 412 × 860 passou em construção, circulação, escada, câmera e rotinas.
+
+- Refeitório lateral 8 × 8, piso principal 14 × 18, 120 células comerciais, estoque fechado, vidro frontal, balcão e equipamentos provisórios. Fila cenográfica com passagem transversal em (10,4). Sem pagamentos.
+- Chromium e Playwright nas sete resoluções do AGENTS.md passaram na validação dos 252 grids principais, passagem independente, acesso restrito, construção e edição, visibilidade, pinça, escada simultânea (5 e 6 personagens), rotinas, paciência e saída. Scripts externos com quadros simulados.
+- Teste adicional em 412 × 860 ocupou os 120 grids. Capacidade de 191 para 71, rotas públicas mantidas, vendedor entrou e saiu do refeitório, chegou à porta do estoque e desceu. Validação visual no Android físico pendente.
+
+## Layout 3D — revisão local
+
+- Escada de seis degraus nos fundos à esquerda, corrimãos de vidro, vão 2 × 3 com parapeito à direita. Dimensões preservadas. Coordenadas no HANDOFF §4.
+- Chromium com Playwright em sete resoluções passou nos cenários de visibilidade, câmera, construção, acessos, trânsito simultâneo, capacidade e rotinas. Scripts externos. Android físico pendente.
+- Divergência D-449. Da chegada (1,14) à porta do estoque (1,2) há 12 células de diferença vertical, acima das quatro previstas. GDD intacto.
+
+## Circulação híbrida — revisão local
+
+- O A* e os passos ignoram a posição dos demais personagens, inclusive no desembarque. Obstáculos, acesso ao refeitório e capacidade por pessoa continuam ativos. As reservas lógicas separam postos, pontos de espera e vínculos exclusivos. Nenhum atendimento é iniciado pelo jogo.
+- A projeção de fila ordena por chegada sem duplicar IDs. O espaçamento visual provisório de meio tile é configurável. Sem fila ativa, caixa ou venda.
+- Node passou em corredores de um tile com 2, 4, 8 e 12 personagens. Chromium e Playwright passaram nas sete telas do AGENTS.md. Oito clientes no mesmo expositor, reservas distintas, rejeição de vínculo duplicado no gancho, construção durante cruzamento, escada simultânea com 5 e 6 personagens, lotação, refeitório, rotinas, saída pela entrada, visibilidade e câmera. Operadora simulada. Scripts externos, Android físico pendente.
+- O histórico abaixo inclui verificações de exclusividade física substituídas por esta decisão.
+
+## Complemento local — passagem livre e lotação do superior
+
+- Substitui o recuo anterior. Durante o trânsito não há reserva de tiles. O desembarque verifica obstáculos, próximo passo e ocupantes. Se a saída continuar bloqueada, há retorno pela escada quando a origem está livre.
+- Capacidade calculada a partir das chegadas pela área comum alcançável (103 tiles na planta inicial). Construir, editar e remover recalculam o limite. Contam clientes e vendedores presentes, mais vagas para subidas em curso. Refeitório exclusivo de vendedores. Operadora representada em teste por `funcao: 'operadora_caixa'`, sem implementar caixa.
+- Sete telas do AGENTS.md passaram em Chromium com Playwright. Testados cruzamento na mesma coluna, 5 e 6 personagens, reservas fora da escada, patamar temporariamente ocupado, construção, transferência, remoção, setores, entrada e saída, câmera, visibilidade e acesso ao refeitório. Obras reduziram a capacidade de 2 para 1 com dois presentes sem expulsão. Node passou em 16 cenários de tráfego e retorno com saída bloqueada.
+- Limites: se ambos os extremos estiverem indisponíveis é preciso liberar um acesso. Sem tile físico válido, a realocação depende de liberar espaço e revalidar. Testes externos ao repositório. Validação em Android físico pendente.
+
+## Escada e câmera — revisão local sobre cd483cb
+
+- A geometria provisória gira 180° no eixo vertical, com 6 degraus e largura de 2,7 tiles. Planta e acessos inalterados. A máscara da parede impede usar x=0 nos acessos. O fluxo real utiliza x=1 e x=2.
+- Recuo para ceder passagem e espera durante o trânsito. A* e reservas por andar mantidos. Térreo completo a partir de 1,22×, transição desde 1,04× e resistência proporcional à pinça.
+- Playwright Chromium nas sete telas do AGENTS.md, sem falha nos cenários testados. Subida até sofá construído, funcionário no posto e descida, cliente da entrada até o setor e de volta à entrada, destino bloqueado, reservas, filas mistas com 5 e 6 ocupantes, construção, edição, transferência, remoção, visibilidade, câmera e pinça simulada via CDP. Lógica acelerada com os ganchos da página.
+- Node passou em 16 cenários de fluxo em grade isolada e 120 gestos de zoom simulados. Scripts externos ao repositório. Pendente validação física no Android e aprovação. Não há garantia para acessos totalmente obstruídos. As seções seguintes são históricas.
+
+## Visibilidade — revisão local sobre handoff/codex-migracao (050dbfa)
+
+- O mesmo limiar de foco controla o piso ativo e a visibilidade dos dois grupos. Móveis e subgrupos de personagens seguem o andar. Cancelar edição restaura também a escala local.
+- Chromium com Playwright Python, relógio controlado e ganchos da página. Os dois cenários de visibilidade descritos pelo `cl_ui` passaram nas sete telas (14/14, sem erros de página) em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Verificados os quadros da transição, a hierarquia e a transformação do sofá, e os grupos de clientes e funcionários.
+- Regressão direcionada passou nas sete telas. Construção, sobreposição, giro, cancelamento, transferência, remoção, registro, máscara de navegação, câmera, atribuição de posto e temporizador da última tentativa. Personagens posicionados no superior pelo teste, sem validar o trajeto.
+- Os scripts originais de /tmp não vieram com a branch. As verificações foram recriadas, sem executar a suíte histórica completa ou validar gestos em aparelho físico. Permanecem pendentes a validação do responsável, a escada lotada e os testes de navegação da escada. Sem publicação.
+- Os resultados abaixo são o histórico anterior à revisão.
+
+## Versão e branch
+- Branch: `main`. Último commit: `f87617c` (feat: rotinas de trabalho dos funcionários M5.0). `origin/main` = `f87617c`.
+- Artifact publicado (cópia): versão `1797069903-eb39` (M5.1 ajustes). **Não reflete** o trabalho de escada e visibilidade, que está só na working tree.
+
+## Alterações não sincronizadas (não commitadas, não aprovadas)
+Modificados: `amostra2/3d.html`, `amostra2/dados/movimento-loja.js`, `amostra2/js3d/construcao.js`, `amostra2/js3d/funcionarios-3d.js`, `amostra2/js3d/funcionarios-loja.js`, `amostra2/js3d/movimento-loja.js`, `amostra2/js3d/recrutamento-ui.js`, `amostra2/js3d/rotinas-funcionarios.js`.
+Novos: `amostra2/dados/clientes.js`, `amostra2/js3d/clientes-3d.js`, `amostra2/js3d/clientes-loja.js`, `amostra2/js3d/rotina-clientes.js`, `amostra2/js3d/tiles-andar.js`.
+Documentação de handoff (novos): `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `STATUS.md`.
+
+## Estado das funcionalidades
+
+### Aprovado
+- M4.x e M5.0 (commitados até `f87617c`).
+- M5.1 clientes: circulação e sistema de paciência aprovados pelo responsável ("ficaram muito bons e estão APROVADOS"). Inclui: multi-cliente por expositor, anel de paciência (verde ≥ 60%, amarelo 59–30%, vermelho 29–10%, vermelho piscando 9–0%), estado "última tentativa" com "?" tremendo, desistência, entrada livre com loja cheia.
+- **Pendente de commit:** aguarda autorização explícita (arquivos acima).
+
+### Aguardando aprovação (em desenvolvimento, não aprovado)
+- **Visibilidade dos objetos ao trocar de pavimento** (móveis construídos anexados ao grupo do andar; ocultação por grupo). **Falha nos testes de navegador** (ver abaixo).
+- **Navegação entre pavimentos pela escada** (movimento A* com ligação pé ↔ chegada; trânsito de `escadaSegundos` = 3 s TESTE; clientes podem visitar expositor superior; funcionários podem assumir postos no superior). Testes lógicos Node passaram; **testes de navegador ainda não executados para esta etapa.**
+- Limitação conhecida: escada lotada (3 tiles de pé + 2 de chegada ocupados por 5 personagens querendo atravessar) trava; não há mecanismo de cessão de passagem.
+
+### Pendentes (não implementados)
+- Atendimento, vendas, caixa, economia (fora de escopo atual).
+- Gancho `sendo_atendido` existe, não é acionado.
+- Parâmetro `caminhoAte` em `rotinas-funcionarios.js` ficou sem uso pela página.
+
+## Resultados de testes (reais, desta preparação)
+- **Node (lógica):** suíte `cc, mv, fl, eq, contr, recr, ger, rt, cli` — "FALHAS: nenhuma" em todas as suítes que concluíram. Os scripts estão em `/tmp` (fora do repositório). Execução de `esc` (escada) passou no cenário realista; cenário lotado é a limitação acima.
+- **Navegador — `cl_ui` (clientes M5.1 + visibilidade):** 175 OK, 12 FALHA. As falhas são sempre as mesmas duas verificações de visibilidade:
+  - "superior: móveis, funcionários e clientes do térreo ocultos" — o móvel/objeto do térreo continua visível com o superior em foco.
+  - "térreo: móveis do superior ocultos, térreo restaurado" — com o térreo em foco, os grupos do superior continuam com visibilidade incorreta.
+  - **Conclusão: a correção de visibilidade NÃO está validada.**
+- **Navegador — demais suítes** (`cm_ui`, `rt_ui`, `cam_ui`, `mv_ui`, `fl_ui`, `rec_eq`, `cc_ui`, `sk8`, `ras`, `teste_regressao_rapida`, `teste_etapa5_dbg`): **não concluídas** no momento deste relatório. A regressão nas sete telas não foi finalizada.
+- Smoke test do navegador após a mudança da escada: página carrega, ganchos presentes, sem erro no console (executado antes da suíte completa).
+
+## Próxima tarefa
+1. Corrigir a visibilidade por andar até `cl_ui` passar nas verificações de superior e térreo (sem alterar a planta aprovada nem o GDD).
+2. Escrever e executar os testes de navegador da escada (ambos os sentidos, funcionário no posto superior, cliente pela escada, saída, vários personagens, remoção durante trajeto).
+3. Regressão completa nas sete telas: 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768, 820×1180.
+4. Atualizar o Artifact para validação em celular.
+5. Aguardar autorização antes de commit/push.
+
+## Problemas de documentação conhecidos
+- O texto de handoff menciona o repositório como "Vulquinho/Lojas1000"; o remoto real é `Vulguinho/lojas1000` (usado aqui).
+- `memoria/*.md` cita `/mnt/project-files/` (caminho do Claude).
+- Scripts de teste estão em `/tmp`, fora do repositório: não são reproduzíveis a partir do repo.
+
+## Aprovações pendentes do responsável
+- Commit/push da M5.1 (clientes) e dos ajustes — aguardando.
+- Validação da visibilidade e da escada — aguardando testes e Artifact.
+
+## Transferência para o Codex (14/12/2026)
+- Branch de transferência: `handoff/codex-migracao`, criada a partir de `f87617c` com todas as alterações locais acima.
+- Funcionando (validado em Node): movimento A* por andar, ligação pela escada na lógica, rotinas de funcionários, clientes com circulação e paciência.
+- Incompleto: visibilidade por andar (falha no `cl_ui`: 12 verificações); testes de navegador da escada não escritos; regressão nas sete telas não concluída.
+- Não mesclar na `main` antes da validação.

@@ -5,34 +5,39 @@
 // Funcionário no posto fica aguardando (`no_posto`) sem passear; sem posto continua ocioso e passeando.
 import { ROTINAS } from '../dados/rotinas-trabalho.js';
 
-export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminhoAte = null }) {
+import { kp } from './tiles-andar.js';
+
+export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminhoAte = null, tilesExtras = () => new Set() }) {
   const asg = new Map();   // contratadoId -> { postoId, tile, tentativas }
   const bloq = new Map();  // contratadoId -> Map(postoId -> segundos restantes)
   let acumulado = 0;
   const refs = () => loja.ocupantesRef();
   const igual = (a, b) => a.x === b.x && a.y === b.y;
+  // o ocupante está no tile do posto (no pavimento certo)
+  const noPosto = (o, a) => o.pavimento === a.pav && igual(o.tile, a.tile);
   const bloqueado = (id, postoId) => (bloq.get(id)?.get(postoId) ?? 0) > 0;
   const compat = (o, p) => o.especialidade === p.categoria;
-  // caminho do funcionário até o tile (nº de passos) ou null; ponto de extensão para vários pavimentos
+  // nº de passos até o tile do posto (pelo caminho entre pavimentos, escada incluída) ou null se inalcançável
   function distancia(o, p, tile) {
+    if (o.pavimento === 'terreo' && !o.transito && p.pavimento === 'superior' && !movimento.podeSubir(o)) return null;
     if (caminhoAte) return caminhoAte(o, p, tile);
-    if (p.pavimento !== o.pavimento) return null; // sem escada ainda: outro pavimento é inalcançável
-    const c = movimento.planejar(o.pavimento, o.proximo || o.tile, tile);
+    const c = movimento.planejarRota(o.transito ? o.transito.para : o.pavimento, o.transito ? o.transito.destino : (o.proximo || o.tile), p.pavimento, tile, o);
     return c ? c.length : null;
   }
   const ocupadoPor = p => { for (const [id, a] of asg) if (a.postoId === p.postoId) return id; return null; };
 
+  const tilesReservados = () => new Set([...asg.values()].map(a => kp(a.pav, a.tile.x, a.tile.y)));
   function escolher(o, soCompativeis) {
-    const tomados = new Set([...asg.values()].map(a => a.tile.x + ',' + a.tile.y));
+    const tomados = new Set([...tilesReservados(), ...tilesExtras()]); // [M5.1] tiles de espera de clientes também ficam fora
     let melhor = null;
     for (const p of postos.lista()) {
-      if (ocupadoPor(p) || bloqueado(o.contratadoId, p.postoId)) continue;
+      if (ocupadoPor(p) !== null || bloqueado(o.contratadoId, p.postoId)) continue;
       if (soCompativeis && !compat(o, p)) continue;
       for (const t of p.acessos) {
-        if (tomados.has(t.x + ',' + t.y)) continue;
+        if (tomados.has(kp(p.pavimento, t.x, t.y))) continue;
         const d = distancia(o, p, t);
         if (d == null) continue;
-        if (!melhor || d < melhor.d) melhor = { postoId: p.postoId, tile: { ...t }, d };
+        if (!melhor || d < melhor.d) melhor = { postoId: p.postoId, tile: { ...t }, pav: p.pavimento, d };
         break; // 1º acesso alcançável desse posto (ordem = frente primeiro)
       }
     }
@@ -40,8 +45,8 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
   }
   function liberar(id) { asg.delete(id); }
   function ir(o) {
-    const a = asg.get(o.contratadoId); if (!a || igual(o.tile, a.tile) && !o.proximo) return true;
-    const r = movimento.ordenar(o.contratadoId, a.tile);
+    const a = asg.get(o.contratadoId); if (!a || noPosto(o, a) && !o.proximo) return true;
+    const r = movimento.ordenar(o.contratadoId, { x: a.tile.x, y: a.tile.y, pav: a.pav });
     return r.ok;
   }
   function bloquear(id, postoId) { if (!bloq.has(id)) bloq.set(id, new Map()); bloq.get(id).set(postoId, config.bloqueioPostoSeg); }
@@ -55,12 +60,12 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     for (const o of refs()) {
       const a = asg.get(o.contratadoId); if (!a) continue;
       const p = postos.obter(a.postoId);
-      if (!p || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
+      if (!p || p.pavimento !== a.pav || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
     }
     const distribuir = soCompativeis => { for (const o of refs()) {
       if (asg.has(o.contratadoId)) continue;
       const m = escolher(o, soCompativeis);
-      if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, tentativas: 0 });
+      if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, pav: m.pav, tentativas: 0 });
     } };
     // 2) ociosos pegam primeiro postos compatíveis com a especialidade
     distribuir(true);
@@ -68,11 +73,11 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     for (const o of refs()) {
       const a = asg.get(o.contratadoId); if (!a || compat(o, postos.obter(a.postoId))) continue;
       const m = escolher(o, true);
-      if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, tentativas: 0 });
+      if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, pav: m.pav, tentativas: 0 });
     }
     // 4) ociosos restantes aceitam qualquer posto alcançável
     distribuir(false);
-    for (const o of refs()) { const a = asg.get(o.contratadoId); if (a && !o.ordem && !igual(o.tile, a.tile)) ir(o); }
+    for (const o of refs()) { const a = asg.get(o.contratadoId); if (a && !o.ordem && !noPosto(o, a)) ir(o); }
   }
 
   function tick(dt) {
@@ -84,7 +89,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
       o.fixo = !!a; // impede o passeio aleatório de quem tem posto
       if (!a) continue;
       if (o.ordem || o.proximo) continue;                 // andando (a ordem existente cuida do resto)
-      if (igual(o.tile, a.tile)) { a.tentativas = 0; continue; }
+      if (noPosto(o, a)) { a.tentativas = 0; continue; }
       // parou longe do posto (ordem falhou/terminou em outro lugar): tenta de novo, no máximo N vezes
       if ((a.espera = (a.espera || 0) - dt) > 0) continue;
       if (++a.tentativas > config.maxTentativasPorPosto) { bloquear(o.contratadoId, a.postoId); liberar(o.contratadoId); o.fixo = false; continue; }
@@ -95,7 +100,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
   function estadoDe(o) {
     const a = asg.get(o.contratadoId);
     if (!a) return 'ocioso';
-    return igual(o.tile, a.tile) && !o.proximo ? 'no_posto' : 'deslocando';
+    return noPosto(o, a) && !o.proximo ? 'no_posto' : 'deslocando';
   }
   function resumo() {
     return refs().map(o => {
@@ -104,5 +109,5 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
         estrutura: p ? p.estruturaId : null, foraDaEspecialidade: p ? !compat(o, p) : null };
     });
   }
-  return { reavaliar, tick, resumo, estadoDe, postoDe: id => asg.get(id)?.postoId || null };
+  return { reavaliar, tick, resumo, estadoDe, tilesReservados, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
 }

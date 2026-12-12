@@ -64,7 +64,15 @@ function criarTextura(simbolo, corFundo) {
   return tex;
 }
 
-export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx }) {
+export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx, grupos = null }) {
+  // [M5.2] o móvel construído vive no grupo do seu pavimento: herda a transformação e a ocultação do andar.
+  // `attach`/`add` preservam a posição (o móvel não pula) e a posição de repouso fica no referencial do grupo.
+  const grupoDo = nome => (grupos && grupos[nome]) || null;
+  function anexar(mesh, nome) {
+    mesh.userData.construido = true;
+    mesh.material.transparent = true; // acompanha o esmaecimento do andar na troca de câmera
+    const g = grupoDo(nome); if (g) g.attach(mesh);
+  }
   const raycaster = new THREE.Raycaster();
 
   // normaliza para a representação multi-pavimento internamente, mesmo quando chamado do jeito
@@ -109,6 +117,8 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const dentroDoChao = gradeCand.x >= p.piso.x && gradeCand.y >= p.piso.y &&
       gradeCand.x + gradeCand.w <= p.piso.x + p.piso.w && gradeCand.y + gradeCand.h <= p.piso.y + p.piso.h;
     if (!dentroDoChao) return false;
+    // Os patamares são caminháveis, mas precisam continuar livres de móveis.
+    if (p.reservasConstrucao?.some(area => sobrepoe(gradeCand, area))) return false;
     const proprio = ativo && ativo.edicao ? ativo.edicao.entrada : null; // [M4.9] a prévia ignora o próprio objeto (a navegação NÃO)
     for (const o of p.objetos) if (o !== proprio && sobrepoe(gradeCand, o.grade)) return false;
     for (const a of (p.areasProibidas || [])) if (sobrepoe(gradeCand, a)) return false;
@@ -330,6 +340,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     mesh.material.color.set(def.cor);
     const nomeAnterior = pisoAtivoNome;
     pisoAtivo().objetos.push({ mesh, grade: gradeAtual });
+    anexar(mesh, nomeAnterior);
     scene.remove(ativo.tilesGrupo);
     for (const b of botoes) b.visible = false;
     ativo = null;
@@ -341,7 +352,8 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     if (!ativo) { ocultarBotoes(); return; }
     if (ativo.edicao) { // [M4.9] restaura EXATAMENTE posição, rotação e aparência originais; não toca registro nem navegação
       const { entrada, original } = ativo.edicao, m = entrada.mesh;
-      m.position.copy(original.posicao); m.rotation.y = original.rotY;
+      const gO = grupoDo(original.nomePiso); if (gO) gO.add(m); else scene.add(m); // volta ao grupo do andar original
+      m.position.copy(original.posicao); m.scale.copy(original.escala); m.rotation.y = original.rotY;
       m.material.transparent = original.transparent; m.material.opacity = original.opacity; m.material.color.setHex(original.cor);
       scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null; return;
     }
@@ -359,8 +371,10 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     if (!listaPisos.some(p => p.nome === nomePiso) || !entrada || !entrada.mesh) return false;
     pisoAtivoNome = nomePiso;
     const m = entrada.mesh;
-    const original = { posicao: m.position.clone(), rotY: m.rotation.y, transparent: m.material.transparent, opacity: m.material.opacity,
+    const original = { posicao: m.position.clone(), escala: m.scale.clone(), rotY: m.rotation.y, transparent: m.material.transparent, opacity: m.material.opacity,
       cor: m.material.color.getHex(), grade: { ...entrada.grade }, rotacaoGraus, nomePiso };
+    m.visible = true;
+    scene.attach(m); // [M5.2] durante a edição a prévia fica no mundo (coordenadas de tela), como antes
     const tilesGrupo = new THREE.Group();
     for (let i = 0; i < def.w * def.h; i++) tilesGrupo.add(criarTileMesh());
     scene.add(tilesGrupo);
@@ -394,6 +408,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
       listaPisos.find(p => p.nome === nomeDestino).objetos.push(entrada);
     }
     entrada.grade = { ...gradeAtual };
+    anexar(mesh, nomeDestino); // o móvel passa a viver no grupo do andar de destino
     scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null;
     if (aoEditar) aoEditar({ entrada, nomeOrigem, gradeOrigem: original.grade, nomeDestino, gradeNova: entrada.grade, rotacaoGraus, rotacaoOrigem: original.rotacaoGraus, def, mesh });
     return true;
@@ -405,7 +420,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const { entrada, original } = ativo.edicao;
     const lista = listaPisos.find(p => p.nome === original.nomePiso).objetos, i = lista.indexOf(entrada);
     if (i >= 0) lista.splice(i, 1);
-    scene.remove(entrada.mesh);
+    entrada.mesh.removeFromParent();
     if (entrada.mesh.geometry) entrada.mesh.geometry.dispose();
     if (entrada.mesh.material) entrada.mesh.material.dispose();
     scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null;
