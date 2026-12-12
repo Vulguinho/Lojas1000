@@ -8,7 +8,9 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
   let seq = 0;
   const ocupantes = [];
   // "loja" para o movimento: clientes + critérios de andabilidade da loja (os mesmos dos funcionários)
-  const loja = { ocupantesRef: () => ocupantes, andavelEstatico: base.andavelEstatico, emAreaProibida: base.emAreaProibida, pisoDe: base.pisoDe };
+  const andavel = (pav, x, y) => base.andavelEstatico(pav, x, y) &&
+    !(pav === 'superior' && base.emAreaProibida(pav, x, y));
+  const loja = { ocupantesRef: () => ocupantes, andavelEstatico: andavel, emAreaProibida: base.emAreaProibida, pisoDe: base.pisoDe };
   const naEntrada = (x, y) => !!entrada && x >= entrada.x && x < entrada.x + entrada.w && y >= entrada.y && y < entrada.y + entrada.h;
   // tiles reservados por funcionários e clientes (por pavimento), exceto os de `ignorarId`
   function reservados(ignorarId = null) {
@@ -36,26 +38,26 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
   }
   function remover(id) { const i = ocupantes.findIndex(o => o.contratadoId === id); if (i < 0) return false; ocupantes.splice(i, 1); return true; }
 
-  // Depois de construir/editar/remover: cliente sobre tile que virou obstáculo (ou sobre um funcionário) é realocado perto (no mesmo andar); senão sai.
+  // Depois de construir/editar/remover: cliente sobre tile que virou obstáculo é realocado perto (no mesmo andar). No superior, preserva o cliente mesmo sem vaga.
   function revalidar() {
     const mov = [], rem = [];
-    const fun = new Set(); for (const f of base.ocupantesRef()) for (const k of reservasDe(f)) fun.add(k);
     for (const o of [...ocupantes]) {
       if (o.transito) continue; // subindo/descendo a escada: a rota cuida da chegada
       const pav = o.pavimento;
-      if (o.proximo && !base.andavelEstatico(pav, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; o.posicao = { x: o.tile.x + 0.5, y: o.tile.y + 0.5 }; }
-      const ruim = !base.andavelEstatico(pav, o.tile.x, o.tile.y) || fun.has(kp(pav, o.tile.x, o.tile.y));
+      if (o.proximo && !andavel(pav, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; o.posicao = { x: o.tile.x + 0.5, y: o.tile.y + 0.5 }; }
+      const ruim = !andavel(pav, o.tile.x, o.tile.y);
       if (!ruim) continue;
       const res = reservados(o.contratadoId);
       let novo = null;
-      for (let r = 1; r <= config.raioRealocacao && !novo; r++)
+      const raio = pav === 'superior' ? Math.max(base.pisoDe(pav).w, base.pisoDe(pav).h) : config.raioRealocacao;
+      for (let r = 1; r <= raio && !novo; r++)
         for (let dy = -r; dy <= r && !novo; dy++) for (let dx = -r; dx <= r && !novo; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
           const x = o.tile.x + dx, y = o.tile.y + dy, k = kp(pav, x, y);
-          if (base.andavelEstatico(pav, x, y) && !res.has(k) && !fun.has(k)) novo = { x, y };
+          if (andavel(pav, x, y) && !res.has(k)) novo = { x, y };
         }
       if (novo) { o.proximo = null; o.progresso = 0; o.caminho = []; o.ordem = null; o.tile = novo; o.posicao = { x: novo.x + 0.5, y: novo.y + 0.5 }; mov.push(o.contratadoId); }
-      else { remover(o.contratadoId); rem.push(o.contratadoId); }
+      else if (pav !== 'superior') { remover(o.contratadoId); rem.push(o.contratadoId); }
     }
     return { realocados: mov, removidos: rem };
   }

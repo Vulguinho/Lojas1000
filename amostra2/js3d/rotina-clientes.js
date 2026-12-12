@@ -5,7 +5,7 @@
 import { CLIENTES } from '../dados/clientes.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoVendedor = () => null, config = CLIENTES, rng = Math.random }) {
+export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], config = CLIENTES, rng = Math.random }) {
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
   const igual = (a, b) => a && b && a.x === b.x && a.y === b.y;
@@ -24,23 +24,22 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoV
     return false;
   }
 
-  function liberarPosto(c) { c.rotina.postoId = null; c.rotina.tile = null; c.rotina.pav = null; c.rotina.tentativas = 0; c.fatorVelocidade = 1; }
+  function liberarPosto(c) { delete c.rotina.vendedorId; c.rotina.postoId = null; c.rotina.tile = null; c.rotina.pav = null; c.rotina.tentativas = 0; c.fatorVelocidade = 1; }
   function iniciarSaida(c) { liberarPosto(c); movimento.parar(c.contratadoId); em(c, 'saindo'); c.rotina.retentar = 0; c.rotina.tSaida = 0; }
   function evitar(c, postoId) { if (postoId) c.rotina.bloqueios.set(postoId, config.bloqueioPostoSeg); }
 
   // tiles livres na região de um expositor (qualquer pavimento): andáveis, até `raioCirculacao` dos acessos,
-  // fora da zona da entrada, ≠ tile do vendedor, ≠ ponto de espera de outro cliente, ≠ ocupados (funcionários/clientes)
+  // fora da zona da entrada, sem postos reservados nem pontos de espera de outros clientes
   function regiao(c, p) {
-    const pav = p.pavimento, vend = tileDoVendedor(p.postoId), res = clientes.reservados(c.contratadoId), R = config.raioCirculacao;
+    const pav = p.pavimento, vend = tilesVendedores(), R = config.raioCirculacao;
     const outros = new Set(refs().filter(x => x !== c && x.rotina.tile && x.rotina.pav).map(x => kp(x.rotina.pav, x.rotina.tile.x, x.rotina.tile.y)));
     const vistos = new Set(), r = [];
     for (const a of p.acessos) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       if (Math.abs(dx) + Math.abs(dy) > R) continue;
       const x = a.x + dx, y = a.y + dy, k = kp(pav, x, y);
       if (vistos.has(k)) continue; vistos.add(k);
-      if (!base.andavelEstatico(pav, x, y) || zonaEntrada(pav, x, y)) continue;
-      if (vend && vend.pav === pav && vend.x === x && vend.y === y) continue;
-      if (outros.has(k) || res.has(k)) continue;
+      if (!clientes.loja.andavelEstatico(pav, x, y) || zonaEntrada(pav, x, y)) continue;
+      if (vend.has(k) || outros.has(k)) continue;
       r.push({ x, y, d: Math.abs(dx) + Math.abs(dy) });
     }
     return r;
@@ -51,6 +50,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoV
     for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
     const org = origemDe(c);
     for (const p of lista) {
+      if (org.pav === 'terreo' && p.pavimento === 'superior' && !movimento.podeSubir(c)) continue;
       const cand = regiao(c, p).sort((a, b) => a.d - b.d);
       for (const t of cand.slice(0, 6)) if (movimento.planejarRota(org.pav, org.tile, p.pavimento, t)) return { postoId: p.postoId, tile: { x: t.x, y: t.y }, pav: p.pavimento };
     }
@@ -62,7 +62,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoV
     const res = clientes.reservados(c.contratadoId); let melhor = null;
     for (let dy = -5; dy <= 0; dy++) for (let dx = -5; dx <= 5; dx++) {
       const x = c.tile.x + dx, y = c.tile.y + dy, d = Math.abs(dx) + Math.abs(dy);
-      if (zonaEntrada(c.pavimento, x, y) || res.has(kp(c.pavimento, x, y)) || !base.andavelEstatico(c.pavimento, x, y) || (melhor && d >= melhor.d)) continue;
+      if (zonaEntrada(c.pavimento, x, y) || res.has(kp(c.pavimento, x, y)) || !clientes.loja.andavelEstatico(c.pavimento, x, y) || (melhor && d >= melhor.d)) continue;
       if (movimento.planejar(c.pavimento, c.tile, { x, y })) melhor = { x, y, d };
     }
     if (melhor) movimento.ordenar(c.contratadoId, { x: melhor.x, y: melhor.y, pav: c.pavimento });
@@ -91,15 +91,14 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoV
     c.fatorVelocidade = 1;
   }
   function sair(c, dt) {
-    c.rotina.tSaida += dt;
+    if (!c.transito && c.pavimento === 'terreo') c.rotina.tSaida += dt;
     if (c.rotina.tSaida > config.saidaMaxSeg) { clientes.remover(c.contratadoId); saiu++; return; } // nunca prende a entrada
     if (c.ordem || c.proximo || c.transito) return;
     if (c.pavimento === 'terreo' && clientes.naEntrada(c.tile.x, c.tile.y)) { clientes.remover(c.contratadoId); saiu++; return; }
     if ((c.rotina.retentar -= dt) > 0) return;
     c.rotina.retentar = config.esperaRetentativaSeg;
-    const res = clientes.reservados(c.contratadoId); let melhor = null;
+    let melhor = null;
     for (const t of clientes.tilesEntrada()) {
-      if (res.has(kp('terreo', t.x, t.y))) continue;
       const cam = movimento.planejarRota(c.pavimento, c.tile, 'terreo', t); if (!cam) continue;
       if (!melhor || cam.length < melhor.d) melhor = { t, d: cam.length };
     }
@@ -119,7 +118,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoV
     for (const c of refs()) {
       if (!c.rotina.postoId) continue;
       const p = postos.obter(c.rotina.postoId);
-      if (p && c.rotina.tile && base.andavelEstatico(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y)) continue;
+      if (p && p.pavimento === c.rotina.pav && c.rotina.tile && clientes.loja.andavelEstatico(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y)) continue;
       const ultima = c.estadoCliente === 'ultima_tentativa';
       liberarPosto(c); movimento.parar(c.contratadoId); c.rotina.retentar = 0;
       if (ultima) { const m = escolher(c); if (m) irPara(c, m); } else em(c, 'procurando'); // expositor removido: procura outro (ou sai)
@@ -166,8 +165,17 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tileDoV
     if (c.estadoCliente === 'ultima_tentativa') return { fracao: Math.max(0, c.rotina.ultima / config.ultimaTentativaSeg), ultima: true };
     return { fracao: Math.max(0, Math.min(1, c.rotina.paciencia / config.pacienciaSeg)), ultima: false };
   }
-  // [futuro] um vendedor assume o cliente: some "?" e temporizador. Não chamado nesta rodada (sem atendimento).
-  function marcarAtendimento(id) { const c = refs().find(x => x.contratadoId === id); if (!c || !ATIVOS.has(c.estadoCliente)) return false; movimento.parar(id); em(c, 'sendo_atendido'); return true; }
+  // Gancho inativo. A reserva é do par de IDs, independente da posição visual.
+  function marcarAtendimento(id, vendedorId) {
+    const c = refs().find(x => x.clienteId === id);
+    if (!c || !noPonto(c) || c.estadoCliente !== 'aguardando_atendimento') return false;
+    if (!vendedores().some(v => v.contratadoId === vendedorId && v.funcao === 'vendedor')) return false;
+    if (refs().some(x => x.estadoCliente === 'sendo_atendido' && x.rotina.vendedorId === vendedorId)) return false;
+    c.rotina.vendedorId = vendedorId;
+    movimento.parar(c.contratadoId);
+    em(c, 'sendo_atendido');
+    return true;
+  }
 
   const chamar = () => clientes.criar();
   const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));

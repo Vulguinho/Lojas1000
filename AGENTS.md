@@ -49,7 +49,7 @@ Documento de referência para qualquer agente que desenvolva o **Lojas 1000**. L
 
 - Página standalone; módulos ES em `js3d/`; dados em `dados/`; scripts clássicos `js/config.js`, `js/mundo.js`, `js/hud.js` (não alterar).
 - **Grade de tiles** por pavimento (`terreo`, `superior`). Chave de ocupação por andar: `kp(pav, x, y)` (`js3d/tiles-andar.js`).
-- **Um ocupante por tile** dentro de cada andar; tile atual e próximo passo reservados; tiles de chegada da escada também.
+- **Circulação híbrida** nos pisos e na escada. Cruzamentos são livres. Postos, pontos de espera e vínculos de atendimento têm reservas lógicas. A lotação do superior conta pessoas.
 - **Escada**: pé no térreo `(x, escada.baseY)` ↔ chegada no superior `(x, chegada.y)`, coluna a coluna (`ligacaoEscada`). Subida/descida = trecho de duração fixa `escadaSegundos` (TESTE).
 - **Grupos por andar** (`grupoTerreo`, `grupoSuperior`): móveis construídos, funcionários e clientes ficam dentro do grupo do seu andar e herdam a câmera e a ocultação.
 - **Ganchos de teste** expostos em `window`: ver `HANDOFF.md`, seção 9.

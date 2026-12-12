@@ -117,6 +117,8 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const dentroDoChao = gradeCand.x >= p.piso.x && gradeCand.y >= p.piso.y &&
       gradeCand.x + gradeCand.w <= p.piso.x + p.piso.w && gradeCand.y + gradeCand.h <= p.piso.y + p.piso.h;
     if (!dentroDoChao) return false;
+    // Os patamares são caminháveis, mas precisam continuar livres de móveis.
+    if (p.reservasConstrucao?.some(area => sobrepoe(gradeCand, area))) return false;
     const proprio = ativo && ativo.edicao ? ativo.edicao.entrada : null; // [M4.9] a prévia ignora o próprio objeto (a navegação NÃO)
     for (const o of p.objetos) if (o !== proprio && sobrepoe(gradeCand, o.grade)) return false;
     for (const a of (p.areasProibidas || [])) if (sobrepoe(gradeCand, a)) return false;

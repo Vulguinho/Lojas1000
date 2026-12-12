@@ -2,6 +2,43 @@
 
 Atualizado na preparação do handoff (12/12/2026). Ao alterar algo, atualize este arquivo.
 
+## Piso superior e fila visual — revisão local
+
+- Porta de correr do refeitório acionada na travessia de vendedores e vidro esquerdo inclinado no vão. Chromium 412 × 860 passou na regressão curta e nos dois ciclos da porta com os 120 grids comerciais ocupados.
+- Escada superior com três degraus de espessura uniforme, sem base prolongada. Captura verificada e regressão curta em 412 × 860 aprovada, incluindo travessias com 5 e 6 personagens.
+- Ajuste visual posterior em cena-loja-3d.js. Impressora junto aos equipamentos e balcão fechado com portinhola cenográfica. Regressão curta em Chromium 412 × 860 passou em construção, circulação, escada, câmera e rotinas.
+
+- Refeitório lateral 8 × 8, piso principal 14 × 18, 120 células comerciais, estoque fechado, vidro frontal, balcão e equipamentos provisórios. Fila cenográfica com passagem transversal em (10,4). Sem pagamentos.
+- Chromium e Playwright nas sete resoluções do AGENTS.md passaram na validação dos 252 grids principais, passagem independente, acesso restrito, construção e edição, visibilidade, pinça, escada simultânea (5 e 6 personagens), rotinas, paciência e saída. Scripts externos com quadros simulados.
+- Teste adicional em 412 × 860 ocupou os 120 grids. Capacidade de 191 para 71, rotas públicas mantidas, vendedor entrou e saiu do refeitório, chegou à porta do estoque e desceu. Validação visual no Android físico pendente.
+
+## Layout 3D — revisão local
+
+- Escada de seis degraus nos fundos à esquerda, corrimãos de vidro, vão 2 × 3 com parapeito à direita. Dimensões preservadas. Coordenadas no HANDOFF §4.
+- Chromium com Playwright em sete resoluções passou nos cenários de visibilidade, câmera, construção, acessos, trânsito simultâneo, capacidade e rotinas. Scripts externos. Android físico pendente.
+- Divergência D-449. Da chegada (1,14) à porta do estoque (1,2) há 12 células de diferença vertical, acima das quatro previstas. GDD intacto.
+
+## Circulação híbrida — revisão local
+
+- O A* e os passos ignoram a posição dos demais personagens, inclusive no desembarque. Obstáculos, acesso ao refeitório e capacidade por pessoa continuam ativos. As reservas lógicas separam postos, pontos de espera e vínculos exclusivos. Nenhum atendimento é iniciado pelo jogo.
+- A projeção de fila ordena por chegada sem duplicar IDs. O espaçamento visual provisório de meio tile é configurável. Sem fila ativa, caixa ou venda.
+- Node passou em corredores de um tile com 2, 4, 8 e 12 personagens. Chromium e Playwright passaram nas sete telas do AGENTS.md. Oito clientes no mesmo expositor, reservas distintas, rejeição de vínculo duplicado no gancho, construção durante cruzamento, escada simultânea com 5 e 6 personagens, lotação, refeitório, rotinas, saída pela entrada, visibilidade e câmera. Operadora simulada. Scripts externos, Android físico pendente.
+- O histórico abaixo inclui verificações de exclusividade física substituídas por esta decisão.
+
+## Complemento local — passagem livre e lotação do superior
+
+- Substitui o recuo anterior. Durante o trânsito não há reserva de tiles. O desembarque verifica obstáculos, próximo passo e ocupantes. Se a saída continuar bloqueada, há retorno pela escada quando a origem está livre.
+- Capacidade calculada a partir das chegadas pela área comum alcançável (103 tiles na planta inicial). Construir, editar e remover recalculam o limite. Contam clientes e vendedores presentes, mais vagas para subidas em curso. Refeitório exclusivo de vendedores. Operadora representada em teste por `funcao: 'operadora_caixa'`, sem implementar caixa.
+- Sete telas do AGENTS.md passaram em Chromium com Playwright. Testados cruzamento na mesma coluna, 5 e 6 personagens, reservas fora da escada, patamar temporariamente ocupado, construção, transferência, remoção, setores, entrada e saída, câmera, visibilidade e acesso ao refeitório. Obras reduziram a capacidade de 2 para 1 com dois presentes sem expulsão. Node passou em 16 cenários de tráfego e retorno com saída bloqueada.
+- Limites: se ambos os extremos estiverem indisponíveis é preciso liberar um acesso. Sem tile físico válido, a realocação depende de liberar espaço e revalidar. Testes externos ao repositório. Validação em Android físico pendente.
+
+## Escada e câmera — revisão local sobre cd483cb
+
+- A geometria provisória gira 180° no eixo vertical, com 6 degraus e largura de 2,7 tiles. Planta e acessos inalterados. A máscara da parede impede usar x=0 nos acessos. O fluxo real utiliza x=1 e x=2.
+- Recuo para ceder passagem e espera durante o trânsito. A* e reservas por andar mantidos. Térreo completo a partir de 1,22×, transição desde 1,04× e resistência proporcional à pinça.
+- Playwright Chromium nas sete telas do AGENTS.md, sem falha nos cenários testados. Subida até sofá construído, funcionário no posto e descida, cliente da entrada até o setor e de volta à entrada, destino bloqueado, reservas, filas mistas com 5 e 6 ocupantes, construção, edição, transferência, remoção, visibilidade, câmera e pinça simulada via CDP. Lógica acelerada com os ganchos da página.
+- Node passou em 16 cenários de fluxo em grade isolada e 120 gestos de zoom simulados. Scripts externos ao repositório. Pendente validação física no Android e aprovação. Não há garantia para acessos totalmente obstruídos. As seções seguintes são históricas.
+
 ## Visibilidade — revisão local sobre handoff/codex-migracao (050dbfa)
 
 - O mesmo limiar de foco controla o piso ativo e a visibilidade dos dois grupos. Móveis e subgrupos de personagens seguem o andar. Cancelar edição restaura também a escala local.

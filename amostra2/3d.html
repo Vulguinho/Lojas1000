@@ -46,7 +46,7 @@ import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
 import { criarMovimentoLoja } from './js3d/movimento-loja.js';
-import { ligacaoEscada } from './js3d/tiles-andar.js';
+import { ligacaoEscada, criarLotacaoSuperior } from './js3d/tiles-andar.js';
 import { criarPostosTrabalho } from './js3d/postos-trabalho.js';
 import { criarRotinas } from './js3d/rotinas-funcionarios.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
@@ -89,10 +89,8 @@ const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
 // Rodadas 9/10 (tendência de direção do gesto + duração própria do gatilho de fim de gesto) não
 // têm equivalente em config.js (são refinamentos só do Three.js) e mantêm os mesmos valores já
 // validados no Estudo 3D. ----------
-// [AJUSTE CÂMERA] faixa de transição entre pavimentos própria da versão 3D (config.js, compartilhado com a Amostra 2
-// SVG original, não é alterado): o térreo passa a ficar completo a partir de 1,6 (antes 1,9), permitindo afastar
-// mais o zoom no térreo sem trocar de andar. Faixa de 1,25 a 1,6 (antes 1,35 a 1,9); limites de zoom (1 a 2,6) inalterados.
-const DESCE_INI_3D = 1.1, DESCE_FIM_3D = 1.4;
+// Faixa exclusiva da câmera 3D. Térreo completo até 1,22×.
+const DESCE_INI_3D = 1.04, DESCE_FIM_3D = 1.22;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
   desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
@@ -152,18 +150,20 @@ function limiteInferiorNDC() {
 const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX = 64;
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
-const funcLoja = criarFuncionariosLoja({ pisos, livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
+const funcLoja = criarFuncionariosLoja({ pisos, outros: () => clientes.ocupantesRef(), livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
 const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
 const clientes = criarClientesLoja({ base: funcLoja, entrada: dados.terreo.entrada }); // [M5.1] clientes (só térreo)
 const LIGACOES_ESCADA = ligacaoEscada(dados.terreo.escada, dados.superior.chegada); // [M5.2] pé da escada (térreo) ↔ chegada (superior)
-const movLoja = criarMovimentoLoja({ loja: funcLoja, bloqueadores: () => clientes.ocupantesRef(), ligacoes: LIGACOES_ESCADA }); // clientes e funcionários nunca dividem tile
-const movCli = criarMovimentoLoja({ loja: clientes.loja, bloqueadores: () => funcLoja.ocupantesRef(), ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
+const lotacao = criarLotacaoSuperior(funcLoja, LIGACOES_ESCADA,
+  () => [...funcLoja.ocupantesRef(), ...clientes.ocupantesRef()]);
+const movLoja = criarMovimentoLoja({ loja: funcLoja, lotacao, ligacoes: LIGACOES_ESCADA });
+const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
-const rotinaCli = criarRotinaClientes({ clientes, movimento: movCli, base: funcLoja, postos, tileDoVendedor: id => rotinas.tileDoPosto(id) });
+const rotinaCli = criarRotinaClientes({ clientes, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef });
 const clientes3d = criarClientes3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
-const reavaliarRotinas = () => { postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
+const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
   grupos: { terreo: grupoTerreo, superior: grupoSuperior }, // [M5.2] móveis construídos vivem no grupo do seu andar
@@ -227,7 +227,9 @@ let inspecao = null;               // { fase: 'construcao'|'retorno', poseAlvo, 
 const panCamera = new THREE.Vector3();
 function limitarAlvoAoPiso(v) {
   const p = pisos[construcao.pisoAtivoNome].piso;
-  v.x = clamp(v.x, p.x, p.x + p.w); v.z = clamp(v.z, p.y, p.y + p.h);
+  const r = dados.superior.refeitorio;
+  const esquerda = construcao.pisoAtivoNome === 'superior' && v.z <= r.y + r.h ? r.x : p.x;
+  v.x = clamp(v.x, esquerda, p.x + p.w); v.z = clamp(v.z, p.y, p.y + p.h);
   return v;
 }
 function poseNormal() {
@@ -727,7 +729,9 @@ function animar() {
   const agora = performance.now();
   const dt = Math.min(0.05, (agora - tQuadroAnterior) / 1000);
   tQuadroAnterior = agora;
-  rotinas.tick(dt); rotinaCli.tick(dt); movLoja.tick(dt); movCli.tick(dt); clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
+  rotinas.tick(dt); rotinaCli.tick(dt); movLoja.tick(dt); movCli.tick(dt);
+  cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
+  clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {
@@ -805,7 +809,7 @@ window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
-window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos;
+window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

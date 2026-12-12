@@ -2,6 +2,7 @@
 // Cada vendedor da Equipe Ativa tem exatamente UM ocupante, identificado por `contratadoId`. Quem sai da escala
 // é removido. Quem já está na loja mantém o lugar quando outro entra ou sai.
 // `destino` e `estado` são ganchos para a movimentação/atendimento futuros (não usados agora).
+import { reservasDe, kp } from './tiles-andar.js';
 import { FUNCIONARIOS_LOJA } from '../dados/funcionarios-loja.js';
 import { PERSONAGENS_EXEMPLO } from '../dados/cartas-funcionarios.js';
 
@@ -11,7 +12,7 @@ const sobrepoe = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h
 // ao confirmar um móvel (consulta de ocupação sem alterar construcao.js).
 // `livreBase(pav,x,y)` (opcional): critério de tile andável do grafo de navegação (paredes, pilar, móveis construídos).
 // Postos e movimentação usam o MESMO critério (M4.7).
-export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, personagens = PERSONAGENS_EXEMPLO, livreBase = null } = {}) {
+export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCIONARIOS_LOJA, personagens = PERSONAGENS_EXEMPLO, livreBase = null } = {}) {
   let ocupantes = []; // na ordem de entrada
   let ultimosSemTile = []; // retirados da loja por falta de tile válido na última revalidação
 
@@ -19,18 +20,22 @@ export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, perso
   function andavelEstatico(pav, x, y) {
     const p = pisos[pav]; if (!p) return false;
     const t = { x, y, w: 1, h: 1 };
-    if (x < p.piso.x || y < p.piso.y || x + 1 > p.piso.x + p.piso.w || y + 1 > p.piso.y + p.piso.h) return false;
+    if ((x < p.piso.x && !refeitorio(pav, x, y)) || y < p.piso.y || x + 1 > p.piso.x + p.piso.w || y + 1 > p.piso.y + p.piso.h) return false;
     if (livreBase && !livreBase(pav, x, y)) return false;
     return !(p.objetos || []).some(o => sobrepoe(t, o.grade));
   }
   function emAreaProibida(pav, x, y) {
     const p = pisos[pav]; return !!p && (p.areasProibidas || []).some(a => sobrepoe({ x, y, w: 1, h: 1 }, a));
   }
+  function refeitorio(pav, x, y) {
+    return pav === 'superior' && (pisos[pav].areasProibidas || []).some(a =>
+      a.id === 'refeitorio-interior' && sobrepoe({ x, y, w: 1, h: 1 }, a));
+  }
   // posto: andável e fora de áreas proibidas (entrada) e de outros funcionários (tile atual ou próximo passo)
   function tileLivre(pav, x, y, ignorarId = null) {
     if (!andavelEstatico(pav, x, y) || emAreaProibida(pav, x, y)) return false;
-    return !ocupantes.some(o => o.contratadoId !== ignorarId && o.pavimento === pav &&
-      ((o.tile.x === x && o.tile.y === y) || (o.proximo && o.proximo.x === x && o.proximo.y === y)));
+    return ![...ocupantes, ...outros()].some(o => o.contratadoId !== ignorarId &&
+      reservasDe(o).includes(kp(pav, x, y)));
   }
   function escolherTile(pav, ignorarId = null) {
     const pref = (config.postosPreferidos[pav] || []);
@@ -58,7 +63,7 @@ export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, perso
       const tile = ocupantes.length >= config.maxOcupantes ? null : escolherTile(pav);
       if (!tile) { r.semLugar.push(id); continue; }
       const pers = personagens.find(p => p.personagemId === h.personagemId);
-      const o = { contratadoId: id, personagemId: h.personagemId, cartaId: h.carta.cartaId, raridade: h.raridade, especialidade: h.carta.especialidade,
+      const o = { contratadoId: id, funcao: h.funcao ?? 'vendedor', personagemId: h.personagemId, cartaId: h.carta.cartaId, raridade: h.raridade, especialidade: h.carta.especialidade,
         retrato: pers ? structuredClone(pers.retrato) : null, pavimento: pav, tile: null, posicao: null, destino: null, estado: 'parado',
         // M4.7 (movimentação): passo em curso, caminho, ordem (gancho das rotinas futuras), falha, espera e direção
         proximo: null, progresso: 0, caminho: [], ordem: null, motivoFalha: null, espera: 0, replanejamentos: 0, pausaPasseio: null, direcao: { dx: 0, dy: 1 } };
@@ -74,15 +79,18 @@ export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, perso
       if (o.transito) continue; // [M5.2] subindo/descendo a escada: a rota cuida da chegada
       // passo em curso cujo tile de destino virou obstáculo: volta para o centro do tile atual (a rota é recalculada depois)
       if (o.proximo && !andavelEstatico(o.pavimento, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, o.tile); }
-      if (!(emAreaProibida(o.pavimento, o.tile.x, o.tile.y) || !andavelEstatico(o.pavimento, o.tile.x, o.tile.y))) continue;
+      const { x, y } = o.tile;
+      const permitido = !emAreaProibida(o.pavimento, x, y) ||
+        (o.funcao === 'vendedor' && refeitorio(o.pavimento, x, y));
+      if (permitido && andavelEstatico(o.pavimento, x, y)) continue;
       const novo = escolherTile(o.pavimento, o.contratadoId);
       if (novo) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, novo); mov.push(o); }
-      else semTile.push(o); // sem tile válido: nunca fica sobre obstáculo — sai da loja (volta quando houver lugar, via sincronizar)
+      else if (o.pavimento !== 'superior') semTile.push(o);
     }
     if (semTile.length) { ocupantes = ocupantes.filter(o => !semTile.includes(o)); ultimosSemTile = semTile.map(o => o.contratadoId); } else ultimosSemTile = [];
     return mov;
   }
   const poses = () => ocupantes.map(o => ({ contratadoId: o.contratadoId, pavimento: o.pavimento, transito: o.transito || null, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
   return { sincronizar, revalidar, ocupantes: () => structuredClone(ocupantes), ocupantesRef: () => ocupantes, poses, tileLivre,
-    andavelEstatico, emAreaProibida, semTileUltimaRevalidacao: () => [...ultimosSemTile], pisoDe: pav => pisos[pav].piso, config: () => config };
+    andavelEstatico, emAreaProibida, refeitorio, semTileUltimaRevalidacao: () => [...ultimosSemTile], pisoDe: pav => pisos[pav].piso, config: () => config };
 }

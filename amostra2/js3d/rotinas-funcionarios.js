@@ -19,17 +19,19 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
   const compat = (o, p) => o.especialidade === p.categoria;
   // nº de passos até o tile do posto (pelo caminho entre pavimentos, escada incluída) ou null se inalcançável
   function distancia(o, p, tile) {
+    if (o.pavimento === 'terreo' && !o.transito && p.pavimento === 'superior' && !movimento.podeSubir(o)) return null;
     if (caminhoAte) return caminhoAte(o, p, tile);
-    const c = movimento.planejarRota(o.transito ? o.transito.para : o.pavimento, o.transito ? o.transito.destino : (o.proximo || o.tile), p.pavimento, tile);
+    const c = movimento.planejarRota(o.transito ? o.transito.para : o.pavimento, o.transito ? o.transito.destino : (o.proximo || o.tile), p.pavimento, tile, o);
     return c ? c.length : null;
   }
   const ocupadoPor = p => { for (const [id, a] of asg) if (a.postoId === p.postoId) return id; return null; };
 
+  const tilesReservados = () => new Set([...asg.values()].map(a => kp(a.pav, a.tile.x, a.tile.y)));
   function escolher(o, soCompativeis) {
-    const tomados = new Set([...[...asg.values()].map(a => kp(a.pav, a.tile.x, a.tile.y)), ...tilesExtras()]); // [M5.1] tiles de espera de clientes também ficam fora
+    const tomados = new Set([...tilesReservados(), ...tilesExtras()]); // [M5.1] tiles de espera de clientes também ficam fora
     let melhor = null;
     for (const p of postos.lista()) {
-      if (ocupadoPor(p) || bloqueado(o.contratadoId, p.postoId)) continue;
+      if (ocupadoPor(p) !== null || bloqueado(o.contratadoId, p.postoId)) continue;
       if (soCompativeis && !compat(o, p)) continue;
       for (const t of p.acessos) {
         if (tomados.has(kp(p.pavimento, t.x, t.y))) continue;
@@ -58,7 +60,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     for (const o of refs()) {
       const a = asg.get(o.contratadoId); if (!a) continue;
       const p = postos.obter(a.postoId);
-      if (!p || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
+      if (!p || p.pavimento !== a.pav || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
     }
     const distribuir = soCompativeis => { for (const o of refs()) {
       if (asg.has(o.contratadoId)) continue;
@@ -107,5 +109,5 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
         estrutura: p ? p.estruturaId : null, foraDaEspecialidade: p ? !compat(o, p) : null };
     });
   }
-  return { reavaliar, tick, resumo, estadoDe, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
+  return { reavaliar, tick, resumo, estadoDe, tilesReservados, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
 }

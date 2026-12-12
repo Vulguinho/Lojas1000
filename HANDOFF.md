@@ -19,7 +19,7 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 | Navegação (máscara) | `js3d/navegacao.js` | Máscara andável por andar (`criarGrafoNavegacao`): paredes, pilar, móveis construídos (`marcarConstruido`/`desmarcarConstruido`), vão. `livre(pav,x,y)` é o critério de andabilidade. |
 | Ocupantes da loja | `js3d/funcionarios-loja.js` | `andavelEstatico`, `tileLivre`, `sincronizar`, `revalidar`, `poses`. Usado pelo movimento. Quando um ocupante está subindo/descendo, `revalidar` o ignora. |
 | Movimento (A*) | `js3d/movimento-loja.js` | `planejar` (A* 4 direções, um andar), `planejarRota` (andar A ↔ B pela escada, custo mínimo), `ordenar`, `tick`, `replanejarTodos`, `parar`, passeio. Config em `dados/movimento-loja.js`. |
-| Utilitários de andar | `js3d/tiles-andar.js` | `kp` (chave por andar), `reservasDe` (tile atual, próximo passo e chegada de subida), `visualAndar` (andar e altura visuais), `ligacaoEscada`. |
+| Utilitários de andar | `js3d/tiles-andar.js` | `kp` (chave por andar), `reservasDe` (posição física para criação e realocação), `visualAndar` (andar e altura visuais), `ligacaoEscada`. |
 | Postos de trabalho | `js3d/postos-trabalho.js` | Posto = objeto construído com categoria (`geral`/`portatil`) e `acessos` (tiles andáveis adjacentes, frente primeiro). |
 | Rotinas dos funcionários | `js3d/rotinas-funcionarios.js`, `dados/rotinas-trabalho.js` | Atribui postos (compatíveis primeiro), mantém quem está no posto, bloqueio temporário de posto inalcançável ou falho. `distancia` usa `planejarRota` (escada incluída). |
 | Funcionários (contratação e equipe) | `recrutamento.js`, `recrutamento-ui.js`, `equipe-ativa.js`, `contratacao.js`, `cartas-funcionarios.js`, `carta-ui.js`, `gerador-cartas.js` | Campanhas e candidatos de teste, contratação, equipe ativa. Painel de teste da página (`recrutamento-ui.js`). |
@@ -39,20 +39,22 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 
 ## 4. Pavimentos e escada
 
-- Térreo: escada = obstáculo fixo (corpo, `y` de `topoY` a `baseY-1`, x de 0 a 2). Pé da escada: linha `y = baseY` (14), x de 0 a 2, livre.
-- Superior: vão da escada (x 0–2, y 7–12) bloqueado; **chegada** = linha `y = 6`, x de 0 a 2, andável.
-- **Ligação** (`ligacaoEscada`): pares `(x, 14)` no térreo ↔ `(x, 6)` no superior, por coluna. `movLoja` e `movCli` recebem `ligacoes: LIGACOES_ESCADA`.
+- Piso superior 3D de 14 × 18 com extensão do refeitório (x −8 a −1, y 0 a 7). Vendedores passam por (0,4) ↔ (−1,4). A máscara de navegação aceita x negativo e exclui o vazio abaixo da extensão.
+- Construção superior em x 2–13, y 8–17. A fila visual reserva (1,13) → (1,7) → (10,7) → (10,5). Manter (10,4) livre para cruzamento diante do balcão, x=0 para circulação e (1,3) para acesso à porta do estoque. Sem lógica de atendimento.
+
+- Na Amostra 2 3D, o corpo ocupa x 0–1, y 0–5 no térreo. O vão ocupa x 0–1, y 15–17 no superior. Ambos bloqueiam construção e caminhada comum.
+- A ligação por coluna conecta (x, 6) no térreo a (x, 14) no superior. Os dois patamares permitem circulação e proíbem construção.
 - **Subida/descida**: `planejarRota` monta o caminho `pé → (troca) → chegada → destino`. O passo de troca tem `pav` do outro andar. `avancar` inicia `o.transito = {para, destino, progresso}`; `avancarEscada` anda em plano (interpolado) e a altura visual sobe/desce em `escadaSegundos` (TESTE, 3 s). Ao final, `o.pavimento` muda.
-- Durante a subida, o ocupante reserva o tile do pé (tile atual) **e** o tile de chegada (`reservasDe`). Quem chega à escada espera.
+- O trânsito na escada é livre nos dois sentidos. Cada subida de cliente ou vendedor reserva uma vaga no superior. Obras recalculam o limite pela área comum alcançável. O desembarque verifica obstáculos e lotação.
 - Visual (`visualAndar`): o boneco troca de grupo de andar na metade da subida; a altura é linear (0 → `ALTURA_PAV`).
-- Decisão de design: a planta da escada não muda; o corpo é obstáculo e o trânsito é por trecho cronometrado. Se a escada vier a ser andável no futuro, revisar `ligacaoEscada` e `obstaculos`.
+- Decisão de design: o corpo é obstáculo e o trânsito é por trecho cronometrado. Se a escada vier a ser andável no futuro, revisar `ligacaoEscada` e `obstaculos`.
 
 ## 5. Navegação A*
 
-- `planejar(pav, ini, fim, bloqueados)`: A* 4 direções dentro de um andar. Usa `loja.andavelEstatico` (paredes, pilar, móveis construídos, escada) e `config.bloquearAreasProibidas` (funcionários não passam pela entrada). Chaves de bloqueio: `kp(pav, x, y)`.
-- `planejarRota(pavO, ini, pavD, fim, bloqueados)`: se os andares são iguais, usa `planejar`; senão testa cada ligação e escolhe a de menor `c1 + c2 + CUSTO_ESCADA` (4).
-- `ordenar(id, {x, y, pav?})`: recusa destino não andável ou ocupado; se o ocupante está subindo, a rota parte da chegada e marca `transito.replanejado` (o passo da escada não é consumido).
-- `avancar`: a cada passo verifica andabilidade da rota (construção pode ter bloqueado) e reservas; em conflito, espera `esperaAntesDeReplanejarSeg` e replaneja, até `maxReplanejamentosPorOrdem`, depois falha.
+- `planejar(pav, ini, fim, ocupante)`: A* 4 direções dentro de um andar. Usa `loja.andavelEstatico` (paredes, pilar, móveis construídos, escada) e `config.bloquearAreasProibidas` (funcionários não passam pela entrada). Só vendedores entram no refeitório.
+- `planejarRota(pavO, ini, pavD, fim, ocupante)`: se os andares são iguais, usa `planejar`; senão testa cada ligação e escolhe a de menor `c1 + c2 + CUSTO_ESCADA` (4).
+- `ordenar(id, {x, y, pav?})`: recusa destino não andável ou subida sem vaga; se o ocupante está subindo, a rota parte da chegada e marca `transito.replanejado` (o passo da escada não é consumido).
+- `avancar` verifica obstáculos físicos. Cruzar outro personagem não causa espera nem replanejamento. As rotinas reservam postos e pontos de espera por andar. O gancho inativo `marcarAtendimento(clienteId, vendedorId)` exige um par exclusivo. `posicoesFila` apenas projeta a ordem e o espaçamento de registros fornecidos.
 
 ## 6. Rotinas dos funcionários e clientes
 
