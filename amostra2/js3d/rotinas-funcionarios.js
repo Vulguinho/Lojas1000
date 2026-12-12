@@ -1,0 +1,108 @@
+// Lojas 1000 — M5.0: ROTINAS de trabalho (lógica pura; usa o movimento existente, sem Three.js).
+// Atribui postos a funcionários ociosos: compatíveis com a especialidade primeiro, depois qualquer um (só PRIORIDADE — sem bônus, D-387;
+// a penalidade de D-237/D-247 só existe como dado). Só atribui postos ALCANÇÁVEIS (hoje: mesmo pavimento + caminho existente);
+// `caminhoAte` é o ponto de extensão para quando houver escada. Postos inalcançáveis entram em bloqueio temporário (sem tentar para sempre).
+// Funcionário no posto fica aguardando (`no_posto`) sem passear; sem posto continua ocioso e passeando.
+import { ROTINAS } from '../dados/rotinas-trabalho.js';
+
+export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminhoAte = null }) {
+  const asg = new Map();   // contratadoId -> { postoId, tile, tentativas }
+  const bloq = new Map();  // contratadoId -> Map(postoId -> segundos restantes)
+  let acumulado = 0;
+  const refs = () => loja.ocupantesRef();
+  const igual = (a, b) => a.x === b.x && a.y === b.y;
+  const bloqueado = (id, postoId) => (bloq.get(id)?.get(postoId) ?? 0) > 0;
+  const compat = (o, p) => o.especialidade === p.categoria;
+  // caminho do funcionário até o tile (nº de passos) ou null; ponto de extensão para vários pavimentos
+  function distancia(o, p, tile) {
+    if (caminhoAte) return caminhoAte(o, p, tile);
+    if (p.pavimento !== o.pavimento) return null; // sem escada ainda: outro pavimento é inalcançável
+    const c = movimento.planejar(o.pavimento, o.proximo || o.tile, tile);
+    return c ? c.length : null;
+  }
+  const ocupadoPor = p => { for (const [id, a] of asg) if (a.postoId === p.postoId) return id; return null; };
+
+  function escolher(o, soCompativeis) {
+    const tomados = new Set([...asg.values()].map(a => a.tile.x + ',' + a.tile.y));
+    let melhor = null;
+    for (const p of postos.lista()) {
+      if (ocupadoPor(p) || bloqueado(o.contratadoId, p.postoId)) continue;
+      if (soCompativeis && !compat(o, p)) continue;
+      for (const t of p.acessos) {
+        if (tomados.has(t.x + ',' + t.y)) continue;
+        const d = distancia(o, p, t);
+        if (d == null) continue;
+        if (!melhor || d < melhor.d) melhor = { postoId: p.postoId, tile: { ...t }, d };
+        break; // 1º acesso alcançável desse posto (ordem = frente primeiro)
+      }
+    }
+    return melhor;
+  }
+  function liberar(id) { asg.delete(id); }
+  function ir(o) {
+    const a = asg.get(o.contratadoId); if (!a || igual(o.tile, a.tile) && !o.proximo) return true;
+    const r = movimento.ordenar(o.contratadoId, a.tile);
+    return r.ok;
+  }
+  function bloquear(id, postoId) { if (!bloq.has(id)) bloq.set(id, new Map()); bloq.get(id).set(postoId, config.bloqueioPostoSeg); }
+
+  // Revalida atribuições existentes e distribui postos livres. Chamada após construir/editar/remover, mudança de equipe e periodicamente.
+  function reavaliar() {
+    const vivos = new Set(refs().map(o => o.contratadoId));
+    for (const id of [...asg.keys()]) if (!vivos.has(id)) liberar(id);
+    for (const id of [...bloq.keys()]) if (!vivos.has(id)) bloq.delete(id);
+    // 1) mantém só atribuições ainda válidas (posto existe, tile ainda é acesso andável)
+    for (const o of refs()) {
+      const a = asg.get(o.contratadoId); if (!a) continue;
+      const p = postos.obter(a.postoId);
+      if (!p || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
+    }
+    const distribuir = soCompativeis => { for (const o of refs()) {
+      if (asg.has(o.contratadoId)) continue;
+      const m = escolher(o, soCompativeis);
+      if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, tentativas: 0 });
+    } };
+    // 2) ociosos pegam primeiro postos compatíveis com a especialidade
+    distribuir(true);
+    // 3) quem trabalha fora da especialidade troca por um posto compatível livre, se houver
+    for (const o of refs()) {
+      const a = asg.get(o.contratadoId); if (!a || compat(o, postos.obter(a.postoId))) continue;
+      const m = escolher(o, true);
+      if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, tentativas: 0 });
+    }
+    // 4) ociosos restantes aceitam qualquer posto alcançável
+    distribuir(false);
+    for (const o of refs()) { const a = asg.get(o.contratadoId); if (a && !o.ordem && !igual(o.tile, a.tile)) ir(o); }
+  }
+
+  function tick(dt) {
+    for (const m of bloq.values()) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
+    acumulado += dt;
+    if (acumulado >= config.reavaliarACadaSeg) { acumulado = 0; reavaliar(); }
+    for (const o of refs()) {
+      const a = asg.get(o.contratadoId);
+      o.fixo = !!a; // impede o passeio aleatório de quem tem posto
+      if (!a) continue;
+      if (o.ordem || o.proximo) continue;                 // andando (a ordem existente cuida do resto)
+      if (igual(o.tile, a.tile)) { a.tentativas = 0; continue; }
+      // parou longe do posto (ordem falhou/terminou em outro lugar): tenta de novo, no máximo N vezes
+      if ((a.espera = (a.espera || 0) - dt) > 0) continue;
+      if (++a.tentativas > config.maxTentativasPorPosto) { bloquear(o.contratadoId, a.postoId); liberar(o.contratadoId); o.fixo = false; continue; }
+      if (!ir(o)) a.espera = config.esperaRetentativaSeg;
+    }
+  }
+
+  function estadoDe(o) {
+    const a = asg.get(o.contratadoId);
+    if (!a) return 'ocioso';
+    return igual(o.tile, a.tile) && !o.proximo ? 'no_posto' : 'deslocando';
+  }
+  function resumo() {
+    return refs().map(o => {
+      const a = asg.get(o.contratadoId), p = a && postos.obter(a.postoId);
+      return { contratadoId: o.contratadoId, especialidade: o.especialidade, estado: estadoDe(o), postoId: a ? a.postoId : null,
+        estrutura: p ? p.estruturaId : null, foraDaEspecialidade: p ? !compat(o, p) : null };
+    });
+  }
+  return { reavaliar, tick, resumo, estadoDe, postoDe: id => asg.get(id)?.postoId || null };
+}

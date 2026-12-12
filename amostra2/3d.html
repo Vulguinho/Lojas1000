@@ -46,6 +46,8 @@ import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
 import { criarMovimentoLoja } from './js3d/movimento-loja.js';
+import { criarPostosTrabalho } from './js3d/postos-trabalho.js';
+import { criarRotinas } from './js3d/rotinas-funcionarios.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
 import { definicaoParaProduto } from './js3d/construcao-catalogo.js';
 
@@ -148,6 +150,9 @@ const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MI
 const funcLoja = criarFuncionariosLoja({ pisos, livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
 const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
 const movLoja = criarMovimentoLoja({ loja: funcLoja }); // [M4.7] movimentação (lógica separada da representação)
+const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
+const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos });
+const reavaliarRotinas = () => { postos.sincronizar(); rotinas.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
   tamanhoBotaoPx, alturaTelaPx: () => renderer.domElement.clientHeight || window.innerHeight,
@@ -161,19 +166,19 @@ const construcao = criarConstrucao({
         versao: d.versao || null, pavimento: nomePiso, grade, rotacaoGraus: info.rotacaoGraus, origemCatalogo: d.origemCatalogo || null });
       const reg = pisos[nomePiso].objetos.find(o => o.mesh === info.mesh); if (reg) { reg.objetoId = obj.objetoId; reg.def = info.def; } // [M4.9] a entrada guarda a definição para poder ser editada depois
     }
-    funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6/M4.7] funcionário em cima do móvel novo é reposicionado; rotas recalculadas
+    funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6/M4.7] funcionário em cima do móvel novo é reposicionado; rotas recalculadas
   // [M4.9] edição confirmada: só AGORA a navegação libera as células antigas e bloqueia as novas; mesmo objetoId no registro
   aoEditar: ev => {
     grafo.desmarcarConstruido(ev.nomeOrigem, ev.gradeOrigem);
     grafo.marcarConstruido(ev.nomeDestino, ev.gradeNova);
     lojaConstruida.atualizar(ev.entrada.objetoId, { pavimento: ev.nomeDestino, grade: ev.gradeNova, rotacaoGraus: ev.rotacaoGraus });
     if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomDoPavimento(ev.nomeDestino)); // a vista acompanha o objeto para o novo andar
-    funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
+    funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
   aoRemover: ev => {
     grafo.desmarcarConstruido(ev.nomePiso, ev.grade);
     lojaConstruida.remover(ev.entrada.objetoId);
-    funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
+    funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
 });
 const zoomDoPavimento = nome => nome === 'terreo' ? DESCE_FIM_3D + (camEstado.zoomMax - DESCE_FIM_3D) * 0.6 : camEstado.zoomMin;
@@ -642,7 +647,7 @@ bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
 const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
-  aoMudar: est => { funcLoja.sincronizar(est); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista() });
+  aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo() });
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
@@ -696,7 +701,7 @@ function animar() {
   const agora = performance.now();
   const dt = Math.min(0.05, (agora - tQuadroAnterior) / 1000);
   tQuadroAnterior = agora;
-  movLoja.tick(dt); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
+  rotinas.tick(dt); movLoja.tick(dt); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {
@@ -781,6 +786,7 @@ window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
+window.__rotinasRef = rotinas; window.__postosRef = postos;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

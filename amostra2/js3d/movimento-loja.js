@@ -124,7 +124,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
     const ev = [];
     for (const o of refs()) {
       if (o.ordem || o.proximo) { avancar(o, dt, ev); continue; }
-      if (passeioOn) {
+      if (passeioOn && !o.fixo) { // [M5.0] quem tem posto de trabalho não passeia
         o.pausaPasseio = (o.pausaPasseio ?? aleatorio(...config.passeio.pausaSeg)) - dt;
         if (o.pausaPasseio <= 0) { const r = ordenarAleatorio(o.contratadoId); if (!r.ok) o.pausaPasseio = config.passeio.pausaAposFalhaSeg; }
       }

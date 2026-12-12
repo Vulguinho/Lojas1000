@@ -12,12 +12,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [] }) {
+export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [] }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
-      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.8</h2>
+      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M5.0</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -31,6 +31,7 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
         <h3 class="rc-h-equipe">Contratados</h3><ul class="rc-equipe"></ul>
         <h3>Pagamentos</h3><ul class="rc-livro"></ul>
         <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
+        <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
       </div>
     </div>`;
@@ -54,8 +55,14 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     const html = l.length ? l.map(o => `<li><b>${esc(o.objetoId)}</b> ${esc(o.estruturaId)} · produto: ${o.produtoId ? esc(o.produtoId) : 'nenhum'} · ${esc(o.pavimento)} (${o.grade.x}, ${o.grade.y}) ${o.grade.w}×${o.grade.h} · ${o.rotacaoGraus}°<small>${o.versao ? 'versão ' + esc(o.versao) : 'paleta de teste'}${o.origemCatalogo ? ' · catálogo: ' + esc(o.origemCatalogo) : ''}</small></li>`).join('') : '<li class="vazio">Nada construído</li>';
     if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   }
+  function atualizarRotinas() {
+    const el = q('.rc-rotinas'); if (!el) return;
+    const l = rotinas();
+    const html = l.length ? l.map(r => `<li><b>${esc(r.contratadoId)}</b> (${esc(r.especialidade)}) · ${esc(r.estado)}${r.postoId ? ' · ' + esc(r.postoId) + ' ' + esc(r.estrutura) + (r.foraDaEspecialidade ? ' · fora da especialidade' : '') : ''}</li>`).join('') : '<li>Nenhum funcionário na loja.</li>';
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
   function atualizarMov() {
-    atualizarObras();
+    atualizarObras(); atualizarRotinas();
     if (!movimento) return;
     const pass = q('[data-a="passeio"]'); if (pass) pass.textContent = 'Passeio aleatório (teste): ' + (movimento.passeioLigado() ? 'LIGADO' : 'desligado');
     const mapa = Object.fromEntries(ocupantes().map(o => [o.contratadoId, o]));
