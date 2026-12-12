@@ -13,6 +13,7 @@ const sobrepoe = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h
 // Postos e movimentação usam o MESMO critério (M4.7).
 export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, personagens = PERSONAGENS_EXEMPLO, livreBase = null } = {}) {
   let ocupantes = []; // na ordem de entrada
+  let ultimosSemTile = []; // retirados da loja por falta de tile válido na última revalidação
 
   // critério estático (sem funcionários): dentro do piso, andável no grafo, fora de pilar/escada/móveis construídos
   function andavelEstatico(pav, x, y) {
@@ -68,17 +69,19 @@ export function criarFuncionariosLoja({ pisos, config = FUNCIONARIOS_LOJA, perso
   }
   // Se algo foi construído em cima de um funcionário, ele é reposicionado no tile livre mais próximo (reposição, não movimentação).
   function revalidar() {
-    const mov = [];
+    const mov = [], semTile = [];
     for (const o of ocupantes) {
       // passo em curso cujo tile de destino virou obstáculo: volta para o centro do tile atual (a rota é recalculada depois)
       if (o.proximo && !andavelEstatico(o.pavimento, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, o.tile); }
       if (!(emAreaProibida(o.pavimento, o.tile.x, o.tile.y) || !andavelEstatico(o.pavimento, o.tile.x, o.tile.y))) continue;
       const novo = escolherTile(o.pavimento, o.contratadoId);
       if (novo) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, novo); mov.push(o); }
+      else semTile.push(o); // sem tile válido: nunca fica sobre obstáculo — sai da loja (volta quando houver lugar, via sincronizar)
     }
+    if (semTile.length) { ocupantes = ocupantes.filter(o => !semTile.includes(o)); ultimosSemTile = semTile.map(o => o.contratadoId); } else ultimosSemTile = [];
     return mov;
   }
   const poses = () => ocupantes.map(o => ({ contratadoId: o.contratadoId, pavimento: o.pavimento, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
   return { sincronizar, revalidar, ocupantes: () => structuredClone(ocupantes), ocupantesRef: () => ocupantes, poses, tileLivre,
-    andavelEstatico, emAreaProibida, pisoDe: pav => pisos[pav].piso, config: () => config };
+    andavelEstatico, emAreaProibida, semTileUltimaRevalidacao: () => [...ultimosSemTile], pisoDe: pav => pisos[pav].piso, config: () => config };
 }

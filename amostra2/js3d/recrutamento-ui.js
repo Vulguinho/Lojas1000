@@ -12,12 +12,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null }) {
+export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [] }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
-      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.7</h2>
+      <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M4.8</h2>
         <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
@@ -30,6 +30,7 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
         <h3 class="rc-h-ativa">Equipe Ativa</h3><div class="rc-mov-barra"><button type="button" data-a="passeio"></button></div><ul class="rc-ativa"></ul>
         <h3 class="rc-h-equipe">Contratados</h3><ul class="rc-equipe"></ul>
         <h3>Pagamentos</h3><ul class="rc-livro"></ul>
+        <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
       </div>
     </div>`;
@@ -47,7 +48,14 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     desenhar();
   }
   // texto de movimentação: atualizado sem recriar o DOM (para não perder toques nos botões)
+  function atualizarObras() {
+    const l = construidos(), el = q('.rc-obras'); if (!el) return;
+    q('.rc-h-obras').textContent = `Loja construída (${l.length})`;
+    const html = l.length ? l.map(o => `<li><b>${esc(o.objetoId)}</b> ${esc(o.estruturaId)} · produto: ${o.produtoId ? esc(o.produtoId) : 'nenhum'} · ${esc(o.pavimento)} (${o.grade.x}, ${o.grade.y}) ${o.grade.w}×${o.grade.h} · ${o.rotacaoGraus}°<small>${o.versao ? 'versão ' + esc(o.versao) : 'paleta de teste'}${o.origemCatalogo ? ' · catálogo: ' + esc(o.origemCatalogo) : ''}</small></li>`).join('') : '<li class="vazio">Nada construído</li>';
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
   function atualizarMov() {
+    atualizarObras();
     if (!movimento) return;
     const pass = q('[data-a="passeio"]'); if (pass) pass.textContent = 'Passeio aleatório (teste): ' + (movimento.passeioLigado() ? 'LIGADO' : 'desligado');
     const mapa = Object.fromEntries(ocupantes().map(o => [o.contratadoId, o]));

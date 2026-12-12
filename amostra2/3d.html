@@ -45,6 +45,8 @@ import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
 import { criarMovimentoLoja } from './js3d/movimento-loja.js';
+import { criarLojaConstruida } from './js3d/loja-construida.js';
+import { definicaoParaProduto } from './js3d/construcao-catalogo.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -139,6 +141,7 @@ const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX =
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const funcLoja = criarFuncionariosLoja({ pisos, livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
+const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
 const movLoja = criarMovimentoLoja({ loja: funcLoja }); // [M4.7] movimentação (lógica separada da representação)
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
@@ -146,7 +149,14 @@ const construcao = criarConstrucao({
   scene, camera: cam, camEstado,
   pisos: [pisos.terreo, pisos.superior],
   limiteInferiorNDC,
-  aoConfirmar: (nomePiso, grade) => { grafo.marcarConstruido(nomePiso, grade); funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6/M4.7] funcionário em cima do móvel novo é reposicionado; rotas recalculadas
+  aoConfirmar: (nomePiso, grade, info) => {
+    grafo.marcarConstruido(nomePiso, grade);
+    if (info && info.def) { // [M4.8] registra o objeto (estrutura física separada do produto)
+      const d = info.def, obj = lojaConstruida.registrar({ estruturaId: d.estruturaId || d.tipo, tipoEstrutura: d.tipoEstrutura || null, produtoId: d.produtoId ?? null,
+        versao: d.versao || null, pavimento: nomePiso, grade, rotacaoGraus: info.rotacaoGraus, origemCatalogo: d.origemCatalogo || null });
+      const reg = pisos[nomePiso].objetos.find(o => o.mesh === info.mesh); if (reg) reg.objetoId = obj.objetoId;
+    }
+    funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6/M4.7] funcionário em cima do móvel novo é reposicionado; rotas recalculadas
 });
 
 // ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
@@ -489,7 +499,13 @@ function layoutMudou() {
 }
 // [M3.1] janela do catálogo (só estrutura visual). Em ?debug o botão Construir continua abrindo a
 // paleta experimental de móveis de teste; o catálogo fica acessível pelo botão "Catálogo" do painel.
-const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarConstruir(aberto); } });
+const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarConstruir(aberto); },
+  // [M4.8] "Construir" no detalhe do produto: fecha o catálogo e inicia a prévia na grade (só Simples e com tamanho definido)
+  aoConstruir: (produtoId, versaoId) => {
+    const r = definicaoParaProduto(produtoId, versaoId);
+    if (!r.ok) { if (hud3d) hud3d.avisar(r.motivo); return; }
+    catalogoUI.fechar(); verLojaAnim = null; iniciarConstrucao(r.def);
+  } });
 // [M4.1] acesso PROVISÓRIO às cartas de teste. Não depende de ?debug (o Artifact não repassa a query string).
 // Remover quando o sistema de contratação existir.
 const cartaUI = criarCartaUI({ raiz: document.getElementById('app') });
@@ -499,7 +515,7 @@ bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
 const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
-  aoMudar: est => { funcLoja.sincronizar(est); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja });
+  aoMudar: est => { funcLoja.sincronizar(est); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista() });
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
@@ -617,7 +633,7 @@ function animar() {
 animar();
 
 // ---------- ganchos de teste automatizado (mesmo padrão do Estudo 3D aprovado) ----------
-window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja };
+window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja, lojaConstruida };
 window.__zoomMag = zoomMag;
 window.__pinca = fatorZoom => { zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__iniciarGestoPinca = () => zoomMag.iniciarGesto();

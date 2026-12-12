@@ -158,10 +158,11 @@ function mesaSimples(lado) {
 
 const DUR_MS = 300;
 
+import { definicaoParaProduto } from './construcao-catalogo.js';
 import { PRODUTOS_POR_CATEGORIA, versoesDoProduto, RARIDADES, NOTA_AQUISICAO, NOTA_MENSAL, NOTA_MENSAL_MARCA } from './catalogo-produtos.js';
 
 // raiz: elemento #app. aoMudar(aberto) é chamado ao abrir/fechar (para o botão Construir).
-export function criarCatalogoUI({ raiz, aoMudar = () => {} }) {
+export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'catalogo3d';
   fundo.hidden = true;
@@ -287,6 +288,16 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {} }) {
     detalhe.scrollTop = 0;
     detalhe.classList.remove('troca'); void detalhe.offsetWidth; detalhe.classList.add('troca');
   }
+  // M4.8: ação "Construir" no TOPO do detalhe (não aumenta a altura do painel, que não pode rolar).
+  // Só versão Simples com tamanho definido; senão fica desabilitada e o rótulo diz o motivo.
+  function acaoConstruir(prod, versao) {
+    if (!aoConstruir) return '';
+    const r = definicaoParaProduto(prod.id, versao.id);
+    if (!r.ok) return ''; // sem botão quando não pode construir: o painel fica idêntico ao anterior
+    const rot = '🔨';
+    const dica = r.ok ? `${r.def.nome} · ${r.def.w}×${r.def.h}` : r.motivo;
+    return `<button type="button" class="det-construir" data-construir="${prod.id}" data-versao="${versao.id}" title="${dica}" aria-label="Construir: ${dica}"${r.ok ? '' : ' disabled'}>${rot}</button>`;
+  }
   function preencherDetalhe(prod, versao) {
     if (versao.skin) return preencherSkin(prod, versao);
     const bloq = versao.bloqueada;
@@ -295,7 +306,7 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {} }) {
     detalhe.classList.toggle('bloqueado', bloq);
     detalhe.classList.toggle('skin-bloq', !!versao.skin && bloq);
     detalhe.innerHTML = `
-      <div class="det-topo"><div class="det-mini">${MINIATURAS[prod.id]()}</div><div class="det-titulo"><h4 class="det-nome">${versao.skin ? (bloq ? '???' : versao.nome) : prod.nome}</h4><span class="det-versao">${versao.skin ? 'Skin ' + RARIDADES[versao.raridade].nome + (bloq ? '' : ' · ' + prod.nome) : 'Versão ' + versao.nome}</span></div></div>
+      <div class="det-topo"><div class="det-mini">${MINIATURAS[prod.id]()}</div><div class="det-titulo"><h4 class="det-nome">${versao.skin ? (bloq ? '???' : versao.nome) : prod.nome}</h4><span class="det-versao">${versao.skin ? 'Skin ' + RARIDADES[versao.raridade].nome + (bloq ? '' : ' · ' + prod.nome) : 'Versão ' + versao.nome}</span></div>${acaoConstruir(prod, versao)}</div>
       ${bloq ? `<div class="det-bloqueio" role="status"><span class="det-cadeado">${CADEADO}</span><span><b>Nível bloqueado</b><small>Condição de desbloqueio: A definir</small></span></div>` : ''}
       <p class="det-desc${desc ? '' : ' def'}">${desc || 'A definir'}</p>
       <dl class="det-lista">
@@ -353,6 +364,7 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {} }) {
   gradeProds.addEventListener('click', e => { const c = e.target.closest('.cat-produto'); if (c) abrirProduto(c.dataset.produto); });
   listaVersoes.addEventListener('click', e => { const c = e.target.closest('.cat-versao'); if (c && c.dataset.versao) selecionarVersao(c.dataset.versao); });
   btnVoltar.addEventListener('click', voltar);
+  detalhe.addEventListener('click', e => { const b = e.target.closest('.det-construir'); if (b && !b.disabled && aoConstruir) aoConstruir(b.dataset.construir, b.dataset.versao); });
 
   return { abrir, fechar, alternar: o => (aberto ? fechar() : abrir(o)), aberto: () => aberto };
 }

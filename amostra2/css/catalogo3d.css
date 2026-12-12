@@ -141,3 +141,8 @@
 .det-item dd .def,.det-bonus+.def{color:#8a7a5c;font-style:italic;font-weight:700}
 .det-item dd:has(.det-bonus){flex-basis:100%;font-size:max(9.5px,3cqw);font-weight:700}
 .det-bonus{margin:0;padding-left:3.2cqw}
+
+/* M4.8: ação Construir no topo do detalhe do produto (compacta: não aumenta altura nem estreita o nome) */
+.det-topo .det-titulo{flex:1 1 auto}
+.det-construir{flex:0 0 auto;margin-left:auto;width:8cqw;height:13cqw;min-width:30px;min-height:36px;border:.5cqmin solid #1b1b1b;background:#1f9d55;color:#fff;font:800 max(14px,5cqw)/1 system-ui,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.det-construir:disabled{background:#9a9a8a;color:#e8e8dc;cursor:not-allowed}

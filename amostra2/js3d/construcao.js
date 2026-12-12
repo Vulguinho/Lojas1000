@@ -313,7 +313,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
 
   function confirmar() {
     if (!ativo || !ativo.valido) return false;
-    const { def, gradeAtual, mesh } = ativo;
+    const { def, gradeAtual, mesh, rotacaoGraus } = ativo;
     mesh.material.transparent = false;
     mesh.material.opacity = 1;
     mesh.material.color.set(def.cor);
@@ -322,7 +322,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     scene.remove(ativo.tilesGrupo);
     for (const b of botoes) b.visible = false;
     ativo = null;
-    if (aoConfirmar) aoConfirmar(nomeAnterior, gradeAtual);
+    if (aoConfirmar) aoConfirmar(nomeAnterior, gradeAtual, { def, rotacaoGraus, mesh }); // 3º argumento opcional (M4.8); chamadas antigas ignoram
     return true;
   }
 
