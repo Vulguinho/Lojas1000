@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/catalogo3d.css">
 <link rel="stylesheet" href="css/carta3d.css">
 <link rel="stylesheet" href="css/recrutamento3d.css">
+<link rel="stylesheet" href="css/edicao3d.css">
 </head>
 <body>
 <div id="app">
@@ -154,10 +155,24 @@ const construcao = criarConstrucao({
     if (info && info.def) { // [M4.8] registra o objeto (estrutura física separada do produto)
       const d = info.def, obj = lojaConstruida.registrar({ estruturaId: d.estruturaId || d.tipo, tipoEstrutura: d.tipoEstrutura || null, produtoId: d.produtoId ?? null,
         versao: d.versao || null, pavimento: nomePiso, grade, rotacaoGraus: info.rotacaoGraus, origemCatalogo: d.origemCatalogo || null });
-      const reg = pisos[nomePiso].objetos.find(o => o.mesh === info.mesh); if (reg) reg.objetoId = obj.objetoId;
+      const reg = pisos[nomePiso].objetos.find(o => o.mesh === info.mesh); if (reg) { reg.objetoId = obj.objetoId; reg.def = info.def; } // [M4.9] a entrada guarda a definição para poder ser editada depois
     }
     funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6/M4.7] funcionário em cima do móvel novo é reposicionado; rotas recalculadas
+  // [M4.9] edição confirmada: só AGORA a navegação libera as células antigas e bloqueia as novas; mesmo objetoId no registro
+  aoEditar: ev => {
+    grafo.desmarcarConstruido(ev.nomeOrigem, ev.gradeOrigem);
+    grafo.marcarConstruido(ev.nomeDestino, ev.gradeNova);
+    lojaConstruida.atualizar(ev.entrada.objetoId, { pavimento: ev.nomeDestino, grade: ev.gradeNova, rotacaoGraus: ev.rotacaoGraus });
+    if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomDoPavimento(ev.nomeDestino)); // a vista acompanha o objeto para o novo andar
+    funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
+  },
+  aoRemover: ev => {
+    grafo.desmarcarConstruido(ev.nomePiso, ev.grade);
+    lojaConstruida.remover(ev.entrada.objetoId);
+    funcLoja.revalidar(); movLoja.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
+  },
 });
+const zoomDoPavimento = nome => nome === 'terreo' ? CFG.DESCE_FIM + (camEstado.zoomMax - CFG.DESCE_FIM) * 0.6 : camEstado.zoomMin;
 
 // ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
 // construção; 2 dedos em pinça sempre fazem zoom (igual ao Estudo 3D aprovado). Prioridade testada
@@ -357,6 +372,78 @@ function girarCamera(dTheta) {
   atualizarCamera(window.innerWidth / window.innerHeight);
 }
 
+// ---------- [M4.9] GERENCIAMENTO dos objetos construídos: toque longo (1,8 s) seleciona e abre a edição ----------
+// A edição reaproveita a prévia/validação da construção (construcao.editar). Enquanto edita, a posição ORIGINAL continua
+// bloqueada para funcionários/navegação; só confirmar libera as células antigas. O toque longo não interfere na câmera:
+// se o dedo se mover além da tolerância, vale o giro normal e o temporizador é cancelado.
+const TOQUE_LONGO_MS = 1800, TOQUE_LONGO_TOL_PX = 10;
+let toqueLongo = null;
+const cancelarToqueLongo = () => { if (toqueLongo) { clearTimeout(toqueLongo.timer); toqueLongo = null; } };
+const raioSelecao = new THREE.Raycaster();
+function objetoNoPonto(clientX, clientY) {
+  const r = renderer.domElement.getBoundingClientRect();
+  cam.updateMatrixWorld();
+  raioSelecao.setFromCamera({ x: ((clientX - r.left) / r.width) * 2 - 1, y: -(((clientY - r.top) / r.height) * 2 - 1) }, cam);
+  const entradas = pisos[construcao.pisoAtivoNome].objetos.filter(o => o.objetoId && o.def && o.mesh);
+  const hit = raioSelecao.intersectObjects(entradas.map(o => o.mesh), false)[0];
+  return hit ? entradas.find(o => o.mesh === hit.object) : null;
+}
+const barraEdicao = document.createElement('div');
+barraEdicao.id = 'barraEdicao'; barraEdicao.hidden = true;
+barraEdicao.innerHTML = '<span class="ed-nome"></span><button type="button" class="ed-andar"></button>';
+document.getElementById('app').appendChild(barraEdicao);
+const modalRemocao = document.createElement('div');
+modalRemocao.id = 'modalRemocao'; modalRemocao.hidden = true;
+modalRemocao.innerHTML = '<div class="mr-caixa"><p class="mr-txt"></p><div class="mr-acoes"><button type="button" class="mr-manter">Manter</button><button type="button" class="mr-remover">Remover</button></div></div>';
+document.getElementById('app').appendChild(modalRemocao);
+let edicaoAtiva = false;
+const nomeAndar = n => n === 'terreo' ? 'Térreo' : 'Andar superior';
+function atualizarBarraEdicao() {
+  const e = construcao.editando; if (!e) return;
+  barraEdicao.querySelector('.ed-nome').textContent = `Editando: ${defConstrucao && defConstrucao.nome ? defConstrucao.nome : 'objeto'} · ${nomeAndar(construcao.pisoAtivoNome)}`;
+  barraEdicao.querySelector('.ed-andar').textContent = `Mover para: ${nomeAndar(construcao.pisoAtivoNome === 'terreo' ? 'superior' : 'terreo')}`;
+  const topo = ((hud3d && hud3d.baseSuperiorPx()) || 0) + 8;
+  barraEdicao.style.top = topo + 'px';
+}
+function iniciarEdicao(entrada) {
+  if (construcao.ativo || inspecao) return false;
+  const reg = lojaConstruida.obter(entrada.objetoId);
+  if (!construcao.editar(entrada, construcao.pisoAtivoNome, entrada.def, reg ? reg.rotacaoGraus : 0)) return false;
+  verLojaAnim = null; defConstrucao = entrada.def; precisaEnquadrar = false; edicaoAtiva = true;
+  inspecao = { fase: 'construcao', poseAlvo: camEstado.alvo.clone(), poseZoom: camEstado.zoom, zoomRef: camEstado.zoom, tween: null };
+  enquadrarMovel();
+  barraEdicao.hidden = false; atualizarBarraEdicao();
+  return true;
+}
+barraEdicao.querySelector('.ed-andar').addEventListener('click', () => {
+  if (!construcao.editando) return;
+  const destino = construcao.pisoAtivoNome === 'terreo' ? 'superior' : 'terreo';
+  mixApresentacao = destino === 'terreo' ? 1 : 0; // vista passa para o outro andar (provisório: sem animação)
+  atualizarTransicaoPavimentos(mixApresentacao);
+  construcao.mudarPisoEdicao(destino);
+  cam.updateMatrixWorld(); enquadrarMovel(); atualizarBarraEdicao();
+});
+function pedirRemocao() {
+  if (!construcao.editando) return;
+  modalRemocao.querySelector('.mr-txt').textContent = `Remover ${defConstrucao && defConstrucao.nome ? defConstrucao.nome : 'este objeto'}? Não é possível desfazer.`;
+  modalRemocao.hidden = false;
+}
+modalRemocao.querySelector('.mr-manter').addEventListener('click', () => { modalRemocao.hidden = true; });
+modalRemocao.querySelector('.mr-remover').addEventListener('click', () => { modalRemocao.hidden = true; construcao.removerEditando(); });
+renderer.domElement.addEventListener('pointerdown', e => {
+  cancelarToqueLongo();
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || construcao.ativo || inspecao) return;
+  toqueLongo = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+    const t = toqueLongo; toqueLongo = null; if (!t) return;
+    const entrada = objetoNoPonto(t.x, t.y); if (entrada) iniciarEdicao(entrada);
+  }, TOQUE_LONGO_MS) };
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (toqueLongo && e.pointerId === toqueLongo.id && Math.hypot(e.clientX - toqueLongo.x, e.clientY - toqueLongo.y) > TOQUE_LONGO_TOL_PX) cancelarToqueLongo();
+});
+renderer.domElement.addEventListener('pointerup', cancelarToqueLongo);
+renderer.domElement.addEventListener('pointercancel', cancelarToqueLongo);
+
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
     verLojaAnim = null;
@@ -382,7 +469,8 @@ criarGestos2(renderer.domElement, {
     if (fase === 'start') {
       gestoModo = null;
       if (construcao.ativo) {
-        if (construcao.testarBotao(x, y)) gestoModo = 'botao';
+        const bt = construcao.testarBotao(x, y);
+        if (bt) { gestoModo = 'botao'; if (bt === 'remover') pedirRemocao(); }
         else if (tocouMovel(x, y) || !(construcao.gradeAtual && construcao.gradeAtual.w)) gestoModo = 'movel';
         else gestoModo = 'camera';
       }
@@ -612,6 +700,8 @@ function animar() {
 
   atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
   if (construcao.ativo) construcao.atualizarBotoes();
+  if (construcao.editando) construcao.reaplicarEdicao(); // [M4.9] a prévia acompanha a elevação do andar superior
+  else if (edicaoAtiva) { edicaoAtiva = false; barraEdicao.hidden = true; modalRemocao.hidden = true; } // edição terminou (confirmou/cancelou/removeu)
   renderer.render(scene, cam);
 
   quadros++;
@@ -642,6 +732,7 @@ window.__definirZoom = z => { zoomMag.definirZoom(z); camEstado.zoom = zoomMag.z
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
+window.__pisosRef = pisos;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };
@@ -654,7 +745,9 @@ window.__ndcBotoes = () => {
   if (!construcao.ativo || !construcao.gradeAtual) return null;
   const p = construcao.posicoesBotoes();
   const proj = v => { const c = v.clone().project(cam); return { x: c.x, y: c.y }; };
-  return { girar: proj(p.girar), confirmar: proj(p.confirmar), cancelar: proj(p.cancelar) };
+  const out = { girar: proj(p.girar), confirmar: proj(p.confirmar), cancelar: proj(p.cancelar) };
+  if (construcao.editando) out.remover = proj(p.remover); // [M4.9] só existe na edição
+  return out;
 };
 </script>
 </body>

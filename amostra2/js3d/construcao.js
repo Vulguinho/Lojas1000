@@ -64,7 +64,7 @@ function criarTextura(simbolo, corFundo) {
   return tex;
 }
 
-export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx }) {
+export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx }) {
   const raycaster = new THREE.Raycaster();
 
   // normaliza para a representação multi-pavimento internamente, mesmo quando chamado do jeito
@@ -76,6 +76,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
 
   function definirPisoAtivo(nome) {
     if (!listaPisos.some(p => p.nome === nome)) return;
+    if (ativo && ativo.edicao) return; // [M4.9] em edição o pavimento só muda por mudarPisoEdicao()
     pisoAtivoNome = nome;
     cancelar(); // troca de pavimento cancela qualquer construção em andamento (evita ambiguidade)
   }
@@ -92,7 +93,10 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   const btnRotacionar = criarBotao('↻', '#2563eb');
   const btnConfirmar = criarBotao('✓', '#1f9d55');
   const btnCancelar = criarBotao('✕', '#c0392b');
+  const btnRemover = criarBotao('🗑', '#7f1d1d'); // [M4.9] só aparece na edição de um objeto já construído
   const botoes = [btnRotacionar, btnConfirmar, btnCancelar];
+  const botoesAtivos = () => (ativo && ativo.edicao ? [...botoes, btnRemover] : botoes);
+  const ocultarBotoes = () => { for (const b of [...botoes, btnRemover]) b.visible = false; };
 
   let ativo = null; // { def, mesh, tilesGrupo, gradeAtual: {x,y}, valido, rotacaoGraus }
 
@@ -105,7 +109,8 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const dentroDoChao = gradeCand.x >= p.piso.x && gradeCand.y >= p.piso.y &&
       gradeCand.x + gradeCand.w <= p.piso.x + p.piso.w && gradeCand.y + gradeCand.h <= p.piso.y + p.piso.h;
     if (!dentroDoChao) return false;
-    for (const o of p.objetos) if (sobrepoe(gradeCand, o.grade)) return false;
+    const proprio = ativo && ativo.edicao ? ativo.edicao.entrada : null; // [M4.9] a prévia ignora o próprio objeto (a navegação NÃO)
+    for (const o of p.objetos) if (o !== proprio && sobrepoe(gradeCand, o.grade)) return false;
     for (const a of (p.areasProibidas || [])) if (sobrepoe(gradeCand, a)) return false;
     return true;
   }
@@ -249,7 +254,11 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     btnConfirmar.position.copy(base).addScaledVector(direita, -esp);
     btnCancelar.position.copy(base).addScaledVector(direita, esp);
     btnRotacionar.position.copy(base); btnRotacionar.position.y -= queda; // centro, mais baixo — forma o triângulo
-    for (const b of botoes) b.scale.set(escala, escala, 1);
+    if (ativo.edicao) { // [M4.9] na edição, girar e remover dividem a linha de baixo (lado a lado, separados)
+      btnRotacionar.position.addScaledVector(direita, -esp * 0.5);
+      btnRemover.position.copy(base); btnRemover.position.y -= queda; btnRemover.position.addScaledVector(direita, esp * 0.5);
+    }
+    for (const b of botoesAtivos()) b.scale.set(escala, escala, 1);
     btnConfirmar.material.opacity = ativo.valido ? 1 : 0.35;
 
     // Estudo 2, correção da rodada de 09/12/2026 (8), pedido do Ítalo ("solução que ELIMINE, não
@@ -287,7 +296,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
       const ndcMinimoYCentro = limiteInferiorNDC ? limiteInferiorNDC() + metadeAlturaNdc : -Infinity;
       const ndcMinimoXCentro = -1 + MARGEM_LADO_NDC + metadeLarguraNdc;
       const ndcMaximoXCentro = 1 - MARGEM_LADO_NDC - metadeLarguraNdc;
-      for (const b of botoes) {
+      for (const b of botoesAtivos()) {
         const ndc = b.position.clone().project(camera);
         let mudou = false;
         if (ndc.y < ndcMinimoYCentro) { ndc.y = ndcMinimoYCentro; mudou = true; }
@@ -302,17 +311,19 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   function testarBotao(ndcX, ndcY) {
     if (!ativo || !ativo.gradeAtual) return null; // botões só valem depois do 1º mover() posicioná-los
     raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
-    const hits = raycaster.intersectObjects(botoes, false);
+    const hits = raycaster.intersectObjects(botoesAtivos(), false);
     if (!hits.length) return null;
     const alvo = hits[0].object;
     if (alvo === btnRotacionar) { girar(); return 'rotacionar'; }
     if (alvo === btnConfirmar) { confirmar(); return 'confirmar'; }
     if (alvo === btnCancelar) { cancelar(); return 'cancelar'; }
+    if (alvo === btnRemover) { return 'remover'; } // [M4.9] só sinaliza: a página pede a 2ª confirmação e chama removerEditando()
     return null;
   }
 
   function confirmar() {
     if (!ativo || !ativo.valido) return false;
+    if (ativo.edicao) return confirmarEdicao();
     const { def, gradeAtual, mesh, rotacaoGraus } = ativo;
     mesh.material.transparent = false;
     mesh.material.opacity = 1;
@@ -327,14 +338,84 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   }
 
   function cancelar() {
-    if (!ativo) { for (const b of botoes) b.visible = false; return; }
+    if (!ativo) { ocultarBotoes(); return; }
+    if (ativo.edicao) { // [M4.9] restaura EXATAMENTE posição, rotação e aparência originais; não toca registro nem navegação
+      const { entrada, original } = ativo.edicao, m = entrada.mesh;
+      m.position.copy(original.posicao); m.rotation.y = original.rotY;
+      m.material.transparent = original.transparent; m.material.opacity = original.opacity; m.material.color.setHex(original.cor);
+      scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null; return;
+    }
     scene.remove(ativo.mesh);
     scene.remove(ativo.tilesGrupo);
     for (const b of botoes) b.visible = false;
     ativo = null;
   }
 
+  // ---------- [M4.9] edição de um objeto JÁ CONSTRUÍDO ----------
+  // `entrada` = item de pisos.<pav>.objetos ({mesh, grade, objetoId, def}). Durante a edição a entrada continua na lista
+  // (a posição original segue ocupada para funcionários/navegação); só a validação da prévia ignora o próprio objeto.
+  function editar(entrada, nomePiso, def, rotacaoGraus = 0) {
+    cancelar();
+    if (!listaPisos.some(p => p.nome === nomePiso) || !entrada || !entrada.mesh) return false;
+    pisoAtivoNome = nomePiso;
+    const m = entrada.mesh;
+    const original = { posicao: m.position.clone(), rotY: m.rotation.y, transparent: m.material.transparent, opacity: m.material.opacity,
+      cor: m.material.color.getHex(), grade: { ...entrada.grade }, rotacaoGraus, nomePiso };
+    const tilesGrupo = new THREE.Group();
+    for (let i = 0; i < def.w * def.h; i++) tilesGrupo.add(criarTileMesh());
+    scene.add(tilesGrupo);
+    m.material.transparent = true; m.material.opacity = 0.55;
+    const g = entrada.grade;
+    ativo = { def, mesh: m, tilesGrupo, gradeAtual: null, valido: true, rotacaoGraus, centro: { x: g.x + g.w / 2, z: g.y + g.h / 2 },
+      edicao: { entrada, original } };
+    for (const b of botoesAtivos()) b.visible = true;
+    aplicarCentro();
+    return true;
+  }
+
+  // troca o pavimento da prévia em edição (o centro continua o mesmo; só a validade pode mudar)
+  function mudarPisoEdicao(nome) {
+    if (!ativo || !ativo.edicao || !listaPisos.some(p => p.nome === nome)) return false;
+    pisoAtivoNome = nome;
+    aplicarCentro();
+    return true;
+  }
+  // reaplica a prévia (usado a cada quadro porque a altura do pavimento superior acompanha a elevação visual)
+  function reaplicarEdicao() { if (ativo && ativo.edicao && ativo.gradeAtual) aplicarCentro(); }
+
+  function confirmarEdicao() {
+    const { def, gradeAtual, mesh, rotacaoGraus, edicao } = ativo;
+    const { entrada, original } = edicao;
+    const nomeDestino = pisoAtivoNome, nomeOrigem = original.nomePiso;
+    mesh.material.transparent = original.transparent; mesh.material.opacity = original.opacity; mesh.material.color.setHex(original.cor);
+    if (nomeDestino !== nomeOrigem) { // muda de andar: a MESMA entrada (mesmo objeto/objetoId) passa de uma lista para a outra
+      const lo = listaPisos.find(p => p.nome === nomeOrigem).objetos, i = lo.indexOf(entrada);
+      if (i >= 0) lo.splice(i, 1);
+      listaPisos.find(p => p.nome === nomeDestino).objetos.push(entrada);
+    }
+    entrada.grade = { ...gradeAtual };
+    scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null;
+    if (aoEditar) aoEditar({ entrada, nomeOrigem, gradeOrigem: original.grade, nomeDestino, gradeNova: entrada.grade, rotacaoGraus, rotacaoOrigem: original.rotacaoGraus, def, mesh });
+    return true;
+  }
+
+  // remoção definitiva (a página já pediu a 2ª confirmação ao jogador)
+  function removerEditando() {
+    if (!ativo || !ativo.edicao) return false;
+    const { entrada, original } = ativo.edicao;
+    const lista = listaPisos.find(p => p.nome === original.nomePiso).objetos, i = lista.indexOf(entrada);
+    if (i >= 0) lista.splice(i, 1);
+    scene.remove(entrada.mesh);
+    if (entrada.mesh.geometry) entrada.mesh.geometry.dispose();
+    if (entrada.mesh.material) entrada.mesh.material.dispose();
+    scene.remove(ativo.tilesGrupo); ocultarBotoes(); ativo = null;
+    if (aoRemover) aoRemover({ entrada, nomePiso: original.nomePiso, grade: original.grade });
+    return true;
+  }
+
   return {
+    editar, mudarPisoEdicao, reaplicarEdicao, removerEditando,
+    get editando() { return ativo && ativo.edicao ? (ativo.edicao.entrada.objetoId || true) : null; },
     iniciar, mover, girar, confirmar, cancelar, testarBotao, definirPisoAtivo,
     get pisoAtivoNome() { return pisoAtivoNome; },
     // chamado a cada quadro pelo laço principal (não só ao mover/girar) — os botões têm que
@@ -347,6 +428,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
       girar: btnRotacionar.position.clone(),
       confirmar: btnConfirmar.position.clone(),
       cancelar: btnCancelar.position.clone(),
+      remover: btnRemover.position.clone(),
     }),
     get rotacaoGraus() { return ativo ? ativo.rotacaoGraus : null; },
     get gradeAtual() { return ativo ? { ...ativo.gradeAtual } : null; },

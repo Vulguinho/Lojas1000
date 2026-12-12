@@ -89,6 +89,16 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
     recalcular(nomePiso);
   }
 
+  // [M4.9] inverso aditivo de marcarConstruido: libera as células de um objeto construído (mesma grade usada ao marcar)
+  function desmarcarConstruido(nomePiso, grade) {
+    const lista = construidos[nomePiso];
+    const i = lista.findIndex(c => c.x === grade.x && c.y === grade.y && c.w === grade.w && c.h === grade.h);
+    if (i < 0) return false;
+    lista.splice(i, 1);
+    recalcular(nomePiso);
+    return true;
+  }
+
   function mascaraDe(nomePiso) { return nomePiso === 'terreo' ? mascaraTerreo : mascaraSuperior; }
 
   // conector da escada: térreo (x,6) <-> superior (x,6) para x em 0..2 (chegada), custo 1 — mesma
@@ -185,6 +195,7 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
   return {
     encontrarCaminho,
     marcarConstruido,
+    desmarcarConstruido,
     tilesAndaveis,
     altura,
     livre: (nomePiso, x, y) => { const m = mascaraDe(nomePiso); return m.dentro(x, y) && !!m.livre[m.idx(x, y)]; },

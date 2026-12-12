@@ -1,0 +1,12 @@
+/* M4.9 — edição de objetos construídos (visual provisório) */
+#barraEdicao{position:fixed;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;max-width:96vw;padding:6px 8px;background:#fffbe8;border:2px solid #1b1b1b;border-radius:8px;font:700 13px/1.1 system-ui,sans-serif;color:#1b1b1b}
+#barraEdicao[hidden],#modalRemocao[hidden]{display:none}
+#barraEdicao .ed-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#barraEdicao .ed-andar{flex:0 0 auto;min-height:44px;padding:0 10px;border:2px solid #1b1b1b;background:#2563eb;color:#fff;font:800 13px system-ui,sans-serif;border-radius:6px;cursor:pointer}
+#modalRemocao{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
+#modalRemocao .mr-caixa{width:min(86vw,340px);padding:14px;background:#fffbe8;border:3px solid #1b1b1b;border-radius:10px;font:700 15px/1.3 system-ui,sans-serif;color:#1b1b1b}
+#modalRemocao .mr-txt{margin:0 0 12px}
+#modalRemocao .mr-acoes{display:flex;gap:10px}
+#modalRemocao button{flex:1;min-height:48px;border:2px solid #1b1b1b;border-radius:6px;font:800 15px system-ui,sans-serif;cursor:pointer}
+#modalRemocao .mr-manter{background:#e5e7eb}
+#modalRemocao .mr-remover{background:#b91c1c;color:#fff}
