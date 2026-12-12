@@ -1,0 +1,100 @@
+# Lojas 1000 — estado da Amostra 2 3D em 12/12/2026
+
+**Entrada jogável:** [amostra2/3d.html](amostra2/3d.html). A loja inicia vazia de produtos. Esta versão permite construir, organizar equipe e observar os clientes até a espera e a desistência. A venda ainda não acontece.
+
+## Fotografia técnica
+
+- Código e capturas em [05cecbb18122c153705b4b77ff230963c2d862bd](https://github.com/Vulguinho/Lojas1000/commit/05cecbb18122c153705b4b77ff230963c2d862bd), branch `handoff/codex-migracao`. O relatório foi registrado depois do código. Para identificar a revisão do próprio relatório use `git log -1 --format=%H -- ESTADO_ATUAL.md`.
+- A cópia local partiu de `cd483cb`. A atualização até `bd169db` incorporou os documentos remotos, inclusive D-476 a D-479. Os 16 arquivos locais alterados foram preservados e duas capturas foram acrescentadas.
+- Referência oficial para comparação: [GDD da main em 16762d3](https://github.com/Vulguinho/Lojas1000/blob/16762d3cab1df24e1d01dd8b7cb5e4ec0e697a41/gdd/GDD_v1.1.md), incluindo D-480. O merge direto da branch de trabalho conflita nesse arquivo. A branch de integração `sync/amostra2-20261212` parte da main, com o conteúdo do jogo e documentos da branch de trabalho e a pasta gdd integral da main. Até integrar o PR, ler o jogo nessa branch.
+- Nenhuma mudança de mecânica ou arte durante a sincronização. As imagens mostram o estado inicial da cena em Chromium, com enquadramento ajustado para cada andar. As referências artísticas originais são distintas destas capturas.
+
+| [Térreo](docs/capturas/2026-12-12/terreo.png) | [Superior](docs/capturas/2026-12-12/superior.png) |
+|---|---|
+| ![Térreo](docs/capturas/2026-12-12/terreo.png) | ![Superior](docs/capturas/2026-12-12/superior.png) |
+
+## Executar e localizar o código
+
+Na raiz, execute `python3 -m http.server 8781 --bind 127.0.0.1` e abra http://127.0.0.1:8781/amostra2/3d.html em navegador com WebGL. Use HTTP para carregar os módulos ES. Não há instalação npm, compilação ou serviço de jogo obrigatório. Three.js vem em `amostra2/js3d/vendor/three.module.min.js`.
+
+- `amostra2/3d.html` integra renderização, eventos, atualização dos sistemas e ganchos de teste. `css/` contém estilo, HUD, catálogo, cartas, recrutamento e edição. `js/config.js`, `js/mundo.js` e `js/hud.js` são scripts clássicos. `dados/` guarda configurações, inclusive valores provisórios.
+- Os módulos da tabela abaixo ficam em `amostra2/js3d/`. A geometria efetiva da versão 3D está em `dados-loja-3d.js`. Coordenadas antigas de escada e refeitório em `js/mundo.js` isoladamente induzem a erro.
+- `amostra2/index.html`, `amostra/`, `planos/` e protótipos são referências separadas. Ver também [direção visual](docs/REFERENCIA_VISUAL_LAYOUT_FINAL.md), [instruções](AGENTS.md), [histórico](STATUS.md) e [mapa técnico](HANDOFF.md). Há notas históricas anteriores à circulação híbrida e ao zoom atual.
+
+## Planta e mudanças consolidadas
+
+Coordenadas locais por andar, inclusivas. X cresce à direita e Y dos fundos à frente. As origens dos andares são distintas. A altura entre pisos é 4 unidades.
+
+- **Térreo 15 × 24.** Entrada X 6–8, Y 22–23, tapete vermelho na linha 23, pilar X 7–8, Y 11–12. Escada fixa nos fundos à esquerda, X 0–1, Y 0–5, seis degraus, pé em Y 6, vidro inclinado. Escada, pilar e entrada são protegidos da construção.
+- **Superior 14 × 18 mais extensão 8 × 8.** Vão frontal X 0–1, Y 15–17, chegada em Y 14 nas duas colunas. Os três degraus aparentes têm espessura uniforme. Vidro esquerdo acompanha a descida, proteção direita e parapeito frontal ficam na borda da laje. Área comercial cinza X 2–13, Y 8–17, 120 células antes dos móveis. Só essa área aceita construção no superior.
+- **Fundos.** Estoque fechado 3 × 3 em (0,0), porta em (1,2), aproximação em (1,3). Refeitório X −8 a −1, Y 0–7 no mesmo nível. Porta deslizante entre (0,4) e (−1,4) acompanha a passagem de vendedores. Mesa, cadeiras, pia, bebedouro, armários, micro-ondas e geladeira são fixos.
+- **Caixas.** Reserva X 7–13, Y 0–3. Balcão de cinco posições X 8–12 em Y 3 com laterais fechadas, portinhola cenográfica, mesa e impressora junto às máquinas. A faixa atrás do balcão ainda não recebe operadoras funcionais.
+- **Fila visual.** Delimitadores baixos de (1,13) a (1,7), depois (10,7) e (10,5). A célula (10,4) fica livre para cruzar diante do balcão. Preservar também X 0 e os dois patamares. Isso mantém os acessos quando há móveis em (2,14) e (3,14).
+
+## Sistemas, cobertura e limites
+
+| Sistema e arquivos | Comportamento atual | Verificação e limite |
+|---|---|---|
+| Cena, câmera, gestos e HUD — cena-loja-3d.js, camera-3d.js, gestos2.js, zoom-magnetico.js, hud-ponte.js | Rotação, pan e pinça. Afastar mostra o superior. Resistência e retorno suave entre 1,04 e 1,22. Grupos de piso carregam personagens, móveis e arquitetura juntos. Pan alcança a extensão. | Rotação, pinça, retorno, visibilidade e capturas conferidos. Os valores antigos em HANDOFF §7 foram superados. Menus de teste ainda presentes. |
+| Catálogo e construção M4.8/M4.9 — catalogo-ui.js, catalogo-produtos.js, construcao-catalogo.js, construcao.js, loja-construida.js | Produto gera estrutura posicionável. Prévia por grade, rotação, validação de sobreposição e reservas. Toque longo edita, transfere ou remove. Registro em memória e atualização de obstáculos. | Testados sofá, colisão, cancelar, transferir, remover e grade superior. Sem validação individual de todo o catálogo ou persistência entre recargas. |
+| Cartas e equipe — carta-ui.js, gerador-cartas.js, recrutamento.js, recrutamento-ui.js, contratacao.js, equipe-ativa.js | Painéis de teste, geração de cartas, seleção e sincronização da equipe. | Equipe simulada nos testes de circulação. Sorteios, campanhas e todo o fluxo manual de contratação não foram revalidados nesta sincronização. |
+| Movimento M4.7 e escada — navegacao.js, movimento-loja.js, tiles-andar.js, funcionarios-loja.js, clientes-loja.js | A* ortogonal, obstáculos físicos, travessia por coluna em 3 s de teste. Personagens podem cruzar. Capacidade conta área comum alcançável, vendedores e clientes, reservando subidas e excluindo operadoras. Obras recalculam o limite sem expulsão. | Cruzamentos simultâneos, restrição do refeitório, rotas e capacidade testados. Sem garantia de rota se o próprio jogador cercar um destino. |
+| Trabalho M5.0 — postos-trabalho.js, rotinas-funcionarios.js, funcionarios-3d.js | Atribui postos alcançáveis com preferência por especialidade. Reavalia após obras e limita tentativas. Reservas lógicas de interação sobrevivem aos cruzamentos. | Vendedor chegou ao posto superior e voltou. Especialidade não produz resultado financeiro. |
+| Clientes M5.1 — rotina-clientes.js, clientes-3d.js, dados/clientes.js em amostra2 | Cliente simples entra no térreo, procura expositor, circula e espera. Anel verde/amarelo/vermelho, interrogação vermelha tremendo na última tentativa. Paciência 60 s mais 10 s provisórios. Retorno à entrada com remoção de segurança após 30 s de saída. Chegada automática desligada inicialmente. | Oito clientes em um setor, espera, urgência, saída e retorno de outro andar testados. Perfis adicionais inativos. Vínculo exclusivo e projeção de ordem da fila são ganchos sem atendimento ou cobrança. |
+
+## Divergências e pendências
+
+- **GDD.** D-317 menciona 14 × 14 no superior e porta escrita “Estoque”. O jogo usa 14 × 18 mais a extensão e porta sem letreiro. D-348 descreve nove degraus de três células, hoje seis de duas. D-449 exige quatro passos até a porta. Há 12 linhas de diferença e o tile da porta é bloqueado. A distância vertical não é uma medição do trajeto caminhável. D-476 a D-478 correspondem à composição recente, sem resolver explicitamente todas as medidas antigas. D-360 corresponde ao balcão 1 × 5. Manter essas diferenças para decisão do responsável.
+- **Bugs e riscos.** Nenhuma falha reproduzida nos cenários aprovados abaixo. A antiga espera por ocupação de personagens foi substituída por cruzamentos livres. Se obstáculos físicos tornarem ambos os extremos indisponíveis ou não houver tile para realocação, é necessário liberar espaço e revalidar. O limite de saída pode ocultar uma rota impossível. Inspecionar o caminho antes de concluir que o cliente saiu pela porta.
+- **Parcial.** HUD e cartas experimentais, espera sem atendimento, caixa e fila visuais, estoque sem interior, mobiliário do refeitório sem rotina completa de pausa. Validar gestos, legibilidade e desempenho em Android físico.
+- **Ainda sem fluxo jogável.** Atendimento completo, venda, pagamentos, operação de caixa, reposição de estoque e ciclo econômico integrado. Não inferir regras a partir dos marcadores.
+- **Arte futura.** D-479 prevê exposição de ventiladores com 28 caixas. D-480 prevê decorações posicionáveis sem bônus. Ambas são futuras. Geometria e personagens provisórios. As referências originais mencionadas no documento visual não são as capturas desta entrega.
+
+## Validação de 12/12/2026 e continuidade
+
+Chromium com Playwright, toque emulado e quadros controlados. Passaram 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Nenhum erro de página observado. O teste adicional em 412×860 ocupou os 120 grids, reduziu a capacidade de 191 para 71 e confirmou dois ciclos da porta e a descida do vendedor. Os scripts são externos. A suíte Node histórica não foi reexecutada.
+
+Para reproduzir a verificação manual, use o servidor acima e os ganchos de HANDOFF §9 no console de desenvolvimento.
+
+1. Alterne com pinça e gire. Para fixar cada vista, use `__definirZoom(1.9)` e `__definirZoom(1)`. Verifique o piso ativo, vidro, móveis e personagens.
+2. Construa pelo catálogo, tente sobrepor e ocupar fila ou patamar. Edite, gire, cancele, transfira e remova. Compare `__lotacaoSuperior()` antes e depois.
+3. Com expositor no superior e vendedor contratado, chame clientes pelo painel de testes ou `__rotinaCliRef.chamar()`. Acompanhe `__rotinaCliRef.resumo()`, espera, última tentativa e saída pelo térreo. Teste cruzamentos com cinco e seis personagens, sem reservar o piso por personagem.
+4. Verifique a passagem em (10,4) ao ocupar (2,14) e (3,14). Teste vendedor até (−2,4) e de volta. Cliente e operadora devem ser recusados. A porta deve fechar após cada travessia.
+5. Antes de continuar, atualize as referências remotas, leia AGENTS, STATUS, HANDOFF e o GDD oficial vigente. Confira a branch e o estado do PR. Trabalhe sobre a revisão integrada mais recente. Registre novas divergências e obtenha decisão sobre medidas antes de mudar a planta.
+
+## Arquivos da sincronização
+
+O primeiro bloco corresponde ao commit do jogo em relação a bd169db. O relatório é o arquivo adicional do commit de documentação.
+
+```text
+AGENTS.md
+HANDOFF.md
+STATUS.md
+amostra2/3d.html
+amostra2/dados/movimento-loja.js
+amostra2/js3d/cena-loja-3d.js
+amostra2/js3d/clientes-loja.js
+amostra2/js3d/construcao.js
+amostra2/js3d/dados-loja-3d.js
+amostra2/js3d/funcionarios-loja.js
+amostra2/js3d/movimento-loja.js
+amostra2/js3d/navegacao.js
+amostra2/js3d/rotina-clientes.js
+amostra2/js3d/rotinas-funcionarios.js
+amostra2/js3d/tiles-andar.js
+amostra2/js3d/zoom-magnetico.js
+docs/capturas/2026-12-12/superior.png
+docs/capturas/2026-12-12/terreo.png
+ESTADO_ATUAL.md
+```
+
+Arquivos adicionais já presentes na branch de trabalho e incluídos na integração em relação a 16762d3. CSS, bibliotecas locais e demais arquivos inalterados continuam versionados.
+
+```text
+CLAUDE.md
+amostra2/dados/clientes.js
+amostra2/js3d/clientes-3d.js
+amostra2/js3d/funcionarios-3d.js
+amostra2/js3d/recrutamento-ui.js
+docs/REFERENCIA_VISUAL_LAYOUT_FINAL.md
+```

@@ -1,3 +1,4 @@
+import { ligacaoEscada } from './tiles-andar.js';
 // Lojas 1000 — Estudo experimental 2: navegação
 // [ESTUDO EXPERIMENTAL] Grade andável por pavimento + A* + conector da escada ligando os dois
 // pavimentos num único grafo. Reaproveita a mesma noção de colisão (retângulos de grade) já usada
@@ -12,17 +13,17 @@ function sobrepoe(a, b) {
 // e provisórios, áreas proibidas). `vaos` é uma lista extra de retângulos SEM laje (buraco), também
 // bloqueados para andar (ninguém pode "flutuar" sobre o vão).
 function criarMascara(piso, obstaculos, vaos) {
-  const { w, h } = piso;
+  const { x: inicio = 0, w, h } = piso;
   const livre = new Uint8Array(w * h).fill(1);
-  const idx = (x, y) => y * w + x;
+  const idx = (x, y) => y * w + x - inicio;
   const bloquear = (rx, ry, rw, rh) => {
-    const x0 = Math.max(0, Math.floor(rx)), y0 = Math.max(0, Math.floor(ry));
-    const x1 = Math.min(w, Math.ceil(rx + rw)), y1 = Math.min(h, Math.ceil(ry + rh));
+    const x0 = Math.max(inicio, Math.floor(rx)), y0 = Math.max(0, Math.floor(ry));
+    const x1 = Math.min(inicio + w, Math.ceil(rx + rw)), y1 = Math.min(h, Math.ceil(ry + rh));
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) livre[idx(x, y)] = 0;
   };
   for (const o of obstaculos) bloquear(o.x, o.y, o.w, o.h);
   for (const v of (vaos || [])) bloquear(v.x, v.y, v.w, v.h);
-  return { w, h, livre, idx, dentro: (x, y) => x >= 0 && y >= 0 && x < w && y < h };
+  return { inicio, w, h, livre, idx, dentro: (x, y) => x >= inicio && y >= 0 && x < inicio + w && y < h };
 }
 
 // fila de prioridade mínima bem simples (array + sort), suficiente para grades de algumas centenas
@@ -49,28 +50,42 @@ function alturaTerreo(x, y, escada, ALTURA_PAV) {
 export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior, ALTURA_PAV }) {
   const T = mapa.terreo, S = mapa.superior;
 
-  function obstaculosParede(paredes) {
-    // cada parede vira uma faixa de 1 tile de espessura na célula correspondente (aproximação —
-    // suficiente para bloquear passagem, a espessura visual real é 0,15 tile e não importa aqui)
-    return paredes.map(p => p.eixo === 'x'
-      ? { x: p.x0, y: Math.max(0, p.y - 1), w: p.x1 - p.x0, h: 1 }
-      : { x: Math.max(0, p.x - 1), y: p.y0, w: 1, h: p.y1 - p.y0 });
+  const ligacoes = ligacaoEscada(T.escada, S.chegada);
+  function obstaculosParede(paredes, piso) {
+    // A aproximação de uma célula da parede oeste não deve bloquear o
+    // patamar. A parede continua no limite externo da grade.
+    return paredes.map(p => {
+      if (p.eixo === 'x') return { x: p.x0, y: Math.max(0, p.y - 1), w: p.x1 - p.x0, h: 1 };
+      let { y0, y1 } = p;
+      if (p.x === 0) {
+        for (const l of ligacoes) {
+          const t = l[piso];
+          if (t.x !== 0) continue;
+          if (t.y === y0) y0++;
+          if (t.y === y1 - 1) y1--;
+        }
+      }
+      return { x: Math.max(0, p.x - 1), y: y0, w: 1, h: y1 - y0 };
+    });
   }
 
   const obstaculosTerreo = [
     { x: T.pilar.x, y: T.pilar.y, w: T.pilar.w, h: T.pilar.h },
-    ...obstaculosParede(T.paredes),
+    ...obstaculosParede(T.paredes, 'terreo'),
+    { x: T.escada.x, y: T.escada.topoY, w: T.escada.w, h: T.escada.baseY - T.escada.topoY },
     ...moveisProvTerreo.map(m => ({ x: m.x, y: m.y, w: m.w, h: m.h })),
   ];
   const obstaculosSuperior = [
-    ...obstaculosParede(S.paredes),
+    // No superior os volumes físicos são definidos na planta, sem consumir a coluna 0.
     ...(S.bloqueiosNavegacao || []),
     ...moveisProvSuperior.map(m => ({ x: m.x, y: m.y, w: m.w, h: m.h })),
     ...S.refeitorioMoveis.map(m => ({ x: m.x, y: m.y, w: m.w, h: m.h })),
   ];
 
+  const inicio = Math.min(S.piso.x, S.refeitorio.x);
+  const limiteSuperior = { ...S.piso, x: inicio, w: S.piso.w + S.piso.x - inicio };
   let mascaraTerreo = criarMascara(T.piso, obstaculosTerreo, []);
-  let mascaraSuperior = criarMascara(S.piso, obstaculosSuperior, [S.vao]);
+  let mascaraSuperior = criarMascara(limiteSuperior, obstaculosSuperior, [S.vao]);
 
   // mantém listas de móveis CONSTRUÍDOS dinamicamente (além dos provisórios) por pavimento, para
   // poder recalcular a máscara quando a construção confirma um novo móvel
@@ -80,7 +95,7 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
     if (nomePiso === 'terreo') {
       mascaraTerreo = criarMascara(T.piso, [...obstaculosTerreo, ...construidos.terreo], []);
     } else {
-      mascaraSuperior = criarMascara(S.piso, [...obstaculosSuperior, ...construidos.superior], [S.vao]);
+      mascaraSuperior = criarMascara(limiteSuperior, [...obstaculosSuperior, ...construidos.superior], [S.vao]);
     }
   }
 
@@ -101,14 +116,6 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
 
   function mascaraDe(nomePiso) { return nomePiso === 'terreo' ? mascaraTerreo : mascaraSuperior; }
 
-  // conector da escada: térreo (x,6) <-> superior (x,6) para x em 0..2 (chegada), custo 1 — mesma
-  // coordenada (x,y), só muda o pavimento; a rampa em si (térreo y:6–14) já é andável normalmente
-  // dentro do grafo do térreo (é só mais baixa fisicamente), então a travessia completa vira: andar
-  // pelo térreo até a base da escada → subir os degraus (mesma grade, y decrescendo) → ao chegar em
-  // y=6 trocar de pavimento pelo conector → continuar andando no andar de cima a partir da chegada.
-  const CONECTOR_X = [0, 1, 2];
-  const CONECTOR_Y = 6;
-
   // nó = { piso: 'terreo'|'superior', x, y } — achata para uma string-chave simples
   const chave = n => `${n.piso}:${n.x},${n.y}`;
 
@@ -120,13 +127,11 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
       const nx = n.x + dx, ny = n.y + dy;
       if (mascara.dentro(nx, ny) && mascara.livre[mascara.idx(nx, ny)]) out.push({ piso: n.piso, x: nx, y: ny });
     }
-    // conector de pavimento, só na linha da chegada/topo da escada
-    if (n.y === CONECTOR_Y && CONECTOR_X.includes(n.x)) {
-      const outroPiso = n.piso === 'terreo' ? 'superior' : 'terreo';
-      const mOutro = mascaraDe(outroPiso);
-      if (mOutro.dentro(n.x, CONECTOR_Y) && mOutro.livre[mOutro.idx(n.x, CONECTOR_Y)]) {
-        out.push({ piso: outroPiso, x: n.x, y: CONECTOR_Y });
-      }
+    const outro = n.piso === 'terreo' ? 'superior' : 'terreo';
+    for (const l of ligacoes) {
+      const a = l[n.piso], b = l[outro], m = mascaraDe(outro);
+      if (n.x === a.x && n.y === a.y && m.dentro(b.x, b.y) && m.livre[m.idx(b.x, b.y)])
+        out.push({ piso: outro, x: b.x, y: b.y });
     }
     return out;
   }
@@ -141,7 +146,7 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
     const origemC = chave(origem), destinoC = chave(destino);
     if (origemC === destinoC) return [origem];
 
-    const heur = n => Math.abs(n.x - destino.x) + Math.abs(n.y - destino.y) + (n.piso !== destino.piso ? 6 : 0);
+    const heur = n => n.piso === destino.piso ? Math.abs(n.x - destino.x) + Math.abs(n.y - destino.y) : 1;
     const gScore = new Map([[origemC, 0]]);
     const veioDe = new Map();
     const nosPorChave = new Map([[origemC, origem]]);
@@ -184,7 +189,7 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
   function tilesAndaveis(nomePiso) {
     const m = mascaraDe(nomePiso);
     const lista = [];
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.livre[m.idx(x, y)]) lista.push({ piso: nomePiso, x, y });
+    for (let y = 0; y < m.h; y++) for (let x = m.inicio; x < m.inicio + m.w; x++) if (m.livre[m.idx(x, y)]) lista.push({ piso: nomePiso, x, y });
     return lista;
   }
 

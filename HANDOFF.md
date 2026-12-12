@@ -1,0 +1,102 @@
+# HANDOFF.md — Transferência de contexto técnico
+
+Para outro agente continuar o desenvolvimento **sem acessar as conversas**. Leia `AGENTS.md` (regras) e `STATUS.md` (estado) antes deste arquivo.
+
+## 1. Arquitetura em uma frase
+
+Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real de dois andares a partir de `js/mundo.js` e `dados/`, e liga: câmera e zoom, construção por grade, catálogo, funcionários (contratação, equipe, postos e rotinas) e clientes (chegada, procura de expositor, espera, saída), todos sobre o mesmo A* por andar com ligação pela escada.
+
+## 2. Sistemas e responsabilidades
+
+| Sistema | Arquivos | Responsabilidade |
+|---|---|---|
+| Dados da planta | `js/config.js`, `js/mundo.js` (clássicos), `js3d/dados-loja-3d.js` | Medidas, escada, entrada, vãos, paredes. `ALTURA_PAV = 4`. `dados.terreo.escada` (com `topoY`, `baseY`) e `dados.superior.chegada`. |
+| Cena 3D | `js3d/cena-loja-3d.js` | Cria `grupoTerreo` e `grupoSuperior`, piso, paredes, pilar, degraus, laje com vão, obstáculos fixos (`objetosTerreo`). |
+| Câmera e zoom | `3d.html` (+ `js3d/camera-3d.js`, `zoom-magnetico.js`, `gestos2.js`) | Zoom contínuo entre `[1, 2.6]`; `mixApresentacao` decide o andar (≥ 0.5 = térreo). Constantes: `DESCE_INI_3D = 1.1`, `DESCE_FIM_3D = 1.4`. `atualizarTransicaoPavimentos` infla/desinfla os grupos e posiciona o superior (`pisos.superior.y = ALTURA_PAV + elevacao`). |
+| Visibilidade de andares | `3d.html` (`grupoTerreo.visible`, `grupoSuperior.visible`) | Térreo some com o superior em foco; superior some quando o mix passa de 0.995. Móveis, funcionários e clientes herdam pelo grupo. |
+| Construção | `js3d/construcao.js`, `construcao-catalogo.js`, `loja-construida.js` | Prévia, mover, girar, confirmar, cancelar; edição de objeto já construído (toque longo de 1800 ms, `editar`, `confirmarEdicao`, `removerEditando`); registro `lojaConstruida` (`registrar/atualizar/remover/obter/lista`). Validade por grade (sobreposição e áreas proibidas). |
+| Catálogo | `js3d/catalogo-ui.js`, `catalogo-produtos.js` | Janela de produtos; ao construir, gera a estrutura física. |
+| Navegação (máscara) | `js3d/navegacao.js` | Máscara andável por andar (`criarGrafoNavegacao`): paredes, pilar, móveis construídos (`marcarConstruido`/`desmarcarConstruido`), vão. `livre(pav,x,y)` é o critério de andabilidade. |
+| Ocupantes da loja | `js3d/funcionarios-loja.js` | `andavelEstatico`, `tileLivre`, `sincronizar`, `revalidar`, `poses`. Usado pelo movimento. Quando um ocupante está subindo/descendo, `revalidar` o ignora. |
+| Movimento (A*) | `js3d/movimento-loja.js` | `planejar` (A* 4 direções, um andar), `planejarRota` (andar A ↔ B pela escada, custo mínimo), `ordenar`, `tick`, `replanejarTodos`, `parar`, passeio. Config em `dados/movimento-loja.js`. |
+| Utilitários de andar | `js3d/tiles-andar.js` | `kp` (chave por andar), `reservasDe` (posição física para criação e realocação), `visualAndar` (andar e altura visuais), `ligacaoEscada`. |
+| Postos de trabalho | `js3d/postos-trabalho.js` | Posto = objeto construído com categoria (`geral`/`portatil`) e `acessos` (tiles andáveis adjacentes, frente primeiro). |
+| Rotinas dos funcionários | `js3d/rotinas-funcionarios.js`, `dados/rotinas-trabalho.js` | Atribui postos (compatíveis primeiro), mantém quem está no posto, bloqueio temporário de posto inalcançável ou falho. `distancia` usa `planejarRota` (escada incluída). |
+| Funcionários (contratação e equipe) | `recrutamento.js`, `recrutamento-ui.js`, `equipe-ativa.js`, `contratacao.js`, `cartas-funcionarios.js`, `carta-ui.js`, `gerador-cartas.js` | Campanhas e candidatos de teste, contratação, equipe ativa. Painel de teste da página (`recrutamento-ui.js`). |
+| Bonecos dos funcionários | `js3d/funcionarios-3d.js` | Um subgrupo por andar; `posar` troca de grupo no meio da subida. |
+| Clientes (dados) | `dados/clientes.js` | `TIPOS_CLIENTE` (só `simples` ativo; `chance: null`), `ESTADOS_CLIENTE`, `CLIENTES` (valores TESTE). |
+| Clientes (lógica) | `js3d/clientes-loja.js` | Ocupantes-clientes; `criar` (sempre na entrada, térreo); `revalidar`; `reservados` (funcionários + clientes). |
+| Clientes (rotina) | `js3d/rotina-clientes.js` | Máquina de estados (ver seção 6). `indicador(c)` dá a fração de paciência. `tilesEsperando` alimenta o `tilesExtras` dos funcionários. |
+| Clientes (visual) | `js3d/clientes-3d.js` | Boneco de caixas, balão "?" com anel de paciência (verde/amarelo/vermelho; vermelho piscando no fim). Na última tentativa só o "?" treme. |
+
+## 3. Funcionamento da construção por grade
+
+- Um móvel é uma grade `{x, y, w, h}` + rotação (0/90/180/270; `pegadaEfetiva` troca w/h). Tiles da grade são verdes (válido) ou vermelhos (inválido).
+- Ao confirmar: o móvel entra em `pisos[nome].objetos` e é **anexado ao grupo do andar** (`anexar` → `attach`, preserva a posição no mundo). Depois chamam-se `funcLoja.revalidar()`, `reavaliarRotinas()`, `movLoja.replanejarTodos()`, `movCli.replanejarTodos()`.
+- Edição (`editar`): a prévia vai para o mundo (`scene.attach`). Durante a edição, a posição original continua ocupada para a navegação. Ao confirmar, as células antigas são liberadas e as novas bloqueadas (`aoEditar`); ao cancelar, o móvel volta ao grupo original com a posição de repouso guardada.
+- Remoção (`removerEditando`): remove da lista, do grupo e da cena, e libera as células (`aoRemover`).
+- A altura da construção no superior vem de `pisos.superior.y` (altura visual atual). Por isso o `attach` no grupo é necessário: a transformação do grupo passa a valer para o móvel.
+
+## 4. Pavimentos e escada
+
+- Piso superior 3D de 14 × 18 com extensão do refeitório (x −8 a −1, y 0 a 7). Vendedores passam por (0,4) ↔ (−1,4). A máscara de navegação aceita x negativo e exclui o vazio abaixo da extensão.
+- Construção superior em x 2–13, y 8–17. A fila visual reserva (1,13) → (1,7) → (10,7) → (10,5). Manter (10,4) livre para cruzamento diante do balcão, x=0 para circulação e (1,3) para acesso à porta do estoque. Sem lógica de atendimento.
+
+- Na Amostra 2 3D, o corpo ocupa x 0–1, y 0–5 no térreo. O vão ocupa x 0–1, y 15–17 no superior. Ambos bloqueiam construção e caminhada comum.
+- A ligação por coluna conecta (x, 6) no térreo a (x, 14) no superior. Os dois patamares permitem circulação e proíbem construção.
+- **Subida/descida**: `planejarRota` monta o caminho `pé → (troca) → chegada → destino`. O passo de troca tem `pav` do outro andar. `avancar` inicia `o.transito = {para, destino, progresso}`; `avancarEscada` anda em plano (interpolado) e a altura visual sobe/desce em `escadaSegundos` (TESTE, 3 s). Ao final, `o.pavimento` muda.
+- O trânsito na escada é livre nos dois sentidos. Cada subida de cliente ou vendedor reserva uma vaga no superior. Obras recalculam o limite pela área comum alcançável. O desembarque verifica obstáculos e lotação.
+- Visual (`visualAndar`): o boneco troca de grupo de andar na metade da subida; a altura é linear (0 → `ALTURA_PAV`).
+- Decisão de design: o corpo é obstáculo e o trânsito é por trecho cronometrado. Se a escada vier a ser andável no futuro, revisar `ligacaoEscada` e `obstaculos`.
+
+## 5. Navegação A*
+
+- `planejar(pav, ini, fim, ocupante)`: A* 4 direções dentro de um andar. Usa `loja.andavelEstatico` (paredes, pilar, móveis construídos, escada) e `config.bloquearAreasProibidas` (funcionários não passam pela entrada). Só vendedores entram no refeitório.
+- `planejarRota(pavO, ini, pavD, fim, ocupante)`: se os andares são iguais, usa `planejar`; senão testa cada ligação e escolhe a de menor `c1 + c2 + CUSTO_ESCADA` (4).
+- `ordenar(id, {x, y, pav?})`: recusa destino não andável ou subida sem vaga; se o ocupante está subindo, a rota parte da chegada e marca `transito.replanejado` (o passo da escada não é consumido).
+- `avancar` verifica obstáculos físicos. Cruzar outro personagem não causa espera nem replanejamento. As rotinas reservam postos e pontos de espera por andar. O gancho inativo `marcarAtendimento(clienteId, vendedorId)` exige um par exclusivo. `posicoesFila` apenas projeta a ordem e o espaçamento de registros fornecidos.
+
+## 6. Rotinas dos funcionários e clientes
+
+**Funcionários** (`rotinas-funcionarios.js`): `asg` (contratadoId → `{postoId, tile, pav, tentativas}`). `reavaliar()` valida atribuições, distribui (compatíveis → troca de especialidade → qualquer alcançável). `tick` reenvia ordem a quem parou longe do posto (até `maxTentativasPorPosto`, depois bloqueia o posto por `bloqueioPostoSeg`). `o.fixo` impede o passeio de quem tem posto.
+
+**Clientes** (`rotina-clientes.js`), estados:
+- `chegando` → `procurando` (escolhe expositor de **qualquer andar**, sorteado, e um tile livre na região, até `raioCirculacao` dos acessos; fora da zona da entrada, fora do tile do vendedor e de outros pontos de espera).
+- `indo_ao_setor` → `aguardando_atendimento` ao chegar no ponto (balão "?" + anel).
+- `aguardando_atendimento`: circula devagar (`fatorVelocidadeCirculacao`, pausas `circulacaoIntervaloSeg`) na região do produto; a paciência cai (`pacienciaSeg`).
+- Paciência zerada → `ultima_tentativa` (tenta outro expositor sem reiniciar a paciência; período `ultimaTentativaSeg`).
+- Acabou o período → `saindo` (vai à entrada, desce a escada se estiver em cima; some na entrada ou após `saidaMaxSeg`).
+- `sendo_atendido` existe como gancho (`marcarAtendimento`), **não é acionado** (sem atendimento nesta etapa).
+- Sem expositor nenhum → sai. Sem lugar agora → `afastarDaEntrada` (não fica parado na entrada).
+
+## 7. Sistema de câmera
+
+- `camEstado` (zoom, azimute, alvo), `zoomMag` (zoom magnético), `mixApresentacao` (suavizado, `MIX_APRESENTACAO_TAU_S = 0.22`).
+- Zoom 1 = andar superior em foco. A transição de andares ocorre entre 1.1 e 1.4 (`DESCE_INI_3D`/`DESCE_FIM_3D`); acima de ~1.25 o térreo passa a ser o foco. `__definirZoom(z)` no teste (ex.: 1.9 = térreo, 1 = superior).
+- Ver `HANDOFF.md` seção 2 para `atualizarTransicaoPavimentos` e a ocultação.
+
+## 8. Procedimentos de execução e validação
+
+- Iniciar servidor (raiz do repo): `python3 -m http.server 8781 --bind 127.0.0.1`; abrir `/amostra2/3d.html`.
+- Testes lógicos Node: módulos ES importados direto de `js3d/` e `dados/` (`movimento-loja`, `rotinas-funcionarios`, `postos-trabalho`, `clientes-loja`, `rotina-clientes`, `tiles-andar`). **Os scripts de teste usados estão fora do repositório** (ver `STATUS.md`, "Limitações").
+- Testes de navegador: Playwright (Python) com dispositivo móvel e toques. Padrões de teste: `construir` (catálogo → confirmar), `sel` (toque longo), `mover_para` (prévia → `__ndcDeMundo`), `CHK` (consistência de funcionários).
+- Sete tamanhos de tela: 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768, 820×1180.
+
+## 9. Ganchos de teste (`window`)
+
+`__amostra2_3d` = `{scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja, lojaConstruida}`; `__construcaoRef` (`gradeAtual`, `valido`, `rotacaoGraus`, `editando`, `pisoAtivoNome`, `mover`, `girar`, `confirmar`, `cancelar`, `removerEditando`); `__grafoRef` (`livre`, `marcarConstruido`); `__pisosRef`; `__postosRef` (`lista`, `obter`, `sincronizar`); `__rotinasRef` (`resumo`, `tileDoPosto`, `reavaliar`); `__clientesRef` (`ocupantesRef`, `naEntrada`, `criar`, `remover`, `revalidar`); `__rotinaCliRef` (`resumo`, `chamar`, `indicador`, `automatico`, `definirAutomatico`, `saidas`); `__movCliRef`; `__clientes3dRef` (`info`, `balaoVisivel`); `__ndcDeMundo(x,y,z)`; `__definirZoom(z)`; `__camEstado`; `__panCamera`; `__zoomMag`; `__pinca`; `__inspecao`; `__CATALOGO_LOJA`.
+
+## 10. Portabilidade (executar sem o Claude)
+
+- Dependências: somente `js3d/vendor/three.module.min.js` (local) e os arquivos do repositório. Não há URL externa no código da página nem nos módulos.
+- O Artifact não repassa query string: `?debug` (paleta experimental) só funciona com servidor próprio.
+- Em celular na mesma rede: `python3 -m http.server 8781 --bind 0.0.0.0` e abrir `http://<IP-da-máquina>:8781/amostra2/3d.html`. Testar toque, pinça e rotação.
+- `<meta name="claude:search">` em `3d.html` é inofensivo fora do Claude.
+
+## 11. Decisões técnicas não registradas no GDD (provisórias)
+
+- Todos os números de teste estão em `dados/clientes.js`, `dados/movimento-loja.js` e `dados/rotinas-trabalho.js`, marcados `TESTE`: paciência 60 s, última tentativa 10 s, chegada automática desligada por padrão (intervalo 8 s), velocidade 1.5 tiles/s, duração da escada 3 s, raio de circulação 2, pausas 3–6 s, bloqueio de posto 15 s, saída máxima 30 s.
+- Clientes: só o tipo `simples` é gerado; `comum`, `premium`, `vip` existem como dado, inativos, com `chance: null`.
+- Penalidade de funcionário fora da especialidade: 0.2 como dado (D-237/D-247), sem efeito em jogo.
+- Escada: planta mantida; ligação por coluna pé ↔ chegada; corpo da escada é obstáculo (não andável).
+- Balão "?" e anel: representação provisória, não é a interface final.

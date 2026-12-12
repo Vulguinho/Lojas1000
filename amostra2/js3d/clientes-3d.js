@@ -1,0 +1,73 @@
+// Lojas 1000 — M5.1: REPRESENTAÇÃO visual provisória dos clientes: boneco de caixas + balão "?" com anel de paciência.
+// Anel: canvas pequeno por cliente, redesenhado só quando muda de degrau (leve no celular). Na última tentativa só o "?" treme.
+import * as THREE from './vendor/three.module.min.js';
+import { TIPOS_CLIENTE, CLIENTES } from '../dados/clientes.js';
+import { visualAndar } from './tiles-andar.js';
+import { ALTURA_PAV } from './dados-loja-3d.js';
+
+export function criarClientes3D({ grupos, alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia }) {
+  // um subgrupo por pavimento: acompanha a transição de câmera e a ocultação do andar (o boneco herda do grupo)
+  const sub = {};
+  for (const [pav, g] of Object.entries(grupos)) { sub[pav] = new THREE.Group(); sub[pav].name = 'clientes'; g.add(sub[pav]); }
+  const bonecos = new Map();
+  const texInterrog = {};
+  function interrogTex(urgente) {
+    const ch = urgente ? 'u' : 'n'; if (texInterrog[ch]) return texInterrog[ch];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+    g.fillStyle = urgente ? '#ff1a1a' : '#fff'; g.beginPath(); g.arc(32, 32, 21, 0, Math.PI * 2); g.fill();
+    g.fillStyle = urgente ? '#fff' : '#1b1b1b'; g.font = 'bold 34px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 32, 34);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return (texInterrog[ch] = t);
+  }
+  const corDe = f => cores.find(c => f >= c.min) || cores[cores.length - 1];
+  function desenharAnel(b, fracao) {
+    const d = b.userData, passo = Math.ceil(fracao * 40), cor = corDe(fracao);
+    if (d.passo === passo && d.cor === cor.cor) return;
+    d.passo = passo; d.cor = cor.cor;
+    const g = d.ctx; g.clearRect(0, 0, 64, 64);
+    g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(32, 32, 27, 0, Math.PI * 2); g.stroke();
+    if (passo > 0) { g.strokeStyle = cor.cor; g.beginPath(); g.arc(32, 32, 27, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * passo / 40); g.stroke(); }
+    d.texAnel.needsUpdate = true;
+  }
+  function criar(o) {
+    const g = new THREE.Group(), geos = [], mats = [];
+    const cor = (TIPOS_CLIENTE[o.tipo] || {}).cor || '#888';
+    const parte = (w, h, d, c, y) => { const geo = new THREE.BoxGeometry(w, h, d), mat = new THREE.MeshLambertMaterial({ color: c, flatShading: true }); const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); geos.push(geo); mats.push(mat); return m; };
+    parte(0.46, 0.7, 0.3, cor, 0.35);
+    parte(0.32, 0.32, 0.32, '#e8c9a8', 0.86);
+    parte(0.12, 0.05, 0.05, '#1b1b1b', 0.88).position.z = 0.17; // frente
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const texAnel = new THREE.CanvasTexture(cv); texAnel.colorSpace = THREE.SRGBColorSpace;
+    const anel = new THREE.Sprite(new THREE.SpriteMaterial({ map: texAnel, transparent: true, depthTest: false }));
+    anel.scale.set(0.72, 0.72, 1); anel.position.y = 1.5; anel.renderOrder = 900;
+    const interrog = new THREE.Sprite(new THREE.SpriteMaterial({ map: interrogTex(false), transparent: true, depthTest: false }));
+    interrog.scale.set(0.72, 0.72, 1); interrog.position.y = 1.5; interrog.renderOrder = 901;
+    const balao = new THREE.Group(); balao.add(anel, interrog); balao.visible = false; g.add(balao);
+    g.userData = { balao, anel, interrog, ctx: cv.getContext('2d'), texAnel, passo: -1, cor: null, urgente: false,
+      dispose: () => { geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); anel.material.dispose(); interrog.material.dispose(); texAnel.dispose(); } };
+    return g;
+  }
+  // `indicador(o)` → null (sem balão) | { fracao, ultima }. `t` = segundos (para piscar/tremer).
+  function aplicar(ocupantes, indicador = () => null, t = 0) {
+    const ids = new Set(ocupantes.map(o => o.clienteId));
+    for (const [id, b] of bonecos) if (!ids.has(id)) { b.parent && b.parent.remove(b); b.userData.dispose(); bonecos.delete(id); }
+    for (const o of ocupantes) {
+      let b = bonecos.get(o.clienteId);
+      const v = visualAndar(o, alturaPav);
+      if (!b) { b = criar(o); bonecos.set(o.clienteId, b); sub[v.pav].add(b); }
+      else if (b.parent !== sub[v.pav]) sub[v.pav].add(b); // subiu/desceu a escada: passa para o grupo do andar onde aparece
+      b.userData.andar = v.pav;
+      b.position.set(o.posicao.x, v.y, o.posicao.y);
+      if (o.direcao.dx || o.direcao.dy) b.rotation.y = Math.atan2(o.direcao.dx, o.direcao.dy);
+      const d = b.userData, ind = indicador(o);
+      d.balao.visible = !!ind; d.ind = ind;
+      if (!ind) continue;
+      desenharAnel(b, ind.fracao);
+      const pisca = ind.ultima || corDe(ind.fracao).pisca;
+      d.anel.visible = !pisca || Math.floor(t * 4) % 2 === 0;           // vermelho piscando (≤ 9% e na última tentativa)
+      if (d.urgente !== ind.ultima) { d.urgente = ind.ultima; d.interrog.material.map = interrogTex(ind.ultima); d.interrog.material.needsUpdate = true; }
+      d.interrog.position.x = ind.ultima ? Math.sin(t * 45) * 0.05 : 0; // só o "?" treme
+    }
+  }
+  const info = id => { const b = bonecos.get(id); if (!b) return null; const d = b.userData; return { andar: d.andar, balao: d.balao.visible, cor: d.cor, passo: d.passo, anelVisivel: d.anel.visible, urgente: d.urgente, tremorX: d.interrog.position.x, bonecoX: b.position.x }; };
+  return { aplicar, quantidade: () => bonecos.size, balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
+}
