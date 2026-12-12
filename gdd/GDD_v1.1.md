@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | Lojas 1000 |
 | **Versão do documento** | 1.1 (consolidação das respostas à v1.0; a v1.0 segue salva em `GDD_v1.0.md`) |
-| **Última atualização** | 11/12/2026 |
+| **Última atualização** | 12/12/2026 |
 | **Status do projeto** | Prototipagem: protótipo jogável em HTML, CSS e JavaScript, no navegador de celular e tablet (D-101). Desenvolvimento só pelo celular e tablet por enquanto (D-435); Unity no futuro (D-436). 1ª etapa: ter o jogo rodando (D-432). Sem lançamento antes de estar 100% (D-431) |
 | **Prioridade atual** | Gestão e evolução de **uma única loja** (D-033); mecânicas de gameplay antes do refinamento gráfico (D-102) |
 | **Fora do escopo inicial** | Filiais (ideia de longo prazo) e expansão física da loja (fora do escopo atual, passível de reconsideração; D-134). Ver seção 13. Versão para PC: depois (D-438). Rankings entre jogadores: descartados (D-430) |
@@ -2240,6 +2240,14 @@ Lista de apoio para as próximas conversas de definição, **focada na prioridad
 
 ---
 
+### Complemento aprovado — planta superior e ilha de ventiladores (12/12/2026; D-476 a D-479)
+
+O desenho do responsável do piso superior é a referência prioritária de **disposição**, enquanto os estudos anteriores são referências de **acabamento gráfico**. A planta de trabalho do Codex coloca o refeitório numa extensão à esquerda, no **mesmo nível** do superior; estoque compacto ao fundo, caixas e área operacional ao fundo à direita, área construtível cinza, vão compacto da escada à frente esquerda, e parapeito frontal de vidro voltado para a entrada. A fila, com delimitadores baixos, começa após o desembarque e contorna a área comercial até o caixa; deve deixar passagem independente e acessos livres. As coordenadas do estudo e os 120 tiles construtíveis são **proposta técnica do Codex**, não medidas irrevogavelmente aprovadas ou verificadas em jogo.
+
+**Ilha promocional planejada (não implementar ainda):** na região de passagem livre, reservar local para uma exibição física de caixas de ventiladores, sem obstruir circulação, fila, estoque ou refeitório. Duas camadas de profundidade com quatro níveis verticais de caixas, contagem frontal de baixo para cima **5 + 4 + 3 + 2** e a mesma estrutura atrás (**28 caixas ao todo**). Embalagens fictícias inspiradas na aparência geral de caixas de ventilador populares: laterais azul-claro e topo/detalhes brancos, **sem nome, logo ou reprodução literal de marca real**. Ventilador de amostra **preto** sobre o conjunto, hélice girando, cabeça oscilando lateralmente e efeito discreto de vento que acompanha a direção. Faixa diagonal com o texto **“CAIXAS EM PROMOÇÃO”**. Considerar peça decorativa/visual; não criar novas regras de venda, preços ou mecânica econômica. Dimensões exatas, coordenadas e espaço seguro para circulação ficam pendentes de validação na planta.
+
+---
+
 ## 17. Registro de decisões
 
 Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-008 a D-031 foram confirmadas anteriormente e incorporadas em 05/12/2026 (v0.2). Decisões D-032 a D-044 foram incorporadas em 05/12/2026 (v0.3). Decisões D-045 a D-050 foram incorporadas em 06/12/2026 (v0.4). Decisões D-051 a D-057 foram incorporadas em 06/12/2026 (v0.5). Decisões D-058 a D-069 foram incorporadas em 06/12/2026 (v0.6). Decisões D-070 a D-078 foram incorporadas em 06/12/2026 (v0.7). Decisões D-079 a D-087 foram incorporadas em 06/12/2026 (v0.8). Decisões D-088 a D-100 foram incorporadas em 06/12/2026 (v0.9) como **alterações que substituem definições anteriores** (D-010 e parte de D-019). Decisões D-101 a D-135 foram incorporadas em 06/12/2026 (v1.0), a partir das definições do protótipo aprovadas pelo responsável. **D-115** não é usada (foi unida a D-114 durante a revisão das propostas). **D-126** está reservada para a reposição física, que **permanece pendente** e não é uma regra (ver seção 8). 🔄 *Pendência fechada por D-398 (08/12/2026).* D-136 a D-449 foram incorporadas em 07/12/2026 e 08/12/2026, na própria v1.0, e consolidadas na **v1.1 (08/12/2026)**. Escolhas delegadas (revisáveis): D-406, D-408, D-415, D-416.
@@ -2724,6 +2732,11 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 
 | D-474 | 11/12/2026 | **Duração do recrutamento por televisão:** exatamente **2 dias do jogo** entre o início da campanha de TV e a revelação de seus três candidatos (ex.: dia 3 → dia 5). | 7 | Atualiza a pendência de D-467 somente para televisão. Duração de panfletagem/jornal e validade das ofertas continuam a definir; não confundir com os antigos valores ilustrativos de teste. |
 | D-475 | 11/12/2026 | **Exclusividade de campanha em andamento:** no máximo **uma campanha de recrutamento ativa por vez**, independentemente da modalidade. Após a revelação dos três candidatos, considera-se concluída e outra pode começar, mesmo com ofertas anteriores ainda válidas. | 7 | Complementa D-467; preserva o limite de uma campanha de TV por mês (D-468). |
+
+| D-476 | 12/12/2026 | **Planta do piso superior conforme desenho do responsável:** área comercial central cinza e construtível; vão compacto da escada na frente esquerda; parapeito frontal de vidro voltado à entrada; estoque pequeno ao fundo; balcão de caixas ao fundo direito, operadoras atrás dele, mesa do gerente, impressora e equipamentos de retirada de dinheiro na retaguarda. | 4, 5, 13 | Desenho manual prevalece na organização visual; posições técnicas exatas exigem validação e alinhamento físico do acesso pela escada; não autoriza implementação automática. |
+| D-477 | 12/12/2026 | **Refeitório como extensão lateral à esquerda do piso superior, na mesma altura e diretamente conectado**, sem mezanino, rampa ou degraus. | 5, 8, 13 | Preservar funcionamento interno aprovado do refeitório; ajustar acessos conforme a geometria final. |
+| D-478 | 12/12/2026 | **Fila lateral contínua:** contorna a área construtível até o balcão dos caixas, com delimitadores baixos e faixa protegida contra construção; acesso à escada, passagem alternativa, estoque e refeitório permanecem livres. | 5, 6, 13 | O traçado do Codex é referência aprovada em conceito, condicionado à circulação real; não antecipar o sistema de pagamentos. |
+| D-479 | 12/12/2026 | **Exposição decorativa futura de ventiladores na passagem livre:** duas pilhas com 5, 4, 3 e 2 caixas por camada, uma na frente e outra atrás (28 caixas); embalagens fictícias azul-claras com detalhes brancos, sem marca real; ventilador preto demonstrativo no topo, hélices e oscilação animadas, vento discreto e faixa diagonal “CAIXAS EM PROMOÇÃO”. | 4, 5, 13 | Planejamento visual apenas; implantar futuramente sem bloquear acessos, fila ou área comercial. Medidas/posição e animação a definir e testar. |
 
 ---
 
