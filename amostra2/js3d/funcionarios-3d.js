@@ -50,6 +50,23 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
       posar(b, p, p.x, p.y, p.dx, p.dy);
     }
   }
-  return { aplicar, atualizarPoses, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
+  // Raycast apenas nos bonecos visíveis (não seleciona móveis nem pessoas do outro andar).
+  const raySelecao = new THREE.Raycaster();
+  function selecionarNoPonto(ndc, camera, ocupantes) {
+    const objs = [...bonecos.values()].map(b => b.obj).filter(o => o.visible && o.parent && o.parent.parent?.visible);
+    camera.updateMatrixWorld();
+    camera.parent?.updateMatrixWorld(true);
+    const root = Object.values(sub)[0]?.parent?.parent;
+    root?.updateMatrixWorld(true);
+    raySelecao.setFromCamera(ndc, camera);
+    for (const hit of raySelecao.intersectObjects(objs, true)) {
+      let obj = hit.object;
+      while (obj && obj.userData.contratadoId === undefined) obj = obj.parent;
+      const id = obj?.userData.contratadoId;
+      if (id != null && ocupantes.some(o => o.contratadoId === id)) return id;
+    }
+    return null;
+  }
+  return { aplicar, atualizarPoses, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
     andarDe: id => { const g = (bonecos.get(id) || {}).obj; if (!g) return null; return Object.keys(sub).find(p => sub[p] === g.parent) || null; } };
 }
