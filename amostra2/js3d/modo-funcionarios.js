@@ -36,6 +36,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   fechar.setAttribute('aria-label', 'Fechar modo funcionários'); fechar.textContent = '×'; fechar.hidden = true;
   raiz.append(painel,barra,fechar);
   let id = null, categoria = 'vendedores', retorno = null, relogio = 0, anterior = '';
+  let zoomManual = false;
   const ocupantes = () => funcionarios.ocupantesRef();
   const contratado = cid => recrutamento()?.estado()?.contratados?.find(c => c.contratadoId === cid);
   const vivo = cid => ocupantes().find(o => o.contratadoId === cid);
@@ -53,7 +54,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     }
   }
   function sair() {
-    id = null; painel.hidden = barra.hidden = fechar.hidden = true;
+    id = null; zoomManual = false; painel.hidden = barra.hidden = fechar.hidden = true;
     anterior = '';
     restaurar();
   }
@@ -105,7 +106,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     if (!ativo()) {
       retorno = { zoom: zoomMag.zoom, azimute: cameraEstado.azimute };
     }
-    id = cid;
+    id = cid; zoomManual = false;
     categoria = categoriaFuncionario(vivo(cid));
     painel.hidden = barra.hidden = fechar.hidden = false;
     relogio = 0; anterior = '';
@@ -131,6 +132,26 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   // Hook de projeção/raycast: recebe apenas personagens efetivamente presentes.
   function selecionarObjeto(pt) { return representacao.selecionarNoPonto(pt,cam,ocupantes()); }
 
+  // A pinça durante o seguimento usa o mesmo zoom magnético da navegação normal.
+  // Uma nova seleção de carta restaura o acompanhamento automático no andar do funcionário.
+  function iniciarPinca() {
+    if (!ativo()) return;
+    if (!zoomManual) zoomMag.definirZoom(cameraEstado.zoom);
+    zoomManual = true;
+    zoomMag.iniciarGesto();
+  }
+  function ampliar(fator) {
+    if (!ativo()) return;
+    if (!zoomManual) iniciarPinca();
+    zoomMag.processarPinca(fator);
+  }
+  function finalizarPinca() { if (ativo() && zoomManual) zoomMag.finalizarGesto(); }
+  function ampliarRoda(fator) {
+    if (!ativo()) return;
+    if (!zoomManual) zoomMag.definirZoom(cameraEstado.zoom);
+    zoomManual = true;
+    zoomMag.processarRoda(fator);
+  }
   function atualizar(dt) {
     if (!ativo()) return false;
     const o=vivo(id);
@@ -140,20 +161,26 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     const obj=representacao.objeto(id);
     if (!obj) return false;
     const pav = representacao.andarDe(id) || o.pavimento;
-    mudarPiso(pav);
+    if (zoomManual) zoomMag.atualizar(performance.now());
+    // A faixa de transição já existe no zoom magnético (1,04 a 1,22).
+    // Além dela o térreo se torna visível, mesmo que o funcionário continue no superior.
+    const pavVisivel = zoomManual ? (zoomMag.mix >= 0.5 ? 'terreo' : 'superior') : pav;
+    mudarPiso(pavVisivel);
     const pos=obj.getWorldPosition(cameraEstado.alvo.clone());
     // Centraliza na faixa de cena livre do painel lateral sem alterar azimute.
     const offset = Math.min(innerWidth*0.13,90) * (36/Math.max(1,innerHeight));
     pos.x -= Math.cos(cameraEstado.azimute)*offset;
     pos.z += Math.sin(cameraEstado.azimute)*offset;
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
-    cameraEstado.alvo.lerp(pos,alfa);
-    const alvoZoom = Math.max(cameraEstado.zoomMin, Math.min(cameraEstado.zoomMax, pav==='terreo' ? 2.05 : 1.85));
+    if (pavVisivel === pav) cameraEstado.alvo.lerp(pos,alfa);
+    // O gesto do usuário não pode ser anulado pelo zoom de seguimento.
+    const alvoZoom = zoomManual ? zoomMag.zoom :
+      Math.max(cameraEstado.zoomMin, Math.min(cameraEstado.zoomMax, pav==='terreo' ? 2.05 : 1.85));
     cameraEstado.zoom += (alvoZoom-cameraEstado.zoom)*alfa;
     atualizarCamera(innerWidth/innerHeight);
     relogio += dt;
     if (relogio > .18) { relogio=0; desenharPainel(o); }
     return true;
   }
-  return { selecionar, sair, ativo, estado, atualizar, atualizarBarra: () => { if (ativo()) desenharBarra(); } };
+  return { selecionar, sair, ativo, estado, atualizar, iniciarPinca, ampliar, finalizarPinca, ampliarRoda, atualizarBarra: () => { if (ativo()) desenharBarra(); } };
 }
