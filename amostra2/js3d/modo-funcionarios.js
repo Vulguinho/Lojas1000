@@ -36,7 +36,6 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   fechar.setAttribute('aria-label', 'Fechar modo funcionários'); fechar.textContent = '×'; fechar.hidden = true;
   raiz.append(painel,barra,fechar);
   let id = null, categoria = 'vendedores', retorno = null, relogio = 0, anterior = '';
-  let zoomManual = false;
   const ocupantes = () => funcionarios.ocupantesRef();
   const contratado = cid => recrutamento()?.estado()?.contratados?.find(c => c.contratadoId === cid);
   const vivo = cid => ocupantes().find(o => o.contratadoId === cid);
@@ -54,7 +53,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     }
   }
   function sair() {
-    id = null; zoomManual = false; painel.hidden = barra.hidden = fechar.hidden = true;
+    id = null; painel.hidden = barra.hidden = fechar.hidden = true;
     anterior = '';
     restaurar();
   }
@@ -106,7 +105,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     if (!ativo()) {
       retorno = { zoom: zoomMag.zoom, azimute: cameraEstado.azimute };
     }
-    id = cid; zoomManual = false;
+    id = cid;
     categoria = categoriaFuncionario(vivo(cid));
     painel.hidden = barra.hidden = fechar.hidden = false;
     relogio = 0; anterior = '';
@@ -132,26 +131,6 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   // Hook de projeção/raycast: recebe apenas personagens efetivamente presentes.
   function selecionarObjeto(pt) { return representacao.selecionarNoPonto(pt,cam,ocupantes()); }
 
-  // A pinça durante o seguimento usa o mesmo zoom magnético da navegação normal.
-  // Uma nova seleção de carta restaura o acompanhamento automático no andar do funcionário.
-  function iniciarPinca() {
-    if (!ativo()) return;
-    if (!zoomManual) zoomMag.definirZoom(cameraEstado.zoom);
-    zoomManual = true;
-    zoomMag.iniciarGesto();
-  }
-  function ampliar(fator) {
-    if (!ativo()) return;
-    if (!zoomManual) iniciarPinca();
-    zoomMag.processarPinca(fator);
-  }
-  function finalizarPinca() { if (ativo() && zoomManual) zoomMag.finalizarGesto(); }
-  function ampliarRoda(fator) {
-    if (!ativo()) return;
-    if (!zoomManual) zoomMag.definirZoom(cameraEstado.zoom);
-    zoomManual = true;
-    zoomMag.processarRoda(fator);
-  }
   function atualizar(dt) {
     if (!ativo()) return false;
     const o=vivo(id);
@@ -161,32 +140,23 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     const obj=representacao.objeto(id);
     if (!obj) return false;
     const pav = representacao.andarDe(id) || o.pavimento;
-    if (zoomManual) zoomMag.atualizar(performance.now());
-    // No acompanhamento do superior, o enquadramento aprovado chega a 1,85×.
-    // Só um zoom adicional ultrapassa esse limite e revela o térreo.
-    // O zoom da navegação normal conserva sua própria faixa magnética.
-    const limiteSuperiorSeguimento = 1.85;
-    const pavVisivel = zoomManual && pav === 'superior' && zoomMag.zoom > limiteSuperiorSeguimento + 0.02
-      ? 'terreo' : pav;
-    mudarPiso(pavVisivel);
+    // A câmera segue o pavimento real do funcionário; pinça não muda o foco neste modo.
+    mudarPiso(pav);
     const pos=obj.getWorldPosition(cameraEstado.alvo.clone());
     // Centraliza na faixa de cena livre do painel lateral sem alterar azimute.
     const offset = Math.min(innerWidth*0.13,90) * (36/Math.max(1,innerHeight));
     pos.x -= Math.cos(cameraEstado.azimute)*offset;
     pos.z += Math.sin(cameraEstado.azimute)*offset;
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
-    // Ao ultrapassar o limite superior, conserva a região X/Z observada
-    // mas leva a altura de enquadramento para o pavimento inferior.
-    if (pavVisivel !== pav) pos.y = 0;
     cameraEstado.alvo.lerp(pos,alfa);
-    // O gesto do usuário não pode ser anulado pelo zoom de seguimento.
-    const alvoZoom = zoomManual ? zoomMag.zoom :
-      Math.max(cameraEstado.zoomMin, Math.min(cameraEstado.zoomMax, pav==='terreo' ? 2.05 : 1.85));
+    // Aproximação visual ~25% maior que a anterior (não altera regras do jogo).
+    const zoomAnterior = pav === 'terreo' ? 2.05 : 1.85;
+    const alvoZoom = Math.min(cameraEstado.zoomMax, zoomAnterior * 1.25);
     cameraEstado.zoom += (alvoZoom-cameraEstado.zoom)*alfa;
     atualizarCamera(innerWidth/innerHeight);
     relogio += dt;
     if (relogio > .18) { relogio=0; desenharPainel(o); }
     return true;
   }
-  return { selecionar, sair, ativo, estado, atualizar, iniciarPinca, ampliar, finalizarPinca, ampliarRoda, atualizarBarra: () => { if (ativo()) desenharBarra(); } };
+  return { selecionar, sair, ativo, estado, atualizar, atualizarBarra: () => { if (ativo()) desenharBarra(); } };
 }
