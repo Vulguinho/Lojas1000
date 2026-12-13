@@ -109,5 +109,5 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
         estrutura: p ? p.estruturaId : null, foraDaEspecialidade: p ? !compat(o, p) : null };
     });
   }
-  return { reavaliar, tick, resumo, estadoDe, tilesReservados, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
+  return { reavaliar, tick, resumo, estadoDe, distancia, tilesReservados, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
 }

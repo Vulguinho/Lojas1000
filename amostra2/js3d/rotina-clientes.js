@@ -1,15 +1,19 @@
 // Lojas 1000 — M5.1/M5.2: ROTINA dos clientes (lógica pura). Chega pela entrada (térreo) → escolhe um expositor em QUALQUER
 // pavimento (subindo a escada se preciso) → vai a um tile livre perto dele → observa circulando devagar (balão "?" + paciência)
 // → paciência acaba: ÚLTIMA TENTATIVA curta em outro expositor → sai pela entrada (descendo a escada se estiver em cima).
-// Vários clientes por expositor (cada um no seu tile). NÃO há atendimento, negociação, venda ou fila.
+// Vários clientes por expositor (cada um no seu tile). A reserva não inicia atendimento.
 import { CLIENTES } from '../dados/clientes.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], config = CLIENTES, rng = Math.random }) {
+export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, config = CLIENTES, rng = Math.random }) {
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
   const igual = (a, b) => a && b && a.x === b.x && a.y === b.y;
-  const em = (o, st) => { o.estadoCliente = st; };
+  function em(o, st) {
+    if (st !== 'sendo_atendido') delete o.rotina.vendedorId;
+    o.rotina.esperaSeg = 0;
+    o.estadoCliente = st;
+  }
   const [cMin, cMax] = config.circulacaoIntervaloSeg;
   const pausa = () => cMin + rng() * (cMax - cMin);
   const ATIVOS = new Set(['procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa']);
@@ -123,6 +127,8 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
       liberarPosto(c); movimento.parar(c.contratadoId); c.rotina.retentar = 0;
       if (ultima) { const m = escolher(c); if (m) irPara(c, m); } else em(c, 'procurando'); // expositor removido: procura outro (ou sai)
     }
+    // Obras e mudanças de equipe podem invalidar uma reserva já feita.
+    reservarAtendimentos(true);
   }
 
   function tick(dt) {
@@ -144,6 +150,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
         const m = escolher(c); if (m) irPara(c, m);
       }
       else if (e === 'aguardando_atendimento') {
+        c.rotina.esperaSeg = (c.rotina.esperaSeg ?? 0) + dt;
         if (c.ordem || c.proximo || c.transito) continue;
         if (!noPonto(c)) { // ordem de circulação não concluída: fica perto do produto, senão volta ao ponto de espera
           const p = postos.obter(c.rotina.postoId);
@@ -157,6 +164,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
       }
       else if (e === 'saindo') sair(c, dt);
     }
+    reservarAtendimentos();
   }
 
   // fração (0..1) mostrada no indicador: paciência principal, ou o período da última tentativa
@@ -165,20 +173,72 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     if (c.estadoCliente === 'ultima_tentativa') return { fracao: Math.max(0, c.rotina.ultima / config.ultimaTentativaSeg), ultima: true };
     return { fracao: Math.max(0, Math.min(1, c.rotina.paciencia / config.pacienciaSeg)), ultima: false };
   }
-  // Gancho inativo. A reserva é do par de IDs, independente da posição visual.
+  // D-481 a D-485. Um único vínculo por cliente, sem emitir ordens de movimento.
+  function reservarAtendimentos(revalidar = false) {
+    if (!refs().some(c => c.estadoCliente === 'aguardando_atendimento')) return;
+    const livres = new Map(vendedores().filter(v => v.funcao === 'vendedor').map(v => [v.contratadoId, v]));
+    const pendentes = [];
+    for (const c of refs()) {
+      const r = c.rotina;
+      if (c.estadoCliente === 'sendo_atendido') {
+        livres.delete(r.vendedorId);
+        continue;
+      }
+      if (c.estadoCliente !== 'aguardando_atendimento') continue;
+      const atual = livres.get(r.vendedorId);
+      if (atual && (!revalidar || distancia(atual, postos.obter(r.postoId), c.tile) != null)) {
+        livres.delete(r.vendedorId);
+        continue;
+      }
+      delete r.vendedorId;
+      pendentes.push(c);
+    }
+    if (!livres.size || !pendentes.length) return;
+
+    // Calcular cada rota no máximo uma vez nesta rodada. Ignorar pares sem caminho.
+    const opcoes = [];
+    for (const c of pendentes) {
+      const posto = postos.obter(c.rotina.postoId);
+      if (!posto) continue;
+      for (const v of livres.values()) {
+        const especialista = v.especialidade === posto.categoria;
+        if (!especialista && c.rotina.paciencia > config.pacienciaSeg / 2) continue;
+        const passos = distancia(v, posto, c.tile);
+        if (passos != null) opcoes.push({ c, v, especialista, passos });
+      }
+    }
+
+    // A faixa parte do mínimo elegível, evitando encadear 20%, 30% e 40%.
+    // Empates exatos mantêm a ordem estável dos clientes e da equipe ativa.
+    while (opcoes.length) {
+      const minima = Math.min(...opcoes.map(o => o.c.rotina.paciencia));
+      const faixa = opcoes.filter(o => o.c.rotina.paciencia <= minima + config.pacienciaSeg / 10 + 1e-9);
+      const melhores = new Map();
+      for (const o of faixa) {
+        const atual = melhores.get(o.c);
+        if (!atual || (o.especialista && !atual.especialista) ||
+            (o.especialista === atual.especialista && o.passos < atual.passos)) melhores.set(o.c, o);
+      }
+      const { c, v } = [...melhores.values()].sort((a, b) =>
+        b.c.rotina.esperaSeg - a.c.rotina.esperaSeg || a.passos - b.passos)[0];
+      c.rotina.vendedorId = v.contratadoId;
+      for (let i = opcoes.length - 1; i >= 0; i--)
+        if (opcoes[i].c === c || opcoes[i].v === v) opcoes.splice(i, 1);
+    }
+  }
+
+  // Gancho futuro, sem chamada automática. Só aceita o par já reservado.
   function marcarAtendimento(id, vendedorId) {
     const c = refs().find(x => x.clienteId === id);
-    if (!c || !noPonto(c) || c.estadoCliente !== 'aguardando_atendimento') return false;
+    if (!c || c.rotina.vendedorId !== vendedorId || !noPonto(c) || c.estadoCliente !== 'aguardando_atendimento') return false;
     if (!vendedores().some(v => v.contratadoId === vendedorId && v.funcao === 'vendedor')) return false;
-    if (refs().some(x => x.estadoCliente === 'sendo_atendido' && x.rotina.vendedorId === vendedorId)) return false;
-    c.rotina.vendedorId = vendedorId;
     movimento.parar(c.contratadoId);
     em(c, 'sendo_atendido');
     return true;
   }
 
   const chamar = () => clientes.criar();
-  const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));
+  const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, vendedorId: c.rotina.vendedorId ?? null, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));
   return { tick, chamar, reavaliar, resumo, indicador, marcarAtendimento, automatico: () => auto, definirAutomatico: v => { auto = !!v; acum = 0; }, saidas: () => saiu,
     tilesEsperando: () => new Set(refs().filter(c => c.rotina.tile && c.rotina.pav).map(c => kp(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y))) };
 }
