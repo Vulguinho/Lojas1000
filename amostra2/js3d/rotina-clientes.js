@@ -7,7 +7,7 @@ import { criarAproximacao, distanciaGrade } from './aproximacao.js';
 import { CLIENTES } from '../dados/clientes.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, lateralFila, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
   const historico = [];
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
@@ -40,7 +40,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
   }
 
   function liberarPosto(c) { delete c.rotina.vendedorId; c.rotina.postoId = null; c.rotina.tile = null; c.rotina.pav = null; c.rotina.tentativas = 0; c.fatorVelocidade = 1; }
-  function iniciarSaida(c) { liberarPosto(c); movimento.parar(c.contratadoId); em(c, 'saindo'); c.rotina.retentar = 0; c.rotina.tSaida = 0; }
+  function iniciarSaida(c) { liberarPosto(c); movimento.parar(c.contratadoId); em(c, 'saindo'); c.rotina.retentar = 0; }
   function evitar(c, postoId) { if (postoId) c.rotina.bloqueios.set(postoId, config.bloqueioPostoSeg); }
 
   // tiles livres na região de um expositor (qualquer pavimento): andáveis, até `raioCirculacao` dos acessos,
@@ -106,8 +106,6 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     c.fatorVelocidade = 1;
   }
   function sair(c, dt) {
-    if (!c.transito && c.pavimento === 'terreo') c.rotina.tSaida += dt;
-    if (c.rotina.tSaida > config.saidaMaxSeg) { clientes.remover(c.contratadoId); saiu++; return; } // nunca prende a entrada
     if (c.ordem || c.proximo || c.transito) return;
     if (c.pavimento === 'terreo' && clientes.naEntrada(c.tile.x, c.tile.y)) { clientes.remover(c.contratadoId); saiu++; return; }
     if ((c.rotina.retentar -= dt) > 0) return;
@@ -119,6 +117,30 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     }
     if (melhor) movimento.ordenar(c.contratadoId, { x: melhor.t.x, y: melhor.t.y, pav: 'terreo' });
   }
+  // D-447. A fila física é delimitada e bloqueada no grafo. Usar a lateral
+  // pública junto à abertura, sem ocupar o patamar ou entrar no balcão.
+  function irAoCaixa(c, dt) {
+    if (c.ordem || c.proximo || c.transito) return;
+    if (noPonto(c)) { em(c, 'aguardando_caixa'); return; }
+    const r = c.rotina;
+    r.tile = r.pav = null;
+    if ((r.retentar -= dt) > 0) return;
+    r.retentar = config.esperaRetentativaSeg;
+    if (c.pavimento === 'terreo' && !movimento.podeSubir(c)) return;
+    const ocupados = tilesVendedores();
+    const x = lateralFila.x - 1;
+    for (let y = lateralFila.y + lateralFila.h - 1; y >= lateralFila.y - 1; y--) {
+      if (ocupados.has(kp('superior', x, y))) continue;
+      if (refs().some(o => o !== c && o.rotina.pav === 'superior' &&
+          o.rotina.tile?.x === x && o.rotina.tile.y === y)) continue;
+      if (movimento.ordenar(c.contratadoId, { x, y, pav: 'superior' }).ok) {
+        r.tile = { x, y };
+        r.pav = 'superior';
+        return;
+      }
+    }
+  }
+
   // paciência principal acabou: uma única tentativa curta em OUTRO expositor (qualquer pavimento); a paciência não volta
   function ultimaTentativa(c) {
     const anterior = c.rotina.postoId;
@@ -150,8 +172,17 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
       for (const [id, v] of c.rotina.bloqueios) { if (v - dt <= 0) c.rotina.bloqueios.delete(id); else c.rotina.bloqueios.set(id, v - dt); }
       const e = c.estadoCliente;
       if (e === 'resultado') {
-        // Janela de inspeção sem deslocamento nem ocupação permanente de uma vaga.
-        if ((c.rotina.exibirSeg -= dt) <= 0) clientes.remover(c.contratadoId);
+        if ((c.rotina.exibirSeg -= dt) > 0) continue;
+        if (c.rotina.resultado.sucesso) {
+          em(c, 'indo_ao_caixa');
+          c.rotina.retentar = 0;
+        } else iniciarSaida(c);
+        continue;
+      }
+      if (e === 'aguardando_caixa' && noPonto(c)) continue;
+      if (e === 'indo_ao_caixa' || e === 'aguardando_caixa') {
+        if (e === 'aguardando_caixa') em(c, 'indo_ao_caixa');
+        irAoCaixa(c, dt);
         continue;
       }
       if (e === 'sendo_atendido') {

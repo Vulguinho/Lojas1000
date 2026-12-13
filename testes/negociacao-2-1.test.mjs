@@ -94,7 +94,8 @@ for (const piso of ['terreo','superior']) {
     r.tick(0);
     assert.equal(outro.estadoCliente, 'sendo_atendido');
     r.tick(4);
-    assert.deepEqual(lista, [outro]);
+    assert.deepEqual(lista, [c, outro]);
+    assert.equal(c.estadoCliente, 'saindo');
     assert.equal(r.resultados().length, 1);
   });
 }
@@ -138,7 +139,8 @@ for (const piso of ['terreo', 'superior']) {
     assert.equal(r.resultados()[0].tentativas, 2);
     assert.equal(r.resultados()[0].emoji, '😊');
     r.tick(4);
-    assert.equal(lista.length, 0);
+    assert.equal(lista.length, 1);
+    assert.equal(c.estadoCliente, 'indo_ao_caixa');
   });
 }
 

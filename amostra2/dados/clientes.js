@@ -8,9 +8,9 @@ export const TIPOS_CLIENTE = {
   vip:     { rotulo: 'VIP',     ativo: false, chance: null, cor: '#d9b44a', observacao: 'roupas nobres, anda devagar (D-266)' },
 };
 
-// Estados: chegando · procurando · indo_ao_setor · aguardando_atendimento (balão "?" — D-128) · sendo_atendido · resultado ou saindo.
+// Estados: chegando · procurando · indo_ao_setor · aguardando_atendimento (balão "?" — D-128) · sendo_atendido · resultado → saída ou acesso ao caixa.
 // Reservados (NÃO implementados): no_caixa, satisfeito, insatisfeito.
-export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'sendo_atendido', 'resultado', 'saindo'];
+export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'sendo_atendido', 'resultado', 'saindo', 'indo_ao_caixa', 'aguardando_caixa'];
 export const ESTADOS_CLIENTE_RESERVADOS = ['no_caixa', 'satisfeito', 'insatisfeito'];
 
 export const CLIENTES = {
@@ -22,7 +22,6 @@ export const CLIENTES = {
   esperaRetentativaSeg: 1,         // intervalo entre buscas de setor / tentativas de sair
   maxTentativasPorPosto: 3,        // ordens falhas seguidas até evitar o posto por um tempo
   bloqueioPostoSeg: 15,            // TESTE
-  saidaMaxSeg: 30,                 // TESTE: se não conseguir chegar à saída nesse tempo, é removido (nunca bloqueia a entrada)
   raioRealocacao: 3,               // ao construírem sobre o cliente: procura tile livre até esse raio; senão é removido
   ultimaTentativaSeg: 10,          // TESTE: período curto extra após a paciência acabar (não reinicia a paciência)
   raioCirculacao: 2,               // TESTE: tiles ao redor do expositor por onde o cliente circula enquanto aguarda
