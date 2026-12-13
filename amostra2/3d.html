@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/carta3d.css">
 <link rel="stylesheet" href="css/recrutamento3d.css">
 <link rel="stylesheet" href="css/edicao3d.css">
+<link rel="stylesheet" href="css/modo-funcionarios.css">
 </head>
 <body>
 <div id="app">
@@ -55,6 +56,7 @@ import { criarClientes3D } from './js3d/clientes-3d.js';
 import { CLIENTES } from './dados/clientes.js';
 import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
+import { criarModoFuncionarios } from './js3d/modo-funcionarios.js';
 import { definicaoParaProduto } from './js3d/construcao-catalogo.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
@@ -62,6 +64,7 @@ const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (
 const montagem = document.getElementById('jogo');
 const MODO_DEBUG = new URLSearchParams(location.search).has('debug'); // controles experimentais da Etapa 4
 let hud3d = null; // HUD oficial (criado mais abaixo)
+let modoFunc = null; // D-498: modo observacional, sem interferência na lógica
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 montagem.appendChild(renderer.domElement);
@@ -331,6 +334,7 @@ function aoSoltarConstrucao() {
   else recentralizarSeNecessario();
 }
 function iniciarConstrucao(def) {
+  modoFunc?.sair();
   defConstrucao = def;
   precisaEnquadrar = true;
   construcao.iniciar(def);
@@ -437,6 +441,7 @@ function atualizarBarraEdicao() {
   barraEdicao.style.top = topo + 'px';
 }
 function iniciarEdicao(entrada) {
+  modoFunc?.sair();
   if (construcao.ativo || inspecao) return false;
   const reg = lojaConstruida.obter(entrada.objetoId);
   if (!construcao.editar(entrada, construcao.pisoAtivoNome, entrada.def, reg ? reg.rotacaoGraus : 0)) return false;
@@ -498,6 +503,7 @@ function deslocarCamera(ndcX, ndcY) {
 
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
+    if (modoFunc?.ativo()) return;
     verLojaAnim = null;
     if (cameraEmControleDaConstrucao()) { pincaNaInspecao(fatorZoom); return; }
     zoomMag.processarPinca(fatorZoom);
@@ -505,16 +511,18 @@ criarGestos2(renderer.domElement, {
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onInicioPinca() {
+    if (modoFunc?.ativo()) return;
     if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
     if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
   },
   onFimPinca() {
-    if (cameraEmControleDaConstrucao()) return;
+    if (modoFunc?.ativo() || cameraEmControleDaConstrucao()) return;
     zoomMag.finalizarGesto();
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onGiro1Dedo(dx) {
+    if (modoFunc?.ativo()) { girarCamera(dx * 0.006); return; }
     if (construcao.ativo && gestoModo !== 'camera') return;
     if (gestoModo === 'pan') return; // [AJUSTE CÂMERA] arraste sobre o piso desloca, não gira
     verLojaAnim = null;
@@ -529,7 +537,8 @@ criarGestos2(renderer.domElement, {
         if (bt) { gestoModo = 'botao'; if (bt === 'remover') pedirRemocao(); }
         else if (tocouMovel(x, y) || !(construcao.gradeAtual && construcao.gradeAtual.w)) gestoModo = 'movel';
         else gestoModo = 'camera';
-      } else if (!inspecao && pontoNoPiso(x, y)) { gestoModo = 'pan'; panInicio = pontoNoPiso(x, y); verLojaAnim = null; }
+      } else if (modoFunc?.ativo()) gestoModo = 'giro';
+      else if (!inspecao && pontoNoPiso(x, y)) { gestoModo = 'pan'; panInicio = pontoNoPiso(x, y); verLojaAnim = null; }
       else gestoModo = 'giro';
       return;
     }
@@ -573,6 +582,7 @@ window.addEventListener('mousemove', e => {
   }
 });
 renderer.domElement.addEventListener('wheel', e => {
+  if (modoFunc?.ativo()) return;
   if (cameraEmControleDaConstrucao()) { pincaNaInspecao(e.deltaY < 0 ? 1.08 : 0.93); return; }
   zoomMag.processarRoda(e.deltaY < 0 ? 1.08 : 0.93);
   camEstado.zoom = zoomMag.zoom;
@@ -643,6 +653,7 @@ const AZIMUTE_INICIAL = THREE.MathUtils.degToRad(35);
 let verLojaAnim = null;
 function verLoja(avisar) {
   if (construcao.ativo || inspecao) { avisar('Confirme ou cancele o móvel primeiro.'); return; }
+  modoFunc?.sair();
   verLojaAnim = { t0: performance.now(), z0: zoomMag.zoom, az0: camEstado.azimute, pan0: panCamera.clone() };
 }
 function nivelMaisPerto(z) {
@@ -674,8 +685,22 @@ bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
 const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
-  aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
+  aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   clientesUI: { resumo: () => rotinaCli.resumo(), chamar: () => rotinaCli.chamar(), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
+// [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
+modoFunc = criarModoFuncionarios({
+  raiz: document.getElementById('app'), canvas: renderer.domElement, cam,
+  cameraEstado: camEstado, atualizarCamera, zoomMag,
+  funcionarios: funcLoja, representacao: func3d,
+  recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
+  bloqueado: () => !!(construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto()),
+  mudarPiso: pav => {
+    const mix = pav === 'terreo' ? 1 : 0;
+    mixApresentacao = mix;
+    atualizarTransicaoPavimentos(mix);
+    if (construcao.pisoAtivoNome !== pav) construcao.definirPisoAtivo(pav);
+  },
+});
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
@@ -745,6 +770,11 @@ function animar() {
     // segue a pose de construção / retorno (ver atualizarCameraInspecao)
     atualizarTransicaoPavimentos(mixApresentacao);
     atualizarCameraInspecao(agora);
+  } else if (modoFunc?.ativo()) {
+    // O foco do funcionário tem controle exclusivo do enquadramento;
+    // a orientação orbital permanece intacta e a navegação volta ao encerrar.
+    scene.updateMatrixWorld(true);
+    modoFunc.atualizar(dt);
   } else {
     // [ETAPA 5] "Ver loja" (HUD oficial): anima zoom e azimute de volta ao enquadramento inicial
     if (verLojaAnim) {
@@ -800,6 +830,7 @@ animar();
 
 // ---------- ganchos de teste automatizado (mesmo padrão do Estudo 3D aprovado) ----------
 window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja, lojaConstruida };
+window.__modoFuncionariosRef = modoFunc; // teste da Etapa Extra 2.2.1
 window.__zoomMag = zoomMag;
 window.__pinca = fatorZoom => { zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__iniciarGestoPinca = () => zoomMag.iniciarGesto();
