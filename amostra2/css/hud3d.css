@@ -22,3 +22,7 @@
 #debug3d button{font:inherit;color:var(--tx);background:var(--hud2);border:1px solid var(--borda);border-radius:8px;padding:5px 9px;cursor:pointer}
 #debug3d button.ativo{background:var(--ac);color:#201400;border-color:var(--ac)}
 @media (prefers-reduced-motion:reduce){#paleta3d button:active{transform:none}}
+
+button#selo { pointer-events:auto; cursor:pointer; min-height:36px; touch-action:manipulation }
+button#selo::after { content:"⇅"; font-size:16px }
+button#selo:disabled { cursor:default }

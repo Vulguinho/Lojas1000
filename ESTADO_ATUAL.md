@@ -1,5 +1,35 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Etapa extra 2.2.1 — Modo Funcionários
+
+Toque uma vez em um funcionário visível para acompanhar a atividade. O painel esquerdo usa a carta e os resultados da sessão. A barra inferior lista os contratados, inclusive os que estão fora da loja. A troca de categoria conserva o foco até a seleção de outra carta. O X fecha o modo e restaura a câmera.
+
+Para testar a partir de uma sessão vazia, abra Campanhas, escolha Televisão nos dados de teste, avance dois dias, contrate e escale um vendedor. Feche Campanhas e selecione o térreo no selo ⇅. A equipe aparece perto da entrada. Em telas estreitas, arraste a loja para a direita para revelar a parte esquerda da entrada.
+
+A estamina não está implementada. Operacional permanece vazio quando só há vendedores. A equipe, o desempenho e as cartas continuam locais à sessão. As etapas abaixo são históricas.
+
+## Ajustes após a Etapa 2.2
+
+Toque no nome do andar ⇅, no canto superior esquerdo, para alternar entre térreo e superior mantendo o zoom. A pinça e a roda usam a faixa completa de 1× a 2,6× nos dois andares. A conversa normal tem três balões por participante, incluindo o emoji final do cliente. Se ele aceitar continuar, há mais uma fala de cada participante antes da reação definitiva.
+
+## Etapa 2.2 — segunda chance e balões
+
+Depois da primeira falha, o cliente pode aceitar continuar com probabilidade de 2 pontos percentuais por ponto de Objeções e 1 por ponto de Humor. A penalidade por especialidade se aplica antes do cálculo. Se aceitar, a dupla permanece reservada por mais uma tentativa, com chance de venda 20 pontos percentuais menor e mínimo de 5%. O cliente só reage com 😊 ou 😠 após o resultado definitivo. O intervalo entre balões aumentou e os símbolos foram preservados.
+
+O encerramento de teste permanece por quatro segundos, seguido da remoção do cliente. Não há trajeto posterior nem pagamento. O histórico `__rotinaCliRef.resultados()` indica `tentativas` (1 ou 2). Consulte [HANDOFF §6](HANDOFF.md) para reprodução. Os registros abaixo são históricos.
+
+## Etapa 2.1 — negociação básica
+
+A conversa começa na chegada adjacente do vendedor reservado. A dupla alterna símbolos e emojis com pausas, sem medidor. A duração depende de Fechamento. Ao final, o perfil e a Negociação determinam a chance de sucesso. Ambos os atributos sofrem a penalidade de especialidade quando aplicável. O vendedor fica livre no desfecho. O cliente mostra 😊 ou 😠 por quatro segundos de teste e depois sai da simulação sem caminhar. O histórico em memória pode ser consultado em `__rotinaCliRef.resultados()`.
+
+A geração natural permanece restrita ao perfil simples. Os outros perfis são cobertos por testes controlados. Segunda oportunidade, deslocamento após a conversa e pagamento continuam pendentes. Consulte [HANDOFF §6](HANDOFF.md) para reproduzir. As etapas abaixo são registros históricos.
+
+## Etapa 1.3 — colisões com móveis construídos
+
+Base `main` em `9f38f96`, com o PR #4 integrado. A posição, rotação e escala dos móveis confirmados usam o mesmo referencial local dos personagens e das células bloqueadas. O toque é convertido antes do encaixe. A prévia e os controles de construção recebem as dimensões projetadas no mundo. Permanecem permitidos móveis contíguos e corredores de uma célula.
+
+O atendimento continua até a adjacência descrita abaixo. Nenhuma mudança na seleção, paciência ou navegação. Uma prateleira alta pode ocultar alguém atrás dela na projeção da câmera. Confira a vista oposta e o teste de volumes em [HANDOFF §3](HANDOFF.md).
+
 ## Etapa 1.2 — deslocamento e início do atendimento
 
 Base `main` em `4ac2f00`, com a Etapa 1.1 integrada pelo PR #3. A versão atual vai até o início do atendimento. Os registros abaixo da seção atual descrevem etapas anteriores.
