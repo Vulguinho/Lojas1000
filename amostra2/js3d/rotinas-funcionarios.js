@@ -63,7 +63,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
       if (!p || p.pavimento !== a.pav || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
     }
     const distribuir = soCompativeis => { for (const o of refs()) {
-      if (asg.has(o.contratadoId)) continue;
+      if (o.atendimento || asg.has(o.contratadoId)) continue;
       const m = escolher(o, soCompativeis);
       if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, pav: m.pav, tentativas: 0 });
     } };
@@ -71,13 +71,13 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     distribuir(true);
     // 3) quem trabalha fora da especialidade troca por um posto compatível livre, se houver
     for (const o of refs()) {
-      const a = asg.get(o.contratadoId); if (!a || compat(o, postos.obter(a.postoId))) continue;
+      const a = asg.get(o.contratadoId); if (o.atendimento || !a || compat(o, postos.obter(a.postoId))) continue;
       const m = escolher(o, true);
       if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, pav: m.pav, tentativas: 0 });
     }
     // 4) ociosos restantes aceitam qualquer posto alcançável
     distribuir(false);
-    for (const o of refs()) { const a = asg.get(o.contratadoId); if (a && !o.ordem && !noPosto(o, a)) ir(o); }
+    for (const o of refs()) { const a = asg.get(o.contratadoId); if (a && !o.atendimento && !o.ordem && !noPosto(o, a)) ir(o); }
   }
 
   function tick(dt) {
@@ -86,6 +86,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     if (acumulado >= config.reavaliarACadaSeg) { acumulado = 0; reavaliar(); }
     for (const o of refs()) {
       const a = asg.get(o.contratadoId);
+      if (o.atendimento) { o.fixo = true; continue; }
       o.fixo = !!a; // impede o passeio aleatório de quem tem posto
       if (!a) continue;
       if (o.ordem || o.proximo) continue;                 // andando (a ordem existente cuida do resto)
@@ -98,6 +99,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
   }
 
   function estadoDe(o) {
+    if (o.atendimento) return o.atendimento;
     const a = asg.get(o.contratadoId);
     if (!a) return 'ocioso';
     return noPosto(o, a) && !o.proximo ? 'no_posto' : 'deslocando';

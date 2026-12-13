@@ -98,7 +98,7 @@ test('operadora excluída, troca de equipe limpa reserva', () => {
 
 test('negociação simulada pelo gancho não pode ser interrompida', () => {
   const t = lojaTeste();
-  t.vendedor(1);
+  t.vendedor(3); // D-484 exige adjacência para acionar o gancho.
   const a = t.cliente(60); t.tick(0);
   assert.ok(t.rotina.marcarAtendimento(a.clienteId, 1));
   t.cliente(2); t.tick(.05);

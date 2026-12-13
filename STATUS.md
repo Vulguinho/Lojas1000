@@ -1,5 +1,12 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Etapa 1.2
+
+- Base main 4ac2f00. Aproximação da dupla da 1.1, suspensão do posto, congelamento até dois tiles no mesmo piso e início de atendimento a um tile ortogonal. Correção de troca de rota no meio de um passo. Sem negociação ou término automático do atendimento.
+- Node 24 passou nos 13 testes da seleção e nos 12 da aproximação. O teste anterior do gancho agora posiciona o vendedor na célula adjacente exigida por D-484. A simulação de obras usa a revalidação de posição do jogo antes de recalcular a rota.
+- Chromium e Playwright passaram nas sete resoluções de AGENTS.md. Oito clientes, duas duplas em atendimento, chegada junto ao expositor no superior, construção, edição, câmera, visibilidade, última tentativa e escada simultânea com cinco e seis personagens. Scripts externos e quadros controlados. Android físico pendente.
+- GDD preservado. Para reproduzir, ver HANDOFF §6. As anotações abaixo são históricas.
+
 ## 13/12/2026 — Etapa 1.1
 
 - Base main 4d4bc8e. Seleção automática e reserva exclusiva entre clientes em espera e vendedores ativos. Ver critérios e diagnóstico em HANDOFF §6. Sem novas ordens, mudança visual, pausa da paciência ou início de atendimento.

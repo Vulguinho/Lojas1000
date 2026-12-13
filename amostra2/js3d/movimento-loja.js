@@ -73,6 +73,13 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
   // origem do planejamento: durante uma subida/descida, a rota parte da chegada (o ocupante já está lá logicamente)
   const origemRota = o => (o.transito ? { pav: o.transito.para, tile: o.transito.destino } : { pav: o.pavimento, tile: origemDe(o) });
 
+  // O A* parte do fim do passo em curso. avancar ainda vai consumir esse
+  // passo com shift(), então preserve-o antes do novo trecho.
+  function aplicarRota(o, cam) {
+    o.caminho = o.proximo ? [{ ...o.proximo, pav: o.pavimento }, ...cam] : cam;
+    if (o.transito) o.transito.replanejado = true;
+  }
+
   // destino: {x, y, pav?} (sem `pav` = pavimento do ocupante)
   function ordenar(id, destino) {
     const o = get(id); if (!o) return { ok: false, motivo: 'funcionário inexistente' };
@@ -85,8 +92,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
     if (!cam) return { ok: false, motivo: 'sem caminho' };
     o.ordem = { tipo: 'ir_para', destino: { x: destino.x, y: destino.y, pav: pavD } };
     o.destino = { x: destino.x, y: destino.y, pav: pavD };
-    o.caminho = cam; o.motivoFalha = null; o.espera = 0; o.replanejamentos = 0;
-    if (o.transito) o.transito.replanejado = true; // a rota nova já começa depois da chegada: não consumir o passo da escada
+    aplicarRota(o, cam); o.motivoFalha = null; o.espera = 0; o.replanejamentos = 0;
     o.estado = o.proximo || o.transito || cam.length ? 'andando' : 'parado';
     if (!o.proximo && !o.transito && !cam.length) { o.ordem = null; o.destino = null; } // já está lá
     return { ok: true, passos: cam.length };
@@ -98,7 +104,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
     const org = origemRota(o);
     const cam = planejarRota(org.pav, org.tile, o.ordem.destino.pav, o.ordem.destino, o);
     if (!cam) { falhar(o, 'sem caminho', ev); return false; }
-    o.caminho = cam; if (o.transito) o.transito.replanejado = true;
+    aplicarRota(o, cam);
     ev.push({ tipo: 'replanejou', contratadoId: o.contratadoId }); return true;
   }
   function chegou(o, ev) {

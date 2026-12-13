@@ -2,15 +2,23 @@
 // pavimento (subindo a escada se preciso) → vai a um tile livre perto dele → observa circulando devagar (balão "?" + paciência)
 // → paciência acaba: ÚLTIMA TENTATIVA curta em outro expositor → sai pela entrada (descendo a escada se estiver em cima).
 // Vários clientes por expositor (cada um no seu tile). A reserva não inicia atendimento.
+import { criarAproximacao, distanciaGrade } from './aproximacao.js';
 import { CLIENTES } from '../dados/clientes.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, config = CLIENTES, rng = Math.random }) {
+export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random }) {
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
+  const aproximar = movVendedores ? criarAproximacao({
+    movimento: movVendedores, distancia, vendedores, refs, marcarAtendimento,
+  }) : () => {}; // testes isolados da seleção 1.1
   const igual = (a, b) => a && b && a.x === b.x && a.y === b.y;
   function em(o, st) {
-    if (st !== 'sendo_atendido') delete o.rotina.vendedorId;
+    if (st !== 'sendo_atendido') {
+      delete o.rotina.vendedorId;
+      delete o.rotina.falhas;
+      o.rotina.congelada = false;
+    }
     o.rotina.esperaSeg = 0;
     o.estadoCliente = st;
   }
@@ -120,6 +128,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
   // revalida expositor/ponto depois de construir/mover/remover (chamada pela página)
   function reavaliar() {
     for (const c of refs()) {
+      delete c.rotina.falhas;
       if (!c.rotina.postoId) continue;
       const p = postos.obter(c.rotina.postoId);
       if (p && p.pavimento === c.rotina.pav && c.rotina.tile && clientes.loja.andavelEstatico(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y)) continue;
@@ -129,6 +138,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     }
     // Obras e mudanças de equipe podem invalidar uma reserva já feita.
     reservarAtendimentos(true);
+    aproximar();
   }
 
   function tick(dt) {
@@ -136,9 +146,9 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     for (const c of [...refs()]) {
       for (const [id, v] of c.rotina.bloqueios) { if (v - dt <= 0) c.rotina.bloqueios.delete(id); else c.rotina.bloqueios.set(id, v - dt); }
       const e = c.estadoCliente;
-      if (e === 'sendo_atendido') continue; // [futuro] atendimento assumido por um vendedor: paciência pausada
+      if (e === 'sendo_atendido') continue;
       if (e === 'ultima_tentativa') { if ((c.rotina.ultima -= dt) <= 0) { iniciarSaida(c); sair(c, 0); } continue; }
-      if (e !== 'saindo') { c.rotina.paciencia -= dt; if (c.rotina.paciencia <= 0) { ultimaTentativa(c); continue; } }
+      if (e !== 'saindo' && !c.rotina.congelada) { c.rotina.paciencia -= dt; if (c.rotina.paciencia <= 0) { ultimaTentativa(c); continue; } }
       if (e === 'chegando') { em(c, 'procurando'); procurar(c); }
       else if (e === 'procurando') { if ((c.rotina.retentar -= dt) <= 0) { c.rotina.retentar = config.esperaRetentativaSeg; procurar(c); } }
       else if (e === 'indo_ao_setor') {
@@ -160,11 +170,13 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
           continue;
         }
         c.fatorVelocidade = 1;
+        if (movVendedores && c.rotina.vendedorId != null) continue;
         if ((c.rotina.circular -= dt) <= 0) { c.rotina.circular = pausa(); circular(c); }
       }
       else if (e === 'saindo') sair(c, dt);
     }
     reservarAtendimentos();
+    aproximar();
   }
 
   // fração (0..1) mostrada no indicador: paciência principal, ou o período da última tentativa
@@ -201,6 +213,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
       const posto = postos.obter(c.rotina.postoId);
       if (!posto) continue;
       for (const v of livres.values()) {
+        if (c.rotina.falhas?.has(v.contratadoId)) continue;
         const especialista = v.especialidade === posto.categoria;
         if (!especialista && c.rotina.paciencia > config.pacienciaSeg / 2) continue;
         const passos = distancia(v, posto, c.tile);
@@ -227,18 +240,19 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     }
   }
 
-  // Gancho futuro, sem chamada automática. Só aceita o par já reservado.
+  // Só o par já reservado e adjacente pode iniciar a conversa.
   function marcarAtendimento(id, vendedorId) {
     const c = refs().find(x => x.clienteId === id);
     if (!c || c.rotina.vendedorId !== vendedorId || !noPonto(c) || c.estadoCliente !== 'aguardando_atendimento') return false;
-    if (!vendedores().some(v => v.contratadoId === vendedorId && v.funcao === 'vendedor')) return false;
+    const v = vendedores().find(o => o.contratadoId === vendedorId && o.funcao === 'vendedor');
+    if (!v || v.proximo || distanciaGrade(v, c) !== 1) return false;
     movimento.parar(c.contratadoId);
     em(c, 'sendo_atendido');
     return true;
   }
 
   const chamar = () => clientes.criar();
-  const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, vendedorId: c.rotina.vendedorId ?? null, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));
-  return { tick, chamar, reavaliar, resumo, indicador, marcarAtendimento, automatico: () => auto, definirAutomatico: v => { auto = !!v; acum = 0; }, saidas: () => saiu,
+  const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, congelada: !!c.rotina.congelada, vendedorId: c.rotina.vendedorId ?? null, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));
+  return { tick, aproximar, chamar, reavaliar, resumo, indicador, marcarAtendimento, automatico: () => auto, definirAutomatico: v => { auto = !!v; acum = 0; }, saidas: () => saiu,
     tilesEsperando: () => new Set(refs().filter(c => c.rotina.tile && c.rotina.pav).map(c => kp(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y))) };
 }
