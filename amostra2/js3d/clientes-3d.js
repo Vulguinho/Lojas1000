@@ -54,7 +54,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav
     texturas.set(simbolo, tex);
     return tex;
   }
-  function conversa(b, o) {
+  function conversa(b, o, acompanhando) {
     const d = b.userData;
     const fala = o.estadoCliente === 'sendo_atendido' && o.rotina.negociacao?.fala;
     const simbolo = fala?.simbolo || (o.estadoCliente === 'resultado' && o.rotina.resultado.emoji);
@@ -67,9 +67,10 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav
     if (!d.fala) {
       d.fala = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false }));
       d.fala.position.y = 1.88;
-      d.fala.scale.set(1.2, 1.2, 1);
       d.fala.renderOrder = 902;
     }
+    const tamanho = 1.2 * (acompanhando ? 0.65 : 0.83);
+    d.fala.scale.set(tamanho, tamanho, 1);
     d.fala.material.map = map;
     if (d.fala.parent !== alvo) alvo.add(d.fala);
   }
@@ -92,7 +93,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav
     return g;
   }
   // `indicador(o)` → null (sem balão) | { fracao, ultima }. `t` = segundos (para piscar/tremer).
-  function aplicar(ocupantes, indicador = () => null, t = 0) {
+  function aplicar(ocupantes, indicador = () => null, t = 0, acompanhando = false) {
     const ids = new Set(ocupantes.map(o => o.clienteId));
     for (const [id, b] of bonecos) if (!ids.has(id)) { b.parent && b.parent.remove(b); b.userData.dispose(); bonecos.delete(id); }
     for (const o of ocupantes) {
@@ -104,7 +105,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav
       b.position.set(o.posicao.x, v.y, o.posicao.y);
       const d = b.userData, ind = indicador(o);
       d.balao.visible = !!ind; d.ind = ind;
-      conversa(b, o);
+      conversa(b, o, acompanhando);
       if (!ind) continue;
       desenharAnel(b, ind.fracao);
       const pisca = ind.ultima || corDe(ind.fracao).pisca;

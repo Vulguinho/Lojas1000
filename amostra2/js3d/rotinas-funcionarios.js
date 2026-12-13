@@ -63,7 +63,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
       if (!p || p.pavimento !== a.pav || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
     }
     const distribuir = soCompativeis => { for (const o of refs()) {
-      if (o.atendimento || asg.has(o.contratadoId)) continue;
+      if (o.funcao === 'operadora_caixa' || o.atendimento || asg.has(o.contratadoId)) continue;
       const m = escolher(o, soCompativeis);
       if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, pav: m.pav, tentativas: 0 });
     } };
@@ -85,6 +85,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     acumulado += dt;
     if (acumulado >= config.reavaliarACadaSeg) { acumulado = 0; reavaliar(); }
     for (const o of refs()) {
+      if(o.funcao === 'operadora_caixa'){o.fixo=true;continue;}
       const a = asg.get(o.contratadoId);
       if (o.atendimento) { o.fixo = true; continue; }
       o.fixo = !!a; // impede o passeio aleatório de quem tem posto

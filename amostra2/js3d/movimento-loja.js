@@ -16,7 +16,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
   const get = id => refs().find(o => o.contratadoId === id) || null;
   const podeSubir = o => !lotacao || lotacao.podeSubir(o);
   function andavel(pav, x, y, o) {
-    if (!loja.andavelEstatico(pav, x, y)) return false;
+    if (!loja.andavelEstatico(pav, x, y, o)) return false;
     if (loja.refeitorio?.(pav, x, y)) return !operadora(o) && !o?.clienteId;
     return !config.bloquearAreasProibidas || !loja.emAreaProibida(pav, x, y);
   }
@@ -41,6 +41,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
       for (const [dx, dy] of DIRS) {
         const nx = c.x + dx, ny = c.y + dy, nk = chave(nx, ny);
         if (fechado.has(nk) || !andavel(pav, nx, ny, o)) continue;
+        if (loja.passagem && !loja.passagem(pav, c, nx, ny)) continue;
         const ng = g.get(ck) + 1;
         if (ng < (g.get(nk) ?? Infinity)) { g.set(nk, ng); veio.set(nk, ck); aberta.push({ x: nx, y: ny, f: ng + h(nx, ny) }); }
       }

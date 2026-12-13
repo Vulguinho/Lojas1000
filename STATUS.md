@@ -1,14 +1,34 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## Etapa 2.4 — operadoras e pagamentos em avaliação
+
+Validação executada em 13/12/2026. 62 testes Node aprovados. Chromium com sete telas de AGENTS.md para caixas, pós-negociação e Modo Funcionários. Cenários com cinco pagamentos em dois caixas, retirada durante processamento, seis pagamentos únicos no total e saída física pela escada. Fórmula testada nas vinte combinações de tipo e Agilidade. Construção, edição, visibilidade, gestos, corredores e escada passaram na regressão. Colisões conferidas em 2.324 poses por piso. Captura da prévia em 412×860. Android físico pendente.
+
+D-383/D-385 criam uma operadora gratuita no estado real de recrutamento ao iniciar a sessão. Usa a representação e o personagem de teste existentes, salário cadastrado de R$ 300 e Agilidade 1 marcada como TESTE, pois a Agilidade inicial ainda não está confirmada. Operadoras escaladas ocupam os postos já desenhados em x=8 a 12, y=2, atrás do balcão superior. Só vendedores recebem postos comerciais.
+
+A fila registra a chegada física em (1,14), avança célula a célula entre as fitas e preserva reservas exclusivas. Não há limite de seis. O percurso suporta 18 posições, com espera no acesso se estiver cheio. O limite geral da sessão continua em oito clientes. Clientes chamados caminham até y=4, diante do posto da operadora. Só então começa o tempo D-446. Se uma operadora sair, o comprador mantém a reserva, aguarda substituição e não volta atravessando a fila.
+
+O registro de unidades da compra ainda não existe. O módulo usa provisoriamente uma unidade com `teste:true`, origem `teste-2.4`, somente se não houver quantidade real. O tempo preserva os decimais e usa o tipo real do cliente e Agilidade da operadora. Pagamentos concluídos aparecem em `__rotinaCliRef.caixas.pagamentos()`. Não há preços nem receita calculada. Depois do pagamento, a saída física e a escada reutilizam a etapa 2.3.
+
+O Modo Funcionários exibe Agilidade e atividade de caixa reais. Economia completa, impaciência na fila e inventário da compra permanecem pendentes. Alterações locais aprovadas de câmera, balões e fila central foram preservadas como pré-requisito em commit próprio.
+
+
 ## 13/12/2026 — Etapa 2.3, parte 1
 
-Base do PR #10 em `33cc756`, com orientação concluída. D-447 aplicada aos destinos. Sem compra, saída física pela porta do térreo. Com compra, espera no acesso à fila superior. O emoji permanece por 4 s. Vendedores são liberados no resultado definitivo. Fila funcional e pagamento pendentes.
+Base do PR #10 em `33cc756`, com orientação concluída. D-447 aplicada aos destinos. Sem compra, saída física pela porta do térreo. Com compra, espera entre as fitas, a partir do extremo junto ao balcão. O emoji permanece por 4 s. Vendedores são liberados no resultado definitivo. Fila funcional e pagamento pendentes.
 
 - 59 testes Node na branch e 61 na prévia com os ajustes locais anteriores da câmera. Os novos testes cobrem saída bloqueada por 45 s, retomada após lotação, segunda tentativa e revalidação de obra.
 - Chromium em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Quatro resultados simultâneos controlados, caminhos nos dois pisos, escada nos dois sentidos, desvio após obra, chegada e espera sem receita. Modo Funcionários testado nas mesmas telas.
 - Na prévia, regressão de construção, edição, visibilidade, circulação, escadas, gestos e colisões (2.324 poses por piso, folga mínima de 0,25 tile). Não houve teste em Android físico.
 - A espera ocupa capacidade até a implementação seguinte. Não há processamento da fila nem pagamento. Registros abaixo são históricos.
 
+
+## Ajuste local da câmera — 13/12/2026
+
+- Vista frontal do térreo ajustada para 575/591 da largura em celular. Cruzar o limite de 1,25× ativa a subida imediatamente. Teste de pinça de 200 para 199 px e 55 testes Node aprovados. Capturas em 591×1066, 412×860, 360×740 e 844×390.
+
+### Validação anterior
+- Zoom do térreo até 1,50× antes da subida. Fundo desfocado no superior. Verificados 54 testes Node, Modo Funcionários em sete resoluções e 2.324 poses de colisão por piso. Capturas em 412×860 e 844×390. Falta avaliar desempenho em Android físico.
 
 ## 13/12/2026 — PR #10, Etapa extra 2.2.1 em avaliação
 

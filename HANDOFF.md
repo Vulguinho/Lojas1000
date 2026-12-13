@@ -1,5 +1,16 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## Etapa 2.4 — operadoras e pagamentos em avaliação
+
+D-383/D-385 criam uma operadora gratuita no estado real de recrutamento ao iniciar a sessão. Usa a representação e o personagem de teste existentes, salário cadastrado de R$ 300 e Agilidade 1 marcada como TESTE, pois a Agilidade inicial ainda não está confirmada. Operadoras escaladas ocupam os postos já desenhados em x=8 a 12, y=2, atrás do balcão superior. Só vendedores recebem postos comerciais.
+
+A fila registra a chegada física em (1,14), avança célula a célula entre as fitas e preserva reservas exclusivas. Não há limite de seis. O percurso suporta 18 posições, com espera no acesso se estiver cheio. O limite geral da sessão continua em oito clientes. Clientes chamados caminham até y=4, diante do posto da operadora. Só então começa o tempo D-446. Se uma operadora sair, o comprador mantém a reserva, aguarda substituição e não volta atravessando a fila.
+
+O registro de unidades da compra ainda não existe. O módulo usa provisoriamente uma unidade com `teste:true`, origem `teste-2.4`, somente se não houver quantidade real. O tempo preserva os decimais e usa o tipo real do cliente e Agilidade da operadora. Pagamentos concluídos aparecem em `__rotinaCliRef.caixas.pagamentos()`. Não há preços nem receita calculada. Depois do pagamento, a saída física e a escada reutilizam a etapa 2.3.
+
+O Modo Funcionários exibe Agilidade e atividade de caixa reais. Economia completa, impaciência na fila e inventário da compra permanecem pendentes. Alterações locais aprovadas de câmera, balões e fila central foram preservadas como pré-requisito em commit próprio.
+
+
 Para outro agente continuar o desenvolvimento **sem acessar as conversas**. Leia `AGENTS.md` (regras) e `STATUS.md` (estado) antes deste arquivo.
 
 ## 1. Arquitetura em uma frase
@@ -63,7 +74,7 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 
 A decisão vem de `rotina.resultado.sucesso` após o último sorteio. O vendedor é liberado e o histórico é atualizado uma vez. A inspeção dura 4 s. O cliente sem compra usa `saindo` até a entrada do térreo. Só a chegada incrementa `saidas()`. Não há limite de tempo para remoção.
 
-O comprador passa por `indo_ao_caixa` até `aguardando_caixa`. A faixa provisória de espera é a lateral pública externa ao primeiro trecho de `dados.superior.fila`, em x=0, y=13 até 6. Cada cliente reserva um destino usando os campos de tile já existentes. A área delimitada e o patamar y=14 ficam livres. A circulação híbrida permite passagem. Não existe ordem de atendimento nem avanço da fila nesta parte.
+O comprador passa por `indo_ao_caixa` até `aguardando_caixa`. O comprador chega à abertura (1,14) e reserva a posição livre mais próxima do balcão, começando por (10,5). O A* segue o centro dos três trechos de `dados.superior.fila`, sem cruzar as fitas. Apenas compradores entram nessa faixa reservada. Não existe ordem de atendimento nem avanço da fila nesta parte.
 
 A* e lotação permanecem em `movimento-loja.js`. Uma ordem ativa não é reemitida. Sem rota ou vaga, a rotina aguarda o intervalo de retentativa. As compras ficam em memória no cliente, sem pagamento ou receita. Para inspecionar, compare `__rotinaCliRef.resumo()` com `__rotinaCliRef.resultados()`.
 
@@ -109,7 +120,7 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 
 ## 7. Câmera e Modo Funcionários — PR #10
 
-- `3d.html` usa o módulo `zoom-magnetico.js`. Valores de teste da câmera normal de 1× a 1,85× no superior, transição até 2,10× e térreo até 2,60×. Para automatizar, use `__definirZoom(1)` ou `__definirZoom(2.35)` e espere o mix suavizado estabilizar. A altura do alvo coincide com o piso que está visível.
+- `3d.html` usa o módulo `zoom-magnetico.js`. Valores de teste da câmera normal de 1× a 1,85× no superior, transição até 2,10× e térreo até 2,60×. Ao afastar a partir do térreo, a troca começa em 1,25× e termina em 1,00×. `fundo-terreo.js` renderiza o térreo desfocado a um quarto da resolução por eixo, separado do piso interativo. Para automatizar, use `__definirZoom(1)` ou `__definirZoom(2.35)` e espere o mix suavizado estabilizar. A altura do alvo coincide com o piso que está visível.
 - `js3d/modo-funcionarios.js` identifica o toque com o raycast de `funcionarios-3d.js`. Arraste, segundo dedo e toque longo cancelam a seleção. A ficha reutiliza a carta do contratado ativo e os resultados disponíveis entre as 50 últimas negociações. O acompanhamento usa o grupo visual real na escada e centraliza a dupla na área livre do painel. Zoom travado em 2,3125× no superior ou 2,5625× no térreo. O X restaura a pose normal. Sem mudanças de atributo ou de escala de trabalho.
 - Execute `python3 testes/modo-funcionarios.py` com Chromium e Playwright. Um diretório opcional recebe as capturas. A suíte verifica a seleção, o foco, a atividade, a segunda tentativa com sorteios controlados e os gestos antes e depois do X. O cargo operacional é testado com uma instância isolada. Execute também `python3 testes/colisoes-1-3.py` e `for t in testes/*.test.mjs; do node "$t"; done`.
 

@@ -15,7 +15,7 @@ export function validarContratacao(st, candidatoId, cfg = CONTRATACAO_OFICIAL) {
   const cand = st.candidatos.find(c => c.candidatoId === candidatoId);
   if (!cand) throw erro('Oferta indisponível (inexistente ou expirada): ' + candidatoId);
   const carta = cand.carta;
-  if (st.contratados.length >= cfg.limiteVendedores) throw erro(`Sem vaga: limite de ${cfg.limiteVendedores} vendedores contratados`);
+  if (st.contratados.filter(h=>h.funcao!=='operadora_caixa').length >= cfg.limiteVendedores) throw erro(`Sem vaga: limite de ${cfg.limiteVendedores} vendedores contratados`);
   for (const h of st.contratados) {
     if (h.personagemId === carta.personagemId && !repetidoPermitido(h.raridade, carta.raridade, cfg.excecaoRepetido))
       throw erro(`Personagem repetido: já há ${h.raridade} deste personagem (só Épica + Lendária podem coexistir)`);

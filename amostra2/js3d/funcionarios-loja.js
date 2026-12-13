@@ -17,11 +17,11 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
   let ultimosSemTile = []; // retirados da loja por falta de tile válido na última revalidação
 
   // critério estático (sem funcionários): dentro do piso, andável no grafo, fora de pilar/escada/móveis construídos
-  function andavelEstatico(pav, x, y) {
+  function andavelEstatico(pav, x, y, faixaReservada = false) {
     const p = pisos[pav]; if (!p) return false;
     const t = { x, y, w: 1, h: 1 };
     if ((x < p.piso.x && !refeitorio(pav, x, y)) || y < p.piso.y || x + 1 > p.piso.x + p.piso.w || y + 1 > p.piso.y + p.piso.h) return false;
-    if (livreBase && !livreBase(pav, x, y)) return false;
+    if (faixaReservada !== true && livreBase && !livreBase(pav, x, y)) return false;
     return !(p.objetos || []).some(o => sobrepoe(t, o.grade));
   }
   function emAreaProibida(pav, x, y) {
@@ -59,8 +59,11 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
     for (const id of ids) {
       if (ocupantes.some(o => o.contratadoId === id)) continue;
       const h = estado.contratados.find(c => c.contratadoId === id); if (!h) continue;
-      const pav = config.pavimentoInicial;
-      const tile = ocupantes.length >= config.maxOcupantes ? null : escolherTile(pav);
+      const operadora = h.funcao === 'operadora_caixa';
+      const pav = operadora ? 'superior' : config.pavimentoInicial;
+      const tile = operadora ? [8,9,10,11,12].map(x=>({x,y:2})).find(t=>
+        !ocupantes.some(o=>o.pavimento===pav && o.tile.x===t.x && o.tile.y===t.y))
+        : ocupantes.filter(o=>o.funcao!=='operadora_caixa').length >= config.maxOcupantes ? null : escolherTile(pav);
       if (!tile) { r.semLugar.push(id); continue; }
       const pers = personagens.find(p => p.personagemId === h.personagemId);
       const o = { contratadoId: id, funcao: h.funcao ?? 'vendedor', personagemId: h.personagemId, cartaId: h.carta.cartaId, raridade: h.raridade, especialidade: h.carta.especialidade, atributos: { ...h.carta.atributos },
@@ -76,6 +79,7 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
   function revalidar() {
     const mov = [], semTile = [];
     for (const o of ocupantes) {
+      if(o.funcao==='operadora_caixa' && o.pavimento==='superior' && o.tile.y===2 && o.tile.x>=8 && o.tile.x<=12) continue;
       if (o.transito) continue; // [M5.2] subindo/descendo a escada: a rota cuida da chegada
       // passo em curso cujo tile de destino virou obstáculo: volta para o centro do tile atual (a rota é recalculada depois)
       if (o.proximo && !andavelEstatico(o.pavimento, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, o.tile); }

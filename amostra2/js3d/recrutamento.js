@@ -8,6 +8,14 @@ import * as ctr from './contratacao.js';
 import * as eq from './equipe-ativa.js';
 import { EQUIPE_ATIVA_CONFIG } from '../dados/equipe-ativa.js';
 
+// D-383/D-385. Carta provisória usando um personagem de teste existente.
+// Agilidade 1 é TESTE até a definição do atributo inicial.
+export const operadoraInicial = () => ({
+  contratadoId:'operadora-inicial', personagemId:'ex-pers-001', funcao:'operadora_caixa',
+  raridade:'simples', contratadoEmDia:1, taxa:0, salario:300,
+  carta:{cartaId:'caixa-inicial',personagemId:'ex-pers-001',funcao:'operadora_caixa',
+    raridade:'simples',especialidade:null,atributos:{agilidade:1},exemploDeTeste:true}
+});
 const erro = (msg, extra = {}) => Object.assign(new Error(msg), extra);
 export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0, contratados: [], seqContratado: 0, equipe: [] });
 const completar = e => Object.assign(novoEstado(), e); // aceita estados salvos antes da M4.4

@@ -39,7 +39,7 @@ async () => {
     conferir(x>q('#modoFuncionarioPainel').getBoundingClientRect().right && x<innerWidth &&
       y>0 && y<q('#modoFuncionarioBarra').getBoundingClientRect().top,'enquadramento '+[x,y]);
     conferir(C.pisoAtivoNome===func3d.andarDe(id),'piso');
-    const alvo = C.pisoAtivoNome==='terreo' ? 2.5625 : 2.3125;
+    const alvo = C.pisoAtivoNome==='terreo' ? 2.92125 : 2.63625;
     conferir(Math.abs(__camEstado.zoom-alvo)<.005,'zoom '+__camEstado.zoom);
   };
 

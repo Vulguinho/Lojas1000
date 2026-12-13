@@ -5,6 +5,7 @@ import { montarExibicao } from './cartas-funcionarios.js';
 export const categoriaFuncionario = o => o.funcao === 'vendedor' ? 'vendedores' : 'operacional';
 export const proximaCategoria = atual => atual === 'vendedores' ? 'operacional' : 'vendedores';
 export function atividadeFuncionario(o, rotina) {
+  if (o.caixaAtividade) return o.caixaAtividade;
   if (o.atendimento) {
     const s = String(o.atendimento).toLowerCase();
     if (s === 'aproximando') return 'Indo atender';
@@ -89,7 +90,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   function listar() { return ocupantes().filter(o => categoriaFuncionario(o) === categoria); }
   function dados(o) {
     const carta = contratos.get(o.contratadoId)?.carta ?? o;
-    if (o.funcao === 'vendedor' && carta.raridade && carta.atributos) return montarExibicao(carta);
+    if (['vendedor','operadora_caixa'].includes(o.funcao) && carta.raridade && carta.atributos) return montarExibicao(carta);
     return { atributos: Object.entries(carta.atributos ?? {}).map(([nome,valor]) => ({nome,valor})) };
   }
   function retrato(d,o) {
@@ -194,9 +195,8 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     }
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
     cameraEstado.alvo.lerp(pos,alfa);
-    // Aproximação visual ~25% maior que a anterior (não altera regras do jogo).
-    const zoomAnterior = pav === 'terreo' ? 2.05 : 1.85;
-    const alvoZoom = Math.min(cameraEstado.zoomMax, zoomAnterior * 1.25);
+    // O acompanhamento tem enquadramento próprio, independente do limite manual.
+    const alvoZoom = (pav === "terreo" ? 2.5625 : 2.3125) * 1.14;
     cameraEstado.zoom += (alvoZoom-cameraEstado.zoom)*alfa;
     atualizarCamera(innerWidth/innerHeight);
     relogio += dt;
