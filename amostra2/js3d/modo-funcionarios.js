@@ -175,7 +175,10 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     pos.x -= Math.cos(cameraEstado.azimute)*offset;
     pos.z += Math.sin(cameraEstado.azimute)*offset;
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
-    if (pavVisivel === pav) cameraEstado.alvo.lerp(pos,alfa);
+    // Ao ultrapassar o limite superior, conserva a região X/Z observada
+    // mas leva a altura de enquadramento para o pavimento inferior.
+    if (pavVisivel !== pav) pos.y = 0;
+    cameraEstado.alvo.lerp(pos,alfa);
     // O gesto do usuário não pode ser anulado pelo zoom de seguimento.
     const alvoZoom = zoomManual ? zoomMag.zoom :
       Math.max(cameraEstado.zoomMin, Math.min(cameraEstado.zoomMax, pav==='terreo' ? 2.05 : 1.85));
