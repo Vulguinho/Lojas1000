@@ -45,6 +45,7 @@ import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 import { criarCartaUI } from './js3d/carta-ui.js';
 import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
+import { criarOperadorasFixas } from './js3d/operadoras-fixas.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
 import { criarMovimentoLoja } from './js3d/movimento-loja.js';
@@ -171,7 +172,8 @@ function limiteInferiorNDC() {
 const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX = 64;
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
-const funcLoja = criarFuncionariosLoja({ pisos, outros: () => clientes.ocupantesRef(), livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
+const operadorasFixas = criarOperadorasFixas();
+const funcLoja = criarFuncionariosLoja({ fixos: operadorasFixas.ocupantes, pisos, outros: () => clientes.ocupantesRef(), livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
 const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
 const clientes = criarClientesLoja({ base: funcLoja, fila: dados.superior.fila, entrada: dados.terreo.entrada }); // [M5.1] clientes (só térreo)
 const LIGACOES_ESCADA = ligacaoEscada(dados.terreo.escada, dados.superior.chegada); // [M5.2] pé da escada (térreo) ↔ chegada (superior)
@@ -182,7 +184,7 @@ const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGA
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
-const rotinaCli = criarRotinaClientes({ clientes, postosCaixa: [8,9,10,11,12].map(x=>({operadora:{x,y:2},cliente:{x,y:4}})), movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const rotinaCli = criarRotinaClientes({ clientes, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const clientes3d = criarClientes3D({ objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
@@ -854,6 +856,7 @@ animar();
 
 // ---------- ganchos de teste automatizado (mesmo padrão do Estudo 3D aprovado) ----------
 window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja, lojaConstruida };
+window.__operadorasFixasRef = operadorasFixas;
 window.__modoFuncionariosRef = modoFunc; // teste da Etapa Extra 2.2.1
 window.__zoomMag = zoomMag;
 window.__pinca = fatorZoom => { if (modoFunc?.ativo()) return; zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };

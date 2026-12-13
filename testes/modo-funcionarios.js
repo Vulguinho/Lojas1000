@@ -7,7 +7,7 @@ async () => {
     contratadoId:i+1, personagemId:carta.personagemId, raridade:carta.raridade, carta
   }));
   F.sincronizar({equipe:[1,2], contratados:dados});
-  const [a,b] = F.ocupantesRef();
+  const a=F.ocupantesRef().find(o=>o.contratadoId===1), b=F.ocupantesRef().find(o=>o.contratadoId===2);
   function posicionar(o,pavimento,x,y) {
     Object.assign(o,{pavimento,tile:{x,y},posicao:{x:x+.5,y:y+.5}});
   }
@@ -37,7 +37,7 @@ async () => {
     }
     const [x,y] = ponto(id);
     conferir(x>q('#modoFuncionarioPainel').getBoundingClientRect().right && x<innerWidth &&
-      y>0 && y<q('#modoFuncionarioBarra').getBoundingClientRect().top,'enquadramento '+[x,y]);
+      y>0 && y<q('#modoFuncionarioBarra').getBoundingClientRect().top,'enquadramento '+[x,y,q('#modoFuncionarioPainel').getBoundingClientRect().right,innerWidth,q('#modoFuncionarioBarra').getBoundingClientRect().top]);
     conferir(C.pisoAtivoNome===func3d.andarDe(id),'piso');
     const alvo = C.pisoAtivoNome==='terreo' ? 2.92125 : 2.63625;
     conferir(Math.abs(__camEstado.zoom-alvo)<.005,'zoom '+__camEstado.zoom);
@@ -68,9 +68,7 @@ async () => {
       frames(40); foco(1);
     },
     operacional(){
-      // Apenas nesta cena de teste, exercita o agrupamento do cargo já reconhecido pela loja.
-      const op = {...dados[1],contratadoId:3,funcao:'operadora_caixa',carta:{atributos:{}}};
-      F.sincronizar({equipe:[1,2,3],contratados:[...dados,op]});
+      F.revalidar();
       func3d.aplicar(F.ocupantes());
       frames(2);
     },

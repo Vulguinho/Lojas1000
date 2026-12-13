@@ -89,8 +89,9 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
 
   function listar() { return ocupantes().filter(o => categoriaFuncionario(o) === categoria); }
   function dados(o) {
+    if(o.postoFixo) return {nome:o.nome,retrato:o.retrato,atributos:[]};
     const carta = contratos.get(o.contratadoId)?.carta ?? o;
-    if (['vendedor','operadora_caixa'].includes(o.funcao) && carta.raridade && carta.atributos) return montarExibicao(carta);
+    if (o.funcao === 'vendedor' && carta.raridade && carta.atributos) return montarExibicao(carta);
     return { atributos: Object.entries(carta.atributos ?? {}).map(([nome,valor]) => ({nome,valor})) };
   }
   function retrato(d,o) {
