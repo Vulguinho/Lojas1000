@@ -1,5 +1,11 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Etapa 1.3
+
+- Base main 9f38f96. O encaixe em coordenadas da cena e o attach mantinham o móvel deslocado e com escala inversa no grupo do piso. Um sofá de centro local esperado (3,5; 5) ficou em (4,04; 5,94) com escala local 0,865. Agora o toque é convertido para a grade do piso e a escala local confirmada é 1.
+- Chromium com Playwright, 950 × 840, dois andares e quatro ângulos por piso (35°, 125°, 215°, 305°). Em cada piso foram medidas 2.324 poses durante o teste, sem interseções, com folga mínima observada de 0,25 tile. Sofás e prateleiras contíguos, camas junto à parede e giradas, quatro rotações, corredor de um tile, edição, construção e remoção em movimento, espera e atendimento. Ver HANDOFF §3 para reproduzir.
+- Passaram 13 testes Node da seleção e 12 da aproximação. Regressão externa nas sete telas de AGENTS.md passou com projeção dos toques da grade local para a cena, incluindo transferências, cancelamento, dois atendimentos simultâneos e escada nos dois sentidos. Sem teste em Android físico. Objetos altos ainda podem ocultar personagens atrás deles conforme a perspectiva.
+
 ## 13/12/2026 — Etapa 1.2
 
 - Base main 4ac2f00. Aproximação da dupla da 1.1, suspensão do posto, congelamento até dois tiles no mesmo piso e início de atendimento a um tile ortogonal. Correção de troca de rota no meio de um passo. Sem negociação ou término automático do atendimento.

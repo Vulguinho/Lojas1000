@@ -1,5 +1,11 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Etapa 1.3 — colisões com móveis construídos
+
+Base `main` em `9f38f96`, com o PR #4 integrado. A posição, rotação e escala dos móveis confirmados usam o mesmo referencial local dos personagens e das células bloqueadas. O toque é convertido antes do encaixe. A prévia e os controles de construção recebem as dimensões projetadas no mundo. Permanecem permitidos móveis contíguos e corredores de uma célula.
+
+O atendimento continua até a adjacência descrita abaixo. Nenhuma mudança na seleção, paciência ou navegação. Uma prateleira alta pode ocultar alguém atrás dela na projeção da câmera. Confira a vista oposta e o teste de volumes em [HANDOFF §3](HANDOFF.md).
+
 ## Etapa 1.2 — deslocamento e início do atendimento
 
 Base `main` em `4ac2f00`, com a Etapa 1.1 integrada pelo PR #3. A versão atual vai até o início do atendimento. Os registros abaixo da seção atual descrevem etapas anteriores.
