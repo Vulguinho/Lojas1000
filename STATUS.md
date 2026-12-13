@@ -1,5 +1,12 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Etapa extra 2.2.1
+
+- Base main 29cabb2 com o PR #8 (d58bf56) para preservar zoom, negociações e colisões. GDD intacto.
+- Seleção por toque, câmera de acompanhamento, painel com dados reais, carrossel circular e saída pelo X. As posições de entrada foram mantidas. Em 360×740 o primeiro vendedor pode começar fora da borda esquerda. Arraste a vista para a direita.
+- Passaram 51 testes Node e a regressão Chromium em sete resoluções com quadros intermediários reduzidos. Colisões em 2.324 poses por pavimento, com folga mínima de 0,25 tile. O teste específico de Funcionários cobre seleção em repouso, caminhada e conversa, troca de piso por carta, subida, descida, categorias, resultado e restauração do HUD e da câmera. A operadora é uma condição de teste isolada. Nenhum cargo foi criado no jogo.
+- Também foi conferida a contratação com a interface Campanhas em 360×740, incluindo a consulta de um contratado fora da equipe ativa. Testes em navegador emulado, sem aparelho físico.
+
 ## 13/12/2026 — Ajustes de balões e zoom após a 2.2
 
 - Base do PR #7 (6304945) com a main bd45c95. O zoom antes determinava o piso entre 1,04× e 1,22×. O selo agora faz a troca mantendo a aproximação. Ver HANDOFF §7.

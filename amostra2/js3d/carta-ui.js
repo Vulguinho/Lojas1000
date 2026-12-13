@@ -17,7 +17,7 @@ const pix = (rows, fill, px = 1) => `<svg viewBox="0 0 ${rows[0].length} ${rows.
 
 // Retrato PROVISÓRIO 12×12 (H cabelo, S pele, E olhos, M boca, C roupa).
 const BUSTO = ['....HHHH....', '...HHHHHH...', '...HSSSSH...', '...SSSSSS...', '...SESSES...', '...SSSSSS...', '...SSMMSS...', '....SSSS....', '..CCCSSCCC..', '.CCCCCCCCCC.', 'CCCCCCCCCCCC', 'CCCCCCCCCCCC'];
-const retrato = r => {
+export const retrato = r => {
   const cor = { H: r.cabelo, S: r.pele, E: '#222', M: '#8a3b2e', C: r.roupa };
   return `<svg viewBox="0 0 12 12" shape-rendering="crispEdges" role="img" aria-label="Retrato provisório">${
     BUSTO.map((l, y) => [...l].map((c, x) => cor[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${cor[c]}"/>` : '').join('')).join('')}</svg>`;

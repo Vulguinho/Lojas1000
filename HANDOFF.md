@@ -97,6 +97,13 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 - `sendo_atendido` é acionado por `marcarAtendimento` e evolui para `resultado` na Etapa 2.1.
 - Sem expositor nenhum → sai. Sem lugar agora → `afastarDaEntrada` (não fica parado na entrada).
 
+### Modo Funcionários — Etapa extra 2.2.1 (D-498 a D-502)
+
+- `js3d/modo-funcionarios.js` e `css/funcionarios3d.css` usam o recrutamento, as poses de `func3d` e o desenho de retrato de `carta-ui.js`. Os contratados fora da loja aparecem para consulta sem criar uma pose. O cargo padrão do contrato atual é vendedor. A categoria Operacional lista os demais cargos quando presentes.
+- A atividade deriva da aproximação, negociação, trânsito e passo atual. Estamina permanece indisponível, sem valor simulado. Êxitos recentes mostram a relação entre sucessos e negociações definitivas daquele funcionário nos últimos 50 resultados da sessão. Não são pagamentos.
+- O toque inicial projeta o corpo em tela e é cancelado por arraste, segundo dedo ou toque longo. O modo é bloqueado em construção, edição e telas de catálogo ou contratação. A câmera acompanha a pose mundial real, usa o grupo visual na escada e centraliza a dupla na área livre durante a negociação. Zoom de referência de 1,95× (TESTE), com pinça e roda disponíveis. O X restaura a vista anterior em 0,35 s (TESTE).
+- Execute `python3 testes/modo-funcionarios.py` com Playwright e Chromium. Um diretório opcional como argumento recebe capturas. O teste usa cartas existentes e uma operadora apenas no cenário controlado. Reproduza a contratação pela interface conforme ESTADO_ATUAL.md.
+
 ## 7. Sistema de câmera
 
 - `camEstado` mantém zoom, azimute e alvo. O selo seleciona o piso de forma independente. Em um único quadro, `mixApresentacao` vale 0 no superior ou 1 no térreo e a câmera acompanha o centro do novo piso com o deslocamento limitado à planta. Durante construção e inspeção, o selo fica desativado.

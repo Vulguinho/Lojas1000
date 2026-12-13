@@ -1,5 +1,13 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Etapa extra 2.2.1 — Modo Funcionários
+
+Toque uma vez em um funcionário visível para acompanhar a atividade. O painel esquerdo usa a carta e os resultados da sessão. A barra inferior lista os contratados, inclusive os que estão fora da loja. A troca de categoria conserva o foco até a seleção de outra carta. O X fecha o modo e restaura a câmera.
+
+Para testar a partir de uma sessão vazia, abra Campanhas, escolha Televisão nos dados de teste, avance dois dias, contrate e escale um vendedor. Feche Campanhas e selecione o térreo no selo ⇅. A equipe aparece perto da entrada. Em telas estreitas, arraste a loja para a direita para revelar a parte esquerda da entrada.
+
+A estamina não está implementada. Operacional permanece vazio quando só há vendedores. A equipe, o desempenho e as cartas continuam locais à sessão. As etapas abaixo são históricas.
+
 ## Ajustes após a Etapa 2.2
 
 Toque no nome do andar ⇅, no canto superior esquerdo, para alternar entre térreo e superior mantendo o zoom. A pinça e a roda usam a faixa completa de 1× a 2,6× nos dois andares. A conversa normal tem três balões por participante, incluindo o emoji final do cliente. Se ele aceitar continuar, há mais uma fala de cada participante antes da reação definitiva.
