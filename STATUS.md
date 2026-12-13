@@ -1,5 +1,34 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — PR #10, Etapa extra 2.2.1 em avaliação
+
+- Base main 29cabb2 e ponta inicial do PR 3331373. A base continha atendimento até a 1.2. Recuperados o alinhamento das colisões da 1.3, negociação, segunda chance e ritmo de balões do trabalho anterior. Mantida a câmera por zoom do PR #10. GDD intacto.
+- A pinça continuada podia perder incrementos durante a atração e a roda podia deixar a câmera entre os pisos. Ambas completam a transição. O foco vertical acompanha o piso visível. No acompanhamento, o zoom é automático, o painel usa dados da sessão e o X restaura a navegação.
+- Node passou em 53 testes, com 13 de seleção, 12 de aproximação, 22 de negociação e integração e 6 de zoom e balões. Colisões no Chromium em 2.324 poses por piso, folga mínima de 0,25 tile.
+- Playwright em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180, com renderização reduzida nos quadros intermediários. Testados construção, edição, visibilidade, trânsito simultâneo, seleção, troca de carta e categoria, zoom de acompanhamento, bloqueio dos gestos de zoom, escada, negociação com retomada controlada, saída pelo X, pinça nos dois sentidos e rotação após fechar. Operadora somente em cenário de teste. Contratação pela interface conferida em 360×740.
+- Aguardando avaliação em Android físico. O acesso HTTPS temporário é autenticado. Estamina não disponível. Sem pagamento nem trajeto posterior. Os registros seguintes são históricos.
+
+## 13/12/2026 — Etapa 2.2
+
+- Base `main` bd45c95 com o código da 2.1 (PR #6, inclui #5). GDD preservado. Após falha inicial, Objeções e Humor efetivos determinam a aceitação. Se houver retomada, a dupla permanece reservada e só há mais um sorteio de venda. Ver HANDOFF §6.
+- Node passou em 47 testes (13 de seleção, 12 de aproximação, 12 de negociação e integração e 10 específicos da segunda chance e ritmo). Cobertura de recusa, sucesso, falha, interrupção, piso de 5%, penalidade e limite de duas tentativas nos dois pisos.
+- Em 1.000 conversas de 20 s por versão, a média de balões intermediários passou de 9,539 para 7,342 (passo de 50 ms, semente 22). Em Chromium móvel 412×860, tempo acelerado e sorteios controlados, foram observados pausa, retomada sem reação final antecipada, sucesso e fracasso definitivos. Colisões passaram com 2.324 poses em cada piso e folga mínima de 0,25 tile.
+- Regressão Playwright sem falhas observadas em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Incluiu circulação, escada, lotação, construção, edição, câmera, espera e reservas. Sem aparelho físico.
+- Encerramento provisório da 2.1 preservado. Sem novos destinos ou pagamento.
+
+## 13/12/2026 — Etapa 2.1
+
+- Base `main` d5490b8 com a correção de colisões 407432a do PR #5 incorporada na branch da etapa. GDD preservado.
+- Atendimento adjacente inicia conversa com pausas. O sorteio único ao final libera o vendedor. Histórico local em `__rotinaCliRef.resultados()`. Ver HANDOFF §6. Sem segunda oportunidade, caixa ou deslocamento posterior.
+- Node passou em 34 testes (13 de seleção, 12 de aproximação e 9 de negociação). Playwright/Chromium verificou 2.324 poses por piso no teste de colisões, folga mínima de 0,25 tile.
+- Regressão local em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180 sem falhas observadas em construção, edição, circulação, lotação, escada, reserva, paciência e câmera. O cenário com oito clientes e dois vendedores foi observado antes do primeiro desfecho. Em 412×860 foram inspecionados os balões de conversa e os dois resultados, com tempo acelerado e fracasso induzido. Sem teste em aparelho físico.
+
+## 13/12/2026 — Etapa 1.3
+
+- Base main 9f38f96. O encaixe em coordenadas da cena e o attach mantinham o móvel deslocado e com escala inversa no grupo do piso. Um sofá de centro local esperado (3,5; 5) ficou em (4,04; 5,94) com escala local 0,865. Agora o toque é convertido para a grade do piso e a escala local confirmada é 1.
+- Chromium com Playwright, 950 × 840, dois andares e quatro ângulos por piso (35°, 125°, 215°, 305°). Em cada piso foram medidas 2.324 poses durante o teste, sem interseções, com folga mínima observada de 0,25 tile. Sofás e prateleiras contíguos, camas junto à parede e giradas, quatro rotações, corredor de um tile, edição, construção e remoção em movimento, espera e atendimento. Ver HANDOFF §3 para reproduzir.
+- Passaram 13 testes Node da seleção e 12 da aproximação. Regressão externa nas sete telas de AGENTS.md passou com projeção dos toques da grade local para a cena, incluindo transferências, cancelamento, dois atendimentos simultâneos e escada nos dois sentidos. Sem teste em Android físico. Objetos altos ainda podem ocultar personagens atrás deles conforme a perspectiva.
+
 ## 13/12/2026 — Etapa 1.2
 
 - Base main 4ac2f00. Aproximação da dupla da 1.1, suspensão do posto, congelamento até dois tiles no mesmo piso e início de atendimento a um tile ortogonal. Correção de troca de rota no meio de um passo. Sem negociação ou término automático do atendimento.

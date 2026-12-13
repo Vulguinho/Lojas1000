@@ -1,0 +1,36 @@
+import { distanciaGrade } from './aproximacao.js';
+
+// Nos dois modelos a frente é +Z. A grade usa Y para esse mesmo eixo.
+function virar(obj, pessoa, alvo, dt) {
+  if (!obj) return;
+  const { dx, dy } = pessoa.direcao;
+  const andando = pessoa.proximo && (dx || dy);
+  let angulo = dx || dy ? Math.atan2(dx, dy) : obj.rotation.y;
+  if (alvo) {
+    const x = alvo.posicao.x - pessoa.posicao.x;
+    const z = alvo.posicao.y - pessoa.posicao.y;
+    if (x || z) {
+      const olhar = Math.atan2(x, z);
+      // Durante a passada, priorizar a caminhada mesmo em um desvio.
+      angulo = andando ? angulo + arco(olhar - angulo) * 0.25 : olhar;
+    }
+  }
+  const delta = arco(angulo - obj.rotation.y);
+  if (Math.abs(delta) > 1e-6) obj.rotation.y += delta * (1 - Math.exp(-12 * dt));
+}
+
+const arco = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+export function orientarPersonagens(equipe, clientes, func3d, cli3d, dt) {
+  for (const v of equipe) {
+    const c = v.atendimento && clientes.find(o => o.rotina.vendedorId === v.contratadoId);
+    const perto = c && distanciaGrade(v, c) <= 2;
+    virar(func3d.objeto(v.contratadoId), v, perto && c, dt);
+    if (perto && c.estadoCliente === 'sendo_atendido') {
+      virar(cli3d.objeto(c.clienteId), c, v, dt);
+    }
+  }
+  for (const c of clientes) {
+    if (c.estadoCliente !== 'sendo_atendido') virar(cli3d.objeto(c.clienteId), c, null, dt);
+  }
+}

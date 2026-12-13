@@ -5,7 +5,7 @@ import { TIPOS_CLIENTE, CLIENTES } from '../dados/clientes.js';
 import { visualAndar } from './tiles-andar.js';
 import { ALTURA_PAV } from './dados-loja-3d.js';
 
-export function criarClientes3D({ grupos, alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia }) {
+export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia }) {
   // um subgrupo por pavimento: acompanha a transição de câmera e a ocultação do andar (o boneco herda do grupo)
   const sub = {};
   for (const [pav, g] of Object.entries(grupos)) { sub[pav] = new THREE.Group(); sub[pav].name = 'clientes'; g.add(sub[pav]); }
@@ -28,6 +28,51 @@ export function criarClientes3D({ grupos, alturaPav = ALTURA_PAV, cores = CLIENT
     if (passo > 0) { g.strokeStyle = cor.cor; g.beginPath(); g.arc(32, 32, 27, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * passo / 40); g.stroke(); }
     d.texAnel.needsUpdate = true;
   }
+  const texturas = new Map();
+  function texturaFala(simbolo) {
+    if (texturas.has(simbolo)) return texturas.get(simbolo);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#283449';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(6, 5, 116, 101, 32);
+    ctx.stroke();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(49, 103); ctx.lineTo(64, 124); ctx.lineTo(79, 103);
+    ctx.stroke(); ctx.fill();
+    ctx.fillStyle = '#283449';
+    ctx.font = 'bold 72px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(simbolo, 64, 57);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    texturas.set(simbolo, tex);
+    return tex;
+  }
+  function conversa(b, o) {
+    const d = b.userData;
+    const fala = o.estadoCliente === 'sendo_atendido' && o.rotina.negociacao?.fala;
+    const simbolo = fala?.simbolo || (o.estadoCliente === 'resultado' && o.rotina.resultado.emoji);
+    const alvo = fala?.vendedor ? objetoVendedor(o.rotina.vendedorId) : b;
+    if (!simbolo || !alvo) {
+      d.fala?.removeFromParent();
+      return;
+    }
+    const map = texturaFala(simbolo);
+    if (!d.fala) {
+      d.fala = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false }));
+      d.fala.position.y = 1.88;
+      d.fala.scale.set(1.2, 1.2, 1);
+      d.fala.renderOrder = 902;
+    }
+    d.fala.material.map = map;
+    if (d.fala.parent !== alvo) alvo.add(d.fala);
+  }
   function criar(o) {
     const g = new THREE.Group(), geos = [], mats = [];
     const cor = (TIPOS_CLIENTE[o.tipo] || {}).cor || '#888';
@@ -43,7 +88,7 @@ export function criarClientes3D({ grupos, alturaPav = ALTURA_PAV, cores = CLIENT
     interrog.scale.set(0.72, 0.72, 1); interrog.position.y = 1.5; interrog.renderOrder = 901;
     const balao = new THREE.Group(); balao.add(anel, interrog); balao.visible = false; g.add(balao);
     g.userData = { balao, anel, interrog, ctx: cv.getContext('2d'), texAnel, passo: -1, cor: null, urgente: false,
-      dispose: () => { geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); anel.material.dispose(); interrog.material.dispose(); texAnel.dispose(); } };
+      dispose: () => { g.userData.fala?.removeFromParent().material.dispose(); geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); anel.material.dispose(); interrog.material.dispose(); texAnel.dispose(); } };
     return g;
   }
   // `indicador(o)` → null (sem balão) | { fracao, ultima }. `t` = segundos (para piscar/tremer).
@@ -53,13 +98,13 @@ export function criarClientes3D({ grupos, alturaPav = ALTURA_PAV, cores = CLIENT
     for (const o of ocupantes) {
       let b = bonecos.get(o.clienteId);
       const v = visualAndar(o, alturaPav);
-      if (!b) { b = criar(o); bonecos.set(o.clienteId, b); sub[v.pav].add(b); }
+      if (!b) { b = criar(o); b.rotation.y = Math.atan2(o.direcao.dx, o.direcao.dy); bonecos.set(o.clienteId, b); sub[v.pav].add(b); }
       else if (b.parent !== sub[v.pav]) sub[v.pav].add(b); // subiu/desceu a escada: passa para o grupo do andar onde aparece
       b.userData.andar = v.pav;
       b.position.set(o.posicao.x, v.y, o.posicao.y);
-      if (o.direcao.dx || o.direcao.dy) b.rotation.y = Math.atan2(o.direcao.dx, o.direcao.dy);
       const d = b.userData, ind = indicador(o);
       d.balao.visible = !!ind; d.ind = ind;
+      conversa(b, o);
       if (!ind) continue;
       desenharAnel(b, ind.fracao);
       const pisca = ind.ultima || corDe(ind.fracao).pisca;
@@ -69,5 +114,5 @@ export function criarClientes3D({ grupos, alturaPav = ALTURA_PAV, cores = CLIENT
     }
   }
   const info = id => { const b = bonecos.get(id); if (!b) return null; const d = b.userData; return { andar: d.andar, balao: d.balao.visible, cor: d.cor, passo: d.passo, anelVisivel: d.anel.visible, urgente: d.urgente, tremorX: d.interrog.position.x, bonecoX: b.position.x }; };
-  return { aplicar, quantidade: () => bonecos.size, balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
+  return { aplicar, objeto: id => bonecos.get(id), quantidade: () => bonecos.size, balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
 }

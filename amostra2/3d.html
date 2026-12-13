@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/carta3d.css">
 <link rel="stylesheet" href="css/recrutamento3d.css">
 <link rel="stylesheet" href="css/edicao3d.css">
+<link rel="stylesheet" href="css/modo-funcionarios.css">
 </head>
 <body>
 <div id="app">
@@ -52,9 +53,11 @@ import { criarRotinas } from './js3d/rotinas-funcionarios.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
 import { criarRotinaClientes } from './js3d/rotina-clientes.js';
 import { criarClientes3D } from './js3d/clientes-3d.js';
+import { orientarPersonagens } from './js3d/orientacao.js';
 import { CLIENTES } from './dados/clientes.js';
 import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
+import { criarModoFuncionarios } from './js3d/modo-funcionarios.js';
 import { definicaoParaProduto } from './js3d/construcao-catalogo.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
@@ -62,6 +65,7 @@ const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (
 const montagem = document.getElementById('jogo');
 const MODO_DEBUG = new URLSearchParams(location.search).has('debug'); // controles experimentais da Etapa 4
 let hud3d = null; // HUD oficial (criado mais abaixo)
+let modoFunc = null; // D-498: modo observacional, sem interferência na lógica
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 montagem.appendChild(renderer.domElement);
@@ -89,8 +93,9 @@ const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
 // Rodadas 9/10 (tendência de direção do gesto + duração própria do gatilho de fim de gesto) não
 // têm equivalente em config.js (são refinamentos só do Three.js) e mantêm os mesmos valores já
 // validados no Estudo 3D. ----------
-// Faixa exclusiva da câmera 3D. Térreo completo até 1,22×.
-const DESCE_INI_3D = 1.04, DESCE_FIM_3D = 1.22;
+// Navegação normal: o superior aproxima até 1,85×; somente depois ocorre a
+// transição magnética para o térreo. A volta usa a MESMA faixa ao afastar.
+const DESCE_INI_3D = 1.85, DESCE_FIM_3D = 2.10;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
   desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
@@ -162,7 +167,7 @@ const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGA
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
 const rotinaCli = criarRotinaClientes({ clientes, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
-const clientes3d = criarClientes3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
+const clientes3d = criarClientes3D({ objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
@@ -235,7 +240,7 @@ function limitarAlvoAoPiso(v) {
 function poseNormal() {
   const base = new THREE.Vector3(
     THREE.MathUtils.lerp(centroSuperiorX, centroTerreoX, mixApresentacao),
-    THREE.MathUtils.lerp(pisos.superior.y, pisos.terreo.y, mixApresentacao),
+    pisos[construcao.pisoAtivoNome].y,
     THREE.MathUtils.lerp(centroSuperiorZ, centroTerreoZ, mixApresentacao)
   );
   const alvoFinal = limitarAlvoAoPiso(base.clone().add(panCamera));
@@ -263,15 +268,15 @@ function escalaBotaoMundo(zoom) {
 }
 const reservaBotoes = zoom => 2.3 * escalaBotaoMundo(zoom);
 function extensoesMovel(reserva = 0) {
-  const g = construcao.gradeAtual;
+  const g = construcao.gradeMundo;
   const base = pisos[construcao.pisoAtivoNome].y;
-  const M = INSP_MARGEM_GRADES;
+  const M = INSP_MARGEM_GRADES * g.escala;
   const c = new THREE.Vector3(g.x + g.w / 2, base, g.y + g.h / 2);
   const dir = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
   const cima = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).normalize();
   let hx = 0, ymin = Infinity, ymax = -Infinity;
   for (const x of [g.x - M, g.x + g.w + M]) for (const z of [g.y - M, g.y + g.h + M])
-    for (const y of [base, base + (defConstrucao ? defConstrucao.alt : 1)]) {
+    for (const y of [base, base + g.alt]) {
       const d = new THREE.Vector3(x, y, z).sub(c);
       hx = Math.max(hx, Math.abs(d.dot(dir)));
       ymin = Math.min(ymin, d.dot(cima)); ymax = Math.max(ymax, d.dot(cima));
@@ -309,7 +314,7 @@ function recentralizarSeNecessario() {
   cam.updateMatrixWorld();
   const ext = extensoesMovel(reservaBotoes(inspecao.poseZoom));
   const faixa = faixaUtilNDC();
-  const g = construcao.gradeAtual, base = pisos[construcao.pisoAtivoNome].y, M = INSP_MARGEM_GRADES;
+  const g = construcao.gradeMundo, base = pisos[construcao.pisoAtivoNome].y, M = INSP_MARGEM_GRADES * g.escala;
   let fora = false;
   for (const x of [g.x - M / 2, g.x + g.w + M / 2]) for (const z of [g.y - M / 2, g.y + g.h + M / 2]) {
     const p = new THREE.Vector3(x, base, z).project(cam);
@@ -331,6 +336,7 @@ function aoSoltarConstrucao() {
   else recentralizarSeNecessario();
 }
 function iniciarConstrucao(def) {
+  modoFunc?.sair();
   defConstrucao = def;
   precisaEnquadrar = true;
   construcao.iniciar(def);
@@ -376,11 +382,11 @@ function atualizarCameraInspecao(agora) {
 let gestoModo = null;
 const raioToque = new THREE.Raycaster();
 function tocouMovel(ndcX, ndcY) {
-  const g = construcao.gradeAtual;
+  const g = construcao.gradeMundo;
   if (!g || !g.w) return false;
   cam.updateMatrixWorld();
   raioToque.setFromCamera({ x: ndcX, y: ndcY }, cam);
-  const base = pisos[construcao.pisoAtivoNome].y, alt = defConstrucao ? defConstrucao.alt : 1, M = 0.5; // folga pro dedo
+  const base = pisos[construcao.pisoAtivoNome].y, alt = g.alt, M = 0.5 * g.escala; // folga pro dedo
   for (const yPlano of [base, base + alt]) { // chão (pegada) e topo do móvel
     const p = new THREE.Vector3();
     if (raioToque.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -yPlano), p) &&
@@ -391,7 +397,8 @@ function tocouMovel(ndcX, ndcY) {
 // gira a câmera; na inspeção, gira em torno do móvel (o alvo enquadrado orbita junto), para o móvel
 // continuar no mesmo lugar da tela enquanto a câmera gira
 function girarCamera(dTheta) {
-  const g = construcao.gradeAtual;
+  if (modoFunc?.ativo()) return;
+  const g = construcao.gradeMundo;
   if (inspecao && inspecao.fase === 'construcao' && construcao.ativo && g && g.w) {
     const c = new THREE.Vector3(g.x + g.w / 2, pisos[construcao.pisoAtivoNome].y, g.y + g.h / 2);
     const eixo = new THREE.Vector3(0, 1, 0);
@@ -437,6 +444,7 @@ function atualizarBarraEdicao() {
   barraEdicao.style.top = topo + 'px';
 }
 function iniciarEdicao(entrada) {
+  modoFunc?.sair();
   if (construcao.ativo || inspecao) return false;
   const reg = lojaConstruida.obter(entrada.objetoId);
   if (!construcao.editar(entrada, construcao.pisoAtivoNome, entrada.def, reg ? reg.rotacaoGraus : 0)) return false;
@@ -463,7 +471,7 @@ modalRemocao.querySelector('.mr-manter').addEventListener('click', () => { modal
 modalRemocao.querySelector('.mr-remover').addEventListener('click', () => { modalRemocao.hidden = true; construcao.removerEditando(); });
 renderer.domElement.addEventListener('pointerdown', e => {
   cancelarToqueLongo();
-  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || construcao.ativo || inspecao) return;
+  if (modoFunc?.ativo() || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || construcao.ativo || inspecao) return;
   toqueLongo = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
     const t = toqueLongo; toqueLongo = null; if (!t) return;
     const entrada = objetoNoPonto(t.x, t.y); if (entrada) iniciarEdicao(entrada);
@@ -498,6 +506,7 @@ function deslocarCamera(ndcX, ndcY) {
 
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
+    if (modoFunc?.ativo()) return; // câmera travada no acompanhamento
     verLojaAnim = null;
     if (cameraEmControleDaConstrucao()) { pincaNaInspecao(fatorZoom); return; }
     zoomMag.processarPinca(fatorZoom);
@@ -505,16 +514,19 @@ criarGestos2(renderer.domElement, {
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onInicioPinca() {
+    if (modoFunc?.ativo()) return;
     if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
     if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
   },
   onFimPinca() {
+    if (modoFunc?.ativo()) return;
     if (cameraEmControleDaConstrucao()) return;
     zoomMag.finalizarGesto();
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onGiro1Dedo(dx) {
+    if (modoFunc?.ativo()) return;
     if (construcao.ativo && gestoModo !== 'camera') return;
     if (gestoModo === 'pan') return; // [AJUSTE CÂMERA] arraste sobre o piso desloca, não gira
     verLojaAnim = null;
@@ -529,7 +541,8 @@ criarGestos2(renderer.domElement, {
         if (bt) { gestoModo = 'botao'; if (bt === 'remover') pedirRemocao(); }
         else if (tocouMovel(x, y) || !(construcao.gradeAtual && construcao.gradeAtual.w)) gestoModo = 'movel';
         else gestoModo = 'camera';
-      } else if (!inspecao && pontoNoPiso(x, y)) { gestoModo = 'pan'; panInicio = pontoNoPiso(x, y); verLojaAnim = null; }
+      } else if (modoFunc?.ativo()) gestoModo = 'giro';
+      else if (!inspecao && pontoNoPiso(x, y)) { gestoModo = 'pan'; panInicio = pontoNoPiso(x, y); verLojaAnim = null; }
       else gestoModo = 'giro';
       return;
     }
@@ -573,7 +586,10 @@ window.addEventListener('mousemove', e => {
   }
 });
 renderer.domElement.addEventListener('wheel', e => {
+  if (modoFunc?.ativo()) return;
   if (cameraEmControleDaConstrucao()) { pincaNaInspecao(e.deltaY < 0 ? 1.08 : 0.93); return; }
+  verLojaAnim = null;
+  modoFunc?.cancelarSaida();
   zoomMag.processarRoda(e.deltaY < 0 ? 1.08 : 0.93);
   camEstado.zoom = zoomMag.zoom;
   atualizarCamera(window.innerWidth / window.innerHeight);
@@ -643,6 +659,7 @@ const AZIMUTE_INICIAL = THREE.MathUtils.degToRad(35);
 let verLojaAnim = null;
 function verLoja(avisar) {
   if (construcao.ativo || inspecao) { avisar('Confirme ou cancele o móvel primeiro.'); return; }
+  modoFunc?.sair();
   verLojaAnim = { t0: performance.now(), z0: zoomMag.zoom, az0: camEstado.azimute, pan0: panCamera.clone() };
 }
 function nivelMaisPerto(z) {
@@ -674,8 +691,24 @@ bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
 const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
-  aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
+  aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   clientesUI: { resumo: () => rotinaCli.resumo(), chamar: () => rotinaCli.chamar(), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
+// [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
+modoFunc = criarModoFuncionarios({
+  raiz: document.getElementById('app'), canvas: renderer.domElement, cam,
+  cameraEstado: camEstado, atualizarCamera, zoomMag,
+  funcionarios: funcLoja, representacao: func3d,
+  clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
+  aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
+  recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
+  bloqueado: () => !!(construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  mudarPiso: pav => {
+    const mix = pav === 'terreo' ? 1 : 0;
+    mixApresentacao = mix;
+    atualizarTransicaoPavimentos(mix);
+    if (construcao.pisoAtivoNome !== pav) construcao.definirPisoAtivo(pav);
+  },
+});
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
@@ -733,6 +766,7 @@ function animar() {
   rotinaCli.aproximar();
   cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
+  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt);
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {
@@ -745,6 +779,10 @@ function animar() {
     // segue a pose de construção / retorno (ver atualizarCameraInspecao)
     atualizarTransicaoPavimentos(mixApresentacao);
     atualizarCameraInspecao(agora);
+  } else if (modoFunc?.ativo()) {
+    // O foco do funcionário tem controle exclusivo do enquadramento;
+    // a orientação orbital permanece intacta e a navegação volta ao encerrar.
+    modoFunc.atualizar(dt);
   } else {
     // [ETAPA 5] "Ver loja" (HUD oficial): anima zoom e azimute de volta ao enquadramento inicial
     if (verLojaAnim) {
@@ -767,7 +805,7 @@ function animar() {
 
     const pisoDesejado = pisoEmFoco(mixApresentacao);
     if (pisoDesejado !== construcao.pisoAtivoNome) construcao.definirPisoAtivo(pisoDesejado);
-    camEstado.alvo.copy(poseNormal().alvo);
+    camEstado.alvo.copy(modoFunc.restaurarPose(poseNormal().alvo, dt));
     atualizarCamera(window.innerWidth / window.innerHeight);
   }
   const mix = zoomMag.mix;
@@ -800,11 +838,12 @@ animar();
 
 // ---------- ganchos de teste automatizado (mesmo padrão do Estudo 3D aprovado) ----------
 window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja, lojaConstruida };
+window.__modoFuncionariosRef = modoFunc; // teste da Etapa Extra 2.2.1
 window.__zoomMag = zoomMag;
-window.__pinca = fatorZoom => { zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
-window.__iniciarGestoPinca = () => zoomMag.iniciarGesto();
-window.__finalizarGestoPinca = () => { zoomMag.finalizarGesto(); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
-window.__definirZoom = z => { zoomMag.definirZoom(z); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__pinca = fatorZoom => { if (modoFunc?.ativo()) return; zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__iniciarGestoPinca = () => !modoFunc?.ativo() && zoomMag.iniciarGesto();
+window.__finalizarGestoPinca = () => { if (modoFunc?.ativo()) return; zoomMag.finalizarGesto(); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom(z); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração

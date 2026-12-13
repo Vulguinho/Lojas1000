@@ -1,0 +1,96 @@
+"""Execute com Python + Playwright e Chromium. Uma pasta opcional recebe as capturas."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import shutil
+import sys
+from playwright.sync_api import sync_playwright
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+arquivo = Path(__file__).resolve()
+teste = arquivo.with_suffix('.js').read_text(encoding='utf8')
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquivo.parents[1]))) as servidor, sync_playwright() as pw:
+    Thread(target=servidor.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--enable-unsafe-swiftshader'])
+    for w,h in [(412,860),(360,740),(844,390),(740,360),(768,1024),(1024,768),(820,1180)]:
+        p = browser.new_page(viewport=dict(width=w,height=h), has_touch=True, is_mobile=True)
+        erros = []
+        p.on('pageerror', lambda e: erros.append(str(e)))
+        p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
+        p.add_init_script("const real=Math.random;Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
+        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+        def toque(seletor):
+            x,y = p.evaluate("s=>{const el=document.querySelector(s);el.scrollIntoView({inline:'nearest'});const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}",seletor)
+            p.touchscreen.tap(x,y)
+        def executar(codigo):
+            return p.evaluate('()=>{const t=testeModo;'+codigo+'}')
+        def capturar(nome):
+            if len(sys.argv)>1:
+                pasta = Path(sys.argv[1])
+                pasta.mkdir(parents=True,exist_ok=True)
+                executar('t.desenhar()')
+                p.screenshot(path=pasta/f'{nome}-{w}.png')
+        p.touchscreen.tap(*p.evaluate(teste))
+        executar("t.frames(40);t.foco(1);t.conferir(t.atividade()==='Disponível','parado')")
+        assert p.locator('#modoFuncionarioPainel').inner_text().lower().find('não disponível')>=0
+        assert p.locator('.mf-atributos b').all_text_contents()==['3','1','2','2']
+        cdp=p.context.new_cdp_session(p)
+        for i in range(6):
+            cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',
+                touchPoints=[dict(x=w*.64+j*(27+9*i),y=h*.45,id=j+1) for j in [-1,1]]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        p.mouse.move(w*.65,h*.45)
+        p.mouse.wheel(0,800)
+        executar("t.frames(10);t.foco(1);t.conferir(__zoomMag.zoom===2.35,'pinça bloqueada')")
+        toque('.mf-carta:nth-child(2)')
+        executar("t.frames(40);t.foco(2)")
+        assert p.locator('.mf-carta[aria-pressed=true]').inner_text()=='Exemplo Beta'
+        toque('.mf-lista button:last-child')
+        assert p.locator('.mf-carta').count()==0
+        toque('.mf-lista button:last-child')
+        assert p.locator('.mf-carta').count()==2
+        toque('#modoFuncionarioFechar')
+        executar('t.conferirSaida();t.iniciarCaminhada()')
+        p.touchscreen.tap(*executar('return t.ponto(1)'))
+        executar("t.frames(1);t.conferir(t.atividade()==='Caminhando','caminhando');t.escada('superior');t.escada('terreo')")
+        toque('#modoFuncionarioFechar')
+        executar('t.conferirSaida();return t.negociar()')
+        p.touchscreen.tap(*executar('return t.ponto(1)'))
+        executar("t.frames(40);t.foco(1);t.conferir(t.atividade()==='Negociando','negociando')")
+        executar('t.segundaChance()')
+        capturar('negociacao')
+        executar("t.frames(420);t.conferir(__rotinaCliRef.resultados().length===1 && __rotinaCliRef.resultados()[0].tentativas===2,'desfecho');t.foco(1)")
+        assert '1' in p.locator('#modoFuncionarioPainel > small:last-child').inner_text()
+        toque('#modoFuncionarioFechar')
+        executar("t.frames(2);t.operacional()" if w==412 else "t.frames(10);t.operacional()")
+        p.touchscreen.tap(*executar('return t.ponto(1)'))
+        toque('.mf-lista button:last-child')
+        assert p.locator('.mf-carta').count()==1, p.locator('#modoFuncionarioPainel').inner_text()
+        toque('.mf-carta')
+        executar("t.frames(40);t.foco(3)")
+        assert p.locator('.mf-identidade small:first-of-type').inner_text()=='Operador(a) de caixa'
+        toque('#modoFuncionarioFechar')
+        executar('t.frames(10)')
+        # Após X, os mesmos eventos voltam a controlar a câmera normal.
+        for inicio,fim,piso,z in [(30,100,'terreo',2.6),(100,30,'superior',1)]:
+            for i in range(11):
+                d = inicio+(fim-inicio)*i/10
+                cdp.send('Input.dispatchTouchEvent', dict(type='touchMove' if i else 'touchStart',
+                    touchPoints=[dict(x=w/2+j*d,y=h/2,id=j+1) for j in [-1,1]]))
+            cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+            assert executar('t.frames(45);return [__construcaoRef.pisoAtivoNome,__camEstado.zoom]') == [piso,z]
+        az=p.evaluate('__camEstado.azimute')
+        for i in range(5):
+            cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',
+                touchPoints=[dict(x=20+i*16,y=55,id=1)]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        assert p.evaluate('__camEstado.azimute') != az
+        assert not erros, erros
+        print(w,h,'OK',flush=True)
+        p.close()
+    browser.close()
+    servidor.shutdown()

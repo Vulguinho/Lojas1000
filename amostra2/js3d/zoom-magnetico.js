@@ -38,13 +38,9 @@ export function criarZoomMagnetico({
     const fator = Math.pow(fatorBrutoIncremental, pincaSens);
     const sinalGesto = Math.sign(fator - 1);
     if (sinalGesto !== 0) tendenciaDirecao += (sinalGesto - tendenciaDirecao) * tendenciaAlfa;
-    if (atracao) {
-      const direcaoAtracao = Math.sign(atracao.alvoZoom - zoom);
-      const direcaoGesto = sinalGesto;
-      const reversaoClara = direcaoGesto !== 0 && direcaoGesto !== direcaoAtracao;
-      if (reversaoClara) atracao = null;
-      else return; // deixa a animação de atração em andamento conduzir sozinha, ignora o toque bruto
-    }
+    // Uma pinça contínua pode atravessar a borda antes do fim da animação.
+    if (!sinalGesto) return;
+    atracao = null;
     const cru = resistir(zoom * fator);
     zoom = clamp(cru, zoomMin, zoomMax);
     const frac = fracaoNaFaixa(zoom);
@@ -77,13 +73,19 @@ export function criarZoomMagnetico({
 
   // Roda sem o expoente da pinça.
   function processarRoda(fatorBruto) {
-    atracao = null;
+    iniciarGesto();
     zoom = clamp(resistir(zoom * fatorBruto), zoomMin, zoomMax);
+    // A roda não emite fim de gesto. Aguarda uma pausa e completa a borda
+    // no sentido escolhido, inclusive com um único incremento a partir dela.
+    if (zoom > desceIni && zoom < desceFim) {
+      atracao = { alvoZoom: fatorBruto > 1 ? desceFim : desceIni,
+        inicioMs: performance.now()+120, zoomInicio: zoom, duracaoMs: atraiDurMsFimGesto };
+    }
   }
 
   // chamado todo quadro pelo laço principal — só faz algo enquanto há uma atração em andamento
   function atualizar(agoraMs) {
-    if (!atracao) return;
+    if (!atracao || agoraMs < atracao.inicioMs) return;
     const t = Math.min(1, (agoraMs - atracao.inicioMs) / atracao.duracaoMs);
     zoom = atracao.zoomInicio + (atracao.alvoZoom - atracao.zoomInicio) * suavizar(t);
     if (t >= 1) atracao = null;
