@@ -32,10 +32,11 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 ## 3. Funcionamento da construção por grade
 
 - Um móvel é uma grade `{x, y, w, h}` + rotação (0/90/180/270; `pegadaEfetiva` troca w/h). Tiles da grade são verdes (válido) ou vermelhos (inválido).
-- Ao confirmar: o móvel entra em `pisos[nome].objetos` e é **anexado ao grupo do andar** (`anexar` → `attach`, preserva a posição no mundo). Depois chamam-se `funcLoja.revalidar()`, `reavaliarRotinas()`, `movLoja.replanejarTodos()`, `movCli.replanejarTodos()`.
+- Ao confirmar: o móvel entra em `pisos[nome].objetos` e é **anexado ao grupo do andar** (`anexar` → `add`, escala local 1 e centro da grade local). Depois chamam-se `funcLoja.revalidar()`, `reavaliarRotinas()`, `movLoja.replanejarTodos()`, `movCli.replanejarTodos()`.
 - Edição (`editar`): a prévia vai para o mundo (`scene.attach`). Durante a edição, a posição original continua ocupada para a navegação. Ao confirmar, as células antigas são liberadas e as novas bloqueadas (`aoEditar`); ao cancelar, o móvel volta ao grupo original com a posição de repouso guardada.
 - Remoção (`removerEditando`): remove da lista, do grupo e da cena, e libera as células (`aoRemover`).
-- A altura da construção no superior vem de `pisos.superior.y` (altura visual atual). Por isso o `attach` no grupo é necessário: a transformação do grupo passa a valer para o móvel.
+- O raio toca o plano na altura visual `pisos[nome].y`. Converter o ponto com `worldToLocal` antes de arredondar. A grade local é a única fonte para registro, validação e obstáculos. Na prévia, `gradeMundo` aplica a escala uniforme e a translação do piso para a malha, os tiles, os botões e as medidas de inspeção. Não gravar essa projeção na grade. Ao testar toques, projetar os pontos locais por `grupo.localToWorld` antes de usar coordenadas de tela.
+- Regressão dos volumes em `python3 testes/colisoes-1-3.py /tmp/lojas-capturas` com Playwright e Chromium. A pasta de imagens é opcional. O teste usa o navegador real com relógio controlado, verifica as caixas 3D em coordenadas de mundo, exclui os sprites de paciência e mede a folga em tiles. A garantia depende dos modelos atuais centralizados e menores que uma célula e da interpolação ortogonal. Repetir ao mudar modelos ou escala.
 
 ## 4. Pavimentos e escada
 
