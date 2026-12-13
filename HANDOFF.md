@@ -40,7 +40,7 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 ## 4. Pavimentos e escada
 
 - Piso superior 3D de 14 × 18 com extensão do refeitório (x −8 a −1, y 0 a 7). Vendedores passam por (0,4) ↔ (−1,4). A máscara de navegação aceita x negativo e exclui o vazio abaixo da extensão.
-- Construção superior em x 2–13, y 8–17. A fila visual reserva (1,13) → (1,7) → (10,7) → (10,5). Manter (10,4) livre para cruzamento diante do balcão, x=0 para circulação e (1,3) para acesso à porta do estoque. Sem lógica de atendimento.
+- Construção superior em x 2–13, y 8–17. A fila visual reserva (1,13) → (1,7) → (10,7) → (10,5). Manter (10,4) livre para cruzamento diante do balcão, x=0 para circulação e (1,3) para acesso à porta do estoque. Sem atendimento de caixa.
 
 - Na Amostra 2 3D, o corpo ocupa x 0–1, y 0–5 no térreo. O vão ocupa x 0–1, y 15–17 no superior. Ambos bloqueiam construção e caminhada comum.
 - A ligação por coluna conecta (x, 6) no térreo a (x, 14) no superior. Os dois patamares permitem circulação e proíbem construção.
@@ -54,9 +54,17 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 - `planejar(pav, ini, fim, ocupante)`: A* 4 direções dentro de um andar. Usa `loja.andavelEstatico` (paredes, pilar, móveis construídos, escada) e `config.bloquearAreasProibidas` (funcionários não passam pela entrada). Só vendedores entram no refeitório.
 - `planejarRota(pavO, ini, pavD, fim, ocupante)`: se os andares são iguais, usa `planejar`; senão testa cada ligação e escolhe a de menor `c1 + c2 + CUSTO_ESCADA` (4).
 - `ordenar(id, {x, y, pav?})`: recusa destino não andável ou subida sem vaga; se o ocupante está subindo, a rota parte da chegada e marca `transito.replanejado` (o passo da escada não é consumido).
-- `avancar` verifica obstáculos físicos. Cruzar outro personagem não causa espera nem replanejamento. As rotinas reservam postos e pontos de espera por andar. O gancho inativo `marcarAtendimento(clienteId, vendedorId)` exige um par exclusivo. `posicoesFila` apenas projeta a ordem e o espaçamento de registros fornecidos.
+- `avancar` verifica obstáculos físicos. Cruzar outro personagem não causa espera nem replanejamento. As rotinas reservam postos e pontos de espera por andar. A chamada `marcarAtendimento(clienteId, vendedorId)` exige um par exclusivo e adjacente. `posicoesFila` apenas projeta a ordem e o espaçamento de registros fornecidos.
 
 ## 6. Rotinas dos funcionários e clientes
+
+### Aproximação 1.2 — D-484
+
+- A página passa o movimento dos vendedores para a rotina de clientes. `js3d/aproximacao.js` lê o vínculo da 1.1 após a seleção e após o movimento para reconhecer a chegada no próprio quadro. O campo `atendimento` no vendedor guarda apenas a fase. O posto fica suspenso e o passeio desativado. A saída do cliente libera a rotina normal.
+- O cliente conclui o passo de circulação já encomendado e aguarda sem solicitar novo passeio durante a reserva. O A* existente compara as quatro células vizinhas. Uma ordem dada no meio do passo preserva esse passo no início do caminho para que a próxima célula não seja pulada.
+- Distância de Manhattan entre células ocupadas, infinita durante a escada ou em pisos distintos. A paciência congela até duas células inclusive enquanto há aproximação válida. Na mesma célula, o vendedor procura um vizinho. Exatamente a uma célula, parados, o par entra em atendimento. A posição pode ser inspecionada sem negociação, resultado ou envio ao caixa.
+- Obras revalidam posições e rotas. O movimento tenta novo trajeto, depois a aproximação examina as demais faces. Sem alternativa, desfaz o vínculo, descongela a paciência e a seleção existente pode chamar outro. Pares cuja ordem de aproximação falhou ficam excluídos até revalidação ou nova espera. O relógio de desistência continua valendo.
+- Testes em Node 24 na raiz com `node testes/atendimento-1-1.test.mjs` e `node testes/atendimento-1-2.test.mjs`.
 
 ### Reserva automática 1.1 — D-481 a D-485
 
@@ -65,7 +73,7 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 - Compare a especialidade da carta com a categoria do posto em `dados/rotinas-trabalho.js`. Acima de 50% só especialistas são elegíveis. Em 50% ou menos mantemos preferência pelo especialista alcançável, depois pelo vendedor mais próximo.
 - Entre clientes com candidato alcançável, forme uma faixa da menor paciência até mais 10 pontos percentuais inclusive. Dentro dela vence quem espera há mais tempo, depois a menor distância ao melhor candidato. Em empate total vale a ordem atual de clientes e equipe. Retire o par e recalcule a faixa. A espera acumula apenas em `aguardando_atendimento`, inclusive ao circular.
 - A distância reutiliza `rotinas.distancia` com A* e escada até a célula atual do cliente. Obras e trocas de equipe revalidam os vínculos. Perda do ponto, rota impossível na revalidação, saída do vendedor e desistência liberam o par. Um especialista recém-disponível não toma uma reserva válida.
-- A consulta `__rotinaCliRef.resumo()` expõe o ID. O gancho `marcarAtendimento` exige o mesmo par e continua sem acionamento automático. A aproximação e as regras de distância para congelar e iniciar atendimento de D-484 ficam fora da etapa.
+- A consulta `__rotinaCliRef.resumo()` expõe o ID. A 1.2 utiliza o mesmo par para iniciar o atendimento.
 - Teste reproduzível na raiz com Node 24 e `node testes/atendimento-1-1.test.mjs`. Os scripts históricos de navegador continuam externos.
 
 **Funcionários** (`rotinas-funcionarios.js`): `asg` (contratadoId → `{postoId, tile, pav, tentativas}`). `reavaliar()` valida atribuições, distribui (compatíveis → troca de especialidade → qualquer alcançável). `tick` reenvia ordem a quem parou longe do posto (até `maxTentativasPorPosto`, depois bloqueia o posto por `bloqueioPostoSeg`). `o.fixo` impede o passeio de quem tem posto.
@@ -76,7 +84,7 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 - `aguardando_atendimento`: circula devagar (`fatorVelocidadeCirculacao`, pausas `circulacaoIntervaloSeg`) na região do produto; a paciência cai (`pacienciaSeg`).
 - Paciência zerada → `ultima_tentativa` (tenta outro expositor sem reiniciar a paciência; período `ultimaTentativaSeg`).
 - Acabou o período → `saindo` (vai à entrada, desce a escada se estiver em cima; some na entrada ou após `saidaMaxSeg`).
-- `sendo_atendido` existe como gancho (`marcarAtendimento`), **não é acionado** (sem atendimento nesta etapa).
+- `sendo_atendido` é acionado por `marcarAtendimento` e permanece para inspeção.
 - Sem expositor nenhum → sai. Sem lugar agora → `afastarDaEntrada` (não fica parado na entrada).
 
 ## 7. Sistema de câmera

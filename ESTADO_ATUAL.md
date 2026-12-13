@@ -1,6 +1,14 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
-## Etapa 1.1 — seleção automática e reserva
+## Etapa 1.2 — deslocamento e início do atendimento
+
+Base `main` em `4ac2f00`, com a Etapa 1.1 integrada pelo PR #3. A versão atual vai até o início do atendimento. Os registros abaixo da seção atual descrevem etapas anteriores.
+
+Para testar, abra `amostra2/3d.html` via HTTP, construa um expositor, ative um vendedor da especialidade e chame um cliente. O vendedor deixa o posto e se aproxima pela grade, inclusive pela escada. A paciência continua caindo até a distância de dois tiles no mesmo piso. A conversa começa apenas em célula adjacente ortogonal. O par permanece parado para inspeção. Não há negociação, pagamento, reposição ou resultado de venda.
+
+No console, consulte `__rotinaCliRef.resumo()` para ver `vendedorId`, `congelada` e `estado`. Consulte `__rotinasRef.resumo()` para distinguir `aproximando` e `atendendo`. Consulte [HANDOFF §6](HANDOFF.md) para testes e recuperação de rotas.
+
+## Histórico da Etapa 1.1 — seleção automática e reserva
 
 A integração de 12/12 entrou na main pelo PR #2. Esta etapa parte de `4d4bc8e`, com D-481 a D-489 no GDD. O jogo associa vendedores ativos aos clientes em espera, sem mudar o movimento, a interface ou o relógio de paciência. A reserva termina se o cliente desistir. Aproximação, congelamento da paciência, atendimento efetivo e reposição continuam pendentes.
 
