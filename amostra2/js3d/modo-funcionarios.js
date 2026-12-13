@@ -162,9 +162,12 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     if (!obj) return false;
     const pav = representacao.andarDe(id) || o.pavimento;
     if (zoomManual) zoomMag.atualizar(performance.now());
-    // A faixa de transição já existe no zoom magnético (1,04 a 1,22).
-    // Além dela o térreo se torna visível, mesmo que o funcionário continue no superior.
-    const pavVisivel = zoomManual ? (zoomMag.mix >= 0.5 ? 'terreo' : 'superior') : pav;
+    // No acompanhamento do superior, o enquadramento aprovado chega a 1,85×.
+    // Só um zoom adicional ultrapassa esse limite e revela o térreo.
+    // O zoom da navegação normal conserva sua própria faixa magnética.
+    const limiteSuperiorSeguimento = 1.85;
+    const pavVisivel = zoomManual && pav === 'superior' && zoomMag.zoom > limiteSuperiorSeguimento + 0.02
+      ? 'terreo' : pav;
     mudarPiso(pavVisivel);
     const pos=obj.getWorldPosition(cameraEstado.alvo.clone());
     // Centraliza na faixa de cena livre do painel lateral sem alterar azimute.
