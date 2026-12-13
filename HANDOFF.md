@@ -58,6 +58,16 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 
 ## 6. Rotinas dos funcionários e clientes
 
+### Reserva automática 1.1 — D-481 a D-485
+
+Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa de `funcLoja.ocupantesRef` ligada em `3d.html`. Só vendedores participam. O vínculo exclusivo fica em `c.rotina.vendedorId`. O conjunto de livres é temporário e exclui os vínculos existentes, inclusive no gancho de atendimento. A reserva não emite ordem, não toma o posto de outro funcionário e não pausa a paciência.
+
+- Compare a especialidade da carta com a categoria do posto em `dados/rotinas-trabalho.js`. Acima de 50% só especialistas são elegíveis. Em 50% ou menos mantemos preferência pelo especialista alcançável, depois pelo vendedor mais próximo.
+- Entre clientes com candidato alcançável, forme uma faixa da menor paciência até mais 10 pontos percentuais inclusive. Dentro dela vence quem espera há mais tempo, depois a menor distância ao melhor candidato. Em empate total vale a ordem atual de clientes e equipe. Retire o par e recalcule a faixa. A espera acumula apenas em `aguardando_atendimento`, inclusive ao circular.
+- A distância reutiliza `rotinas.distancia` com A* e escada até a célula atual do cliente. Obras e trocas de equipe revalidam os vínculos. Perda do ponto, rota impossível na revalidação, saída do vendedor e desistência liberam o par. Um especialista recém-disponível não toma uma reserva válida.
+- A consulta `__rotinaCliRef.resumo()` expõe o ID. O gancho `marcarAtendimento` exige o mesmo par e continua sem acionamento automático. A aproximação e as regras de distância para congelar e iniciar atendimento de D-484 ficam fora da etapa.
+- Teste reproduzível na raiz com Node 24 e `node testes/atendimento-1-1.test.mjs`. Os scripts históricos de navegador continuam externos.
+
 **Funcionários** (`rotinas-funcionarios.js`): `asg` (contratadoId → `{postoId, tile, pav, tentativas}`). `reavaliar()` valida atribuições, distribui (compatíveis → troca de especialidade → qualquer alcançável). `tick` reenvia ordem a quem parou longe do posto (até `maxTentativasPorPosto`, depois bloqueia o posto por `bloqueioPostoSeg`). `o.fixo` impede o passeio de quem tem posto.
 
 **Clientes** (`rotina-clientes.js`), estados:

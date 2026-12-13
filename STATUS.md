@@ -1,6 +1,11 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
-Atualizado na preparação do handoff (12/12/2026). Ao alterar algo, atualize este arquivo.
+## 13/12/2026 — Etapa 1.1
+
+- Base main 4d4bc8e. Seleção automática e reserva exclusiva entre clientes em espera e vendedores ativos. Ver critérios e diagnóstico em HANDOFF §6. Sem novas ordens, mudança visual, pausa da paciência ou início de atendimento.
+- Node 24 passou nos 13 testes de `node testes/atendimento-1-1.test.mjs`, incluindo 50%, tolerância inclusiva de 10 pontos, espera, proximidade, exclusividade, troca de equipe, dois pisos, desistência, saída e bloqueios.
+- Chromium com Playwright nas sete telas de AGENTS.md passou com oito clientes e duas reservas exclusivas, reserva no superior e retorno pela entrada, travessias com cinco e seis personagens, construção, edição, câmera, visibilidade e paciência. Scripts externos com quadros simulados. Sem validação em aparelho físico.
+- D-484 parcial por escopo. A busca usa a posição atual do cliente para seleção. Aproximação, congelamento, posição adjacente e correção de rota durante a aproximação ficam para autorização posterior. GDD intacto.
 
 ## Piso superior e fila visual — revisão local
 

@@ -1,4 +1,12 @@
-# Lojas 1000 — estado da Amostra 2 3D em 12/12/2026
+# Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
+
+## Etapa 1.1 — seleção automática e reserva
+
+A integração de 12/12 entrou na main pelo PR #2. Esta etapa parte de `4d4bc8e`, com D-481 a D-489 no GDD. O jogo associa vendedores ativos aos clientes em espera, sem mudar o movimento, a interface ou o relógio de paciência. A reserva termina se o cliente desistir. Aproximação, congelamento da paciência, atendimento efetivo e reposição continuam pendentes.
+
+Para verificar, construa um expositor, ative um vendedor e chame um cliente. Consulte `__rotinaCliRef.resumo()` no console. O campo `vendedorId` identifica a reserva ou vale `null`. Veja [HANDOFF §6](HANDOFF.md) e execute `node testes/atendimento-1-1.test.mjs` com Node 24. O registro abaixo é a fotografia histórica da etapa anterior.
+
+## Base de 12/12/2026
 
 **Entrada jogável:** [amostra2/3d.html](amostra2/3d.html). A loja inicia vazia de produtos. Esta versão permite construir, organizar equipe e observar os clientes até a espera e a desistência. A venda ainda não acontece.
 
