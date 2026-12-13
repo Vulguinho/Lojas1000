@@ -263,15 +263,15 @@ function escalaBotaoMundo(zoom) {
 }
 const reservaBotoes = zoom => 2.3 * escalaBotaoMundo(zoom);
 function extensoesMovel(reserva = 0) {
-  const g = construcao.gradeAtual;
+  const g = construcao.gradeMundo;
   const base = pisos[construcao.pisoAtivoNome].y;
-  const M = INSP_MARGEM_GRADES;
+  const M = INSP_MARGEM_GRADES * g.escala;
   const c = new THREE.Vector3(g.x + g.w / 2, base, g.y + g.h / 2);
   const dir = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
   const cima = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).normalize();
   let hx = 0, ymin = Infinity, ymax = -Infinity;
   for (const x of [g.x - M, g.x + g.w + M]) for (const z of [g.y - M, g.y + g.h + M])
-    for (const y of [base, base + (defConstrucao ? defConstrucao.alt : 1)]) {
+    for (const y of [base, base + g.alt]) {
       const d = new THREE.Vector3(x, y, z).sub(c);
       hx = Math.max(hx, Math.abs(d.dot(dir)));
       ymin = Math.min(ymin, d.dot(cima)); ymax = Math.max(ymax, d.dot(cima));
@@ -309,7 +309,7 @@ function recentralizarSeNecessario() {
   cam.updateMatrixWorld();
   const ext = extensoesMovel(reservaBotoes(inspecao.poseZoom));
   const faixa = faixaUtilNDC();
-  const g = construcao.gradeAtual, base = pisos[construcao.pisoAtivoNome].y, M = INSP_MARGEM_GRADES;
+  const g = construcao.gradeMundo, base = pisos[construcao.pisoAtivoNome].y, M = INSP_MARGEM_GRADES * g.escala;
   let fora = false;
   for (const x of [g.x - M / 2, g.x + g.w + M / 2]) for (const z of [g.y - M / 2, g.y + g.h + M / 2]) {
     const p = new THREE.Vector3(x, base, z).project(cam);
@@ -376,11 +376,11 @@ function atualizarCameraInspecao(agora) {
 let gestoModo = null;
 const raioToque = new THREE.Raycaster();
 function tocouMovel(ndcX, ndcY) {
-  const g = construcao.gradeAtual;
+  const g = construcao.gradeMundo;
   if (!g || !g.w) return false;
   cam.updateMatrixWorld();
   raioToque.setFromCamera({ x: ndcX, y: ndcY }, cam);
-  const base = pisos[construcao.pisoAtivoNome].y, alt = defConstrucao ? defConstrucao.alt : 1, M = 0.5; // folga pro dedo
+  const base = pisos[construcao.pisoAtivoNome].y, alt = g.alt, M = 0.5 * g.escala; // folga pro dedo
   for (const yPlano of [base, base + alt]) { // chão (pegada) e topo do móvel
     const p = new THREE.Vector3();
     if (raioToque.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -yPlano), p) &&
@@ -391,7 +391,7 @@ function tocouMovel(ndcX, ndcY) {
 // gira a câmera; na inspeção, gira em torno do móvel (o alvo enquadrado orbita junto), para o móvel
 // continuar no mesmo lugar da tela enquanto a câmera gira
 function girarCamera(dTheta) {
-  const g = construcao.gradeAtual;
+  const g = construcao.gradeMundo;
   if (inspecao && inspecao.fase === 'construcao' && construcao.ativo && g && g.w) {
     const c = new THREE.Vector3(g.x + g.w / 2, pisos[construcao.pisoAtivoNome].y, g.y + g.h / 2);
     const eixo = new THREE.Vector3(0, 1, 0);
