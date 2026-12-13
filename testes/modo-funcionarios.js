@@ -26,6 +26,15 @@ async () => {
   };
   const atividade = () => q('.mf-atividade').textContent;
   const foco = id => {
+    if (a.atendimento === 'atendendo') {
+      const c = __clientesRef.ocupantesRef().find(o => o.rotina.vendedorId === a.contratadoId);
+      const vendedor = func3d.objeto(a.contratadoId), cliente = __clientes3dRef.objeto(c.clienteId);
+      for (const [modelo, alvo] of [[vendedor,cliente],[cliente,vendedor]]) {
+        const frente = modelo.position.clone().set(0,0,1).applyQuaternion(modelo.quaternion);
+        const direcao = alvo.position.clone().sub(modelo.position).normalize();
+        conferir(frente.dot(direcao) > .9999,'orientação frente a frente');
+      }
+    }
     const [x,y] = ponto(id);
     conferir(x>q('#modoFuncionarioPainel').getBoundingClientRect().right && x<innerWidth &&
       y>0 && y<q('#modoFuncionarioBarra').getBoundingClientRect().top,'enquadramento '+[x,y]);

@@ -53,6 +53,7 @@ import { criarRotinas } from './js3d/rotinas-funcionarios.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
 import { criarRotinaClientes } from './js3d/rotina-clientes.js';
 import { criarClientes3D } from './js3d/clientes-3d.js';
+import { orientarPersonagens } from './js3d/orientacao.js';
 import { CLIENTES } from './dados/clientes.js';
 import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
@@ -765,6 +766,7 @@ function animar() {
   rotinaCli.aproximar();
   cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
+  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt);
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {

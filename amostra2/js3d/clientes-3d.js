@@ -98,11 +98,10 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav
     for (const o of ocupantes) {
       let b = bonecos.get(o.clienteId);
       const v = visualAndar(o, alturaPav);
-      if (!b) { b = criar(o); bonecos.set(o.clienteId, b); sub[v.pav].add(b); }
+      if (!b) { b = criar(o); b.rotation.y = Math.atan2(o.direcao.dx, o.direcao.dy); bonecos.set(o.clienteId, b); sub[v.pav].add(b); }
       else if (b.parent !== sub[v.pav]) sub[v.pav].add(b); // subiu/desceu a escada: passa para o grupo do andar onde aparece
       b.userData.andar = v.pav;
       b.position.set(o.posicao.x, v.y, o.posicao.y);
-      if (o.direcao.dx || o.direcao.dy) b.rotation.y = Math.atan2(o.direcao.dx, o.direcao.dy);
       const d = b.userData, ind = indicador(o);
       d.balao.visible = !!ind; d.ind = ind;
       conversa(b, o);
@@ -115,5 +114,5 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, alturaPav
     }
   }
   const info = id => { const b = bonecos.get(id); if (!b) return null; const d = b.userData; return { andar: d.andar, balao: d.balao.visible, cor: d.cor, passo: d.passo, anelVisivel: d.anel.visible, urgente: d.urgente, tremorX: d.interrog.position.x, bonecoX: b.position.x }; };
-  return { aplicar, quantidade: () => bonecos.size, balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
+  return { aplicar, objeto: id => bonecos.get(id), quantidade: () => bonecos.size, balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
 }

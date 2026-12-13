@@ -32,7 +32,7 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
     const v = visualAndar(o, alturaPav);
     if (b.obj.parent !== sub[v.pav]) sub[v.pav].add(b.obj);
     b.obj.position.set(x, v.y, y); // grade (x, y) → mundo (x, z)
-    if (dx || dy) b.obj.rotation.y = Math.atan2(dx, dy);
+    if (!b.iniciado) { b.obj.rotation.y = Math.atan2(dx, dy); b.iniciado = true; }
   }
   function aplicar(ocupantes) {
     const ids = new Set(ocupantes.map(o => o.contratadoId));
