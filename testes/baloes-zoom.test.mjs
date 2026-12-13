@@ -77,3 +77,41 @@ for (const retomar of [false, true]) {
     }
   });
 }
+
+test('o térreo permite afastar até 1,25 sem perder a aproximação do superior', () => {
+  const z = criarZoomMagnetico({
+    zoomMin:1, zoomMax:2.6, zoomInicial:1, desceIni:1.85, desceFim:2.10,
+    sobeInicio:1.25, sobeFim:1,
+  });
+  for (const [nivel,mix] of [[1.85,0],[2.10,1],[1.85,1],[1.5,1],[1.25,1],[1.125,.5],
+    [1.5,1],[1,0],[1.5,0],[1.85,0]]) {
+    z.definirZoom(nivel);
+    assert.equal(z.mix,mix);
+  }
+  for (const [nivel,fator,mix] of [[1.85,1.06,1],[1.25,.94,0]]) {
+    z.definirZoom(nivel);
+    z.processarRoda(fator);
+    z.atualizar(performance.now()+1000);
+    assert.equal(z.mix,mix);
+  }
+});
+
+test('a borda mantém o térreo e fechar a pinça de 200 para 199 px aciona a subida', () => {
+  const z = criarZoomMagnetico({ zoomMin:1, zoomMax:2.6, zoomInicial:2.35,
+    desceIni:1.85, desceFim:2.10, sobeInicio:1.25, sobeFim:1, subidaImediata:true,
+    pincaSens:1.4, resistForca:.025, resistLarg:.06 });
+  z.definirZoom(1.25);
+  z.iniciarGesto();
+  z.processarPinca(1);
+  z.atualizar(performance.now()+1000);
+  assert.equal(z.mix,1);
+  z.processarPinca(199/200);
+  z.atualizar(performance.now()+1000);
+  assert.equal(z.mix,0);
+  z.finalizarGesto();
+  z.iniciarGesto();
+  for(let i=0;i<80;i++) z.processarPinca(1.01);
+  z.finalizarGesto();
+  z.atualizar(performance.now()+1000);
+  assert.equal(z.mix,1);
+});

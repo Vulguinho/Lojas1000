@@ -35,6 +35,7 @@ import * as THREE from './js3d/vendor/three.module.min.js';
 import { criarCenaLoja3D } from './js3d/cena-loja-3d.js';
 import { criarCamera } from './js3d/camera-3d.js';
 import { criarGestos2 } from './js3d/gestos2.js';
+import { criarFundoTerreo } from './js3d/fundo-terreo.js';
 import { criarZoomMagnetico } from './js3d/zoom-magnetico.js';
 import { criarConstrucao } from './js3d/construcao.js';
 import { criarGrafoNavegacao } from './js3d/navegacao.js';
@@ -83,9 +84,10 @@ const alvo = new THREE.Vector3(centroTerreoX, ALTURA_PAV / 2, centroTerreoZ);
 // ---------- câmera: mesmos valores de enquadramento já aprovados no Estudo 3D (escala0/raio/corte
 // não vêm de config.js — são só composição 3D); o RANGE de zoom em si (zoomMin/zoomMax) vem direto
 // de CFG.NIVEIS, o dado oficial ----------
-const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
+const ESCALA_CAMERA = 18, LIMITE_TERREO = 1.25;
+const { cam, estado: camEstado, atualizar: projetarCamera } = criarCamera(
   window.innerWidth / window.innerHeight, alvo,
-  { escala0: 18, raio: 42, corte: 220, zoomMin: CFG.NIVEIS[0], zoomMax: CFG.NIVEIS[1], zoomInicial: CFG.NIVEIS[0], azimuteInicialGraus: 35 }
+  { escala0: ESCALA_CAMERA, raio: 42, corte: 220, zoomMin: CFG.NIVEIS[0], zoomMax: CFG.NIVEIS[1], zoomInicial: CFG.NIVEIS[0], azimuteInicialGraus: 35 }
 );
 
 // ---------- zoom magnético: todos os parâmetros do "ímã" em si vêm direto de config.js (mesma
@@ -94,11 +96,13 @@ const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
 // têm equivalente em config.js (são refinamentos só do Three.js) e mantêm os mesmos valores já
 // validados no Estudo 3D. ----------
 // Navegação normal: o superior aproxima até 1,85×; somente depois ocorre a
-// transição magnética para o térreo. A volta usa a MESMA faixa ao afastar.
+// transição para o térreo. Ao afastar, o térreo permanece até 1,25×.
+const desenharLoja = criarFundoTerreo(renderer, scene, cam, grupoTerreo, pisos);
 const DESCE_INI_3D = 1.85, DESCE_FIM_3D = 2.10;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
   desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
+  subidaImediata: true, sobeInicio: LIMITE_TERREO, sobeFim: camEstado.zoomMin, // TESTE: faixa de retorno ao superior
   pincaSens: CFG.PINCA_SENS,
   resistForca: CFG.RESIST_FORCA, resistLarg: CFG.RESIST_LARG,
   atraiFracao: CFG.ATRAI_FRACAO, atraiDurMs: CFG.ATRAI_DUR,
@@ -118,6 +122,18 @@ const ESCALA_INFLAR_MIN = 0.82, ESCALA_INFLAR_MAX = 1.16; // inflar/desinflar [R
 function escalaInflar(foco) { return THREE.MathUtils.lerp(ESCALA_INFLAR_MIN, ESCALA_INFLAR_MAX, foco); }
 const MIX_APRESENTACAO_TAU_S = 0.22; // suavização temporal independente [Rodada 8]
 let mixApresentacao = zoomMag.mix;
+// Referência frontal: a planta ocupa 575 dos 591 pixels de largura.
+// A rotação não altera a escala. Em telas largas, preserva o limite lógico.
+const LARGURA_FRONTAL = 575 / 591;
+function atualizarCamera(aspecto) {
+  const largura = dados.terreo.piso.w * ESCALA_INFLAR_MAX;
+  const limite = Math.min(LIMITE_TERREO, 2 * ESCALA_CAMERA * aspecto * LARGURA_FRONTAL / largura);
+  const t = THREE.MathUtils.clamp((DESCE_FIM_3D - camEstado.zoom) / (DESCE_FIM_3D - LIMITE_TERREO), 0, 1);
+  const escala = t === 0 ? camEstado.zoom : THREE.MathUtils.lerp(DESCE_FIM_3D, limite, t);
+  cam.zoom = THREE.MathUtils.lerp(1, Math.min(1, escala / camEstado.zoom), mixApresentacao);
+  projetarCamera(aspecto);
+}
+
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -157,7 +173,7 @@ const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MI
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const funcLoja = criarFuncionariosLoja({ pisos, outros: () => clientes.ocupantesRef(), livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
 const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
-const clientes = criarClientesLoja({ base: funcLoja, entrada: dados.terreo.entrada }); // [M5.1] clientes (só térreo)
+const clientes = criarClientesLoja({ base: funcLoja, fila: dados.superior.fila, entrada: dados.terreo.entrada }); // [M5.1] clientes (só térreo)
 const LIGACOES_ESCADA = ligacaoEscada(dados.terreo.escada, dados.superior.chegada); // [M5.2] pé da escada (térreo) ↔ chegada (superior)
 const lotacao = criarLotacaoSuperior(funcLoja, LIGACOES_ESCADA,
   () => [...funcLoja.ocupantesRef(), ...clientes.ocupantesRef()]);
@@ -166,7 +182,7 @@ const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGA
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
-const rotinaCli = criarRotinaClientes({ clientes, lateralFila: dados.superior.fila[0], movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const rotinaCli = criarRotinaClientes({ clientes, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const clientes3d = criarClientes3D({ objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
@@ -765,7 +781,7 @@ function animar() {
   rotinas.tick(dt); rotinaCli.tick(dt); movLoja.tick(dt); movCli.tick(dt);
   rotinaCli.aproximar();
   cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
-  clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
+  clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
   orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt);
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
@@ -816,7 +832,7 @@ function animar() {
   if (construcao.ativo) construcao.atualizarBotoes();
   if (construcao.editando) construcao.reaplicarEdicao(); // [M4.9] a prévia acompanha a elevação do andar superior
   else if (edicaoAtiva) { edicaoAtiva = false; barraEdicao.hidden = true; modalRemocao.hidden = true; } // edição terminou (confirmou/cancelou/removeu)
-  renderer.render(scene, cam);
+  desenharLoja();
 
   quadros++;
   if (agora - tUltimoFps >= 500) {

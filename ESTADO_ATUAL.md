@@ -2,13 +2,13 @@
 
 ## Etapa 2.3 — parte 1 em avaliação
 
-Depois do último emoji, observe o cliente por mais de quatro segundos. Sem compra, ele caminha até a entrada principal no térreo. Com compra, vai ao acesso lateral da fila no superior, onde espera. A escada liga os dois destinos. O vendedor fica livre desde o resultado.
+Depois do último emoji, observe o cliente por mais de quatro segundos. Sem compra, ele caminha até a entrada principal no térreo. Com compra, entra entre as fitas no superior e espera na posição disponível mais próxima do balcão. A escada liga os dois destinos. O vendedor fica livre desde o resultado.
 
 Pagamento, avanço da fila, processamento de caixa e faturamento continuam pendentes. Os compradores ficam na loja e contam no limite atual de oito clientes. Recarregar a página reinicia a sessão de teste. Se o caminho ficar totalmente obstruído, libere a passagem para a rotina tentar outra vez.
 
 ## Etapa extra 2.2.1 — PR #10 em avaliação
 
-Abra `amostra2/3d.html` por HTTP. Para mudar de pavimento na câmera normal, abra a pinça para chegar ao térreo e feche para retornar ao superior. A roda também funciona. O selo indica o piso. A faixa de transição de 1,85× a 2,10× é provisória.
+Abra `amostra2/3d.html` por HTTP. Para mudar de pavimento na câmera normal, abra a pinça para chegar ao térreo e feche para retornar ao superior. A roda também funciona. O selo indica o piso. As faixas provisórias dependem do sentido. Ao aproximar, a transição vai de 1,85× a 2,10×. Ao afastar, vai de 1,25× a 1,00×. No superior, o térreo aparece desfocado ao fundo.
 
 Para testar em uma sessão vazia, abra Campanhas com os dados de teste. Escolha Televisão, avance dois dias, contrate e escale um vendedor. No térreo, arraste o piso para a direita até ver a área da entrada à esquerda. Toque no vendedor. Durante o acompanhamento, o zoom fica bloqueado e a câmera acompanha o funcionário nas escadas. Use a barra para selecionar outra pessoa e o X para sair.
 

@@ -9,7 +9,7 @@ import { iniciarNegociacao } from '../amostra2/js3d/negociacao.js';
 function cena(sucesso) {
   const piso = {piso:{x:0,y:0,w:15,h:24},objetos:[],areasProibidas:[]};
   const base = criarFuncionariosLoja({pisos:{terreo:piso,superior:{...piso,objetos:[]}}});
-  const clientes = criarClientesLoja({base,entrada:{x:7,y:23,w:1,h:1}});
+  const clientes = criarClientesLoja({base,fila:[{x:1,y:7,h:7},{x:2,y:7,w:9},{x:10,y:5,h:2}],entrada:{x:7,y:23,w:1,h:1}});
   clientes.criar();
   const [c] = clientes.ocupantesRef();
   const v = {contratadoId:1,funcao:'vendedor',pavimento:'terreo',tile:{x:6,y:10},atendimento:'atendendo'};
@@ -22,7 +22,7 @@ function cena(sucesso) {
     ligacoes:[{terreo:{x:0,y:6},superior:{x:0,y:14},degraus:6}],
     lotacao:{podeSubir:()=>!lotado,podeDesembarcar:()=>!lotado}});
   const sorteios = [.99,0,sucesso?0:.99];
-  const r = criarRotinaClientes({clientes,base,movimento,lateralFila:{x:1,y:7,h:7},
+  const r = criarRotinaClientes({clientes,base,movimento,
     vendedores:base.ocupantesRef, movVendedores:{parar(){}},sortearVenda:()=>sorteios.shift()});
   r.tick(20);
   assert.equal(c.estadoCliente,'sendo_atendido');
@@ -64,6 +64,7 @@ test('compra na segunda chance aguarda vaga, sobe e permanece sem pagamento',()=
   avancar(90);
   assert.equal(c.pavimento,'superior');
   assert.equal(c.estadoCliente,'aguardando_caixa');
+  assert.deepEqual(c.tile,{x:10,y:5});
   assert.equal(c.rotina.resultado.sucesso,true);
   assert.equal(r.indicador(c),null);
   assert.equal(clientes.ocupantesRef()[0],c);

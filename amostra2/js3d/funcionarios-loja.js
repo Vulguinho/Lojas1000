@@ -17,11 +17,11 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
   let ultimosSemTile = []; // retirados da loja por falta de tile válido na última revalidação
 
   // critério estático (sem funcionários): dentro do piso, andável no grafo, fora de pilar/escada/móveis construídos
-  function andavelEstatico(pav, x, y) {
+  function andavelEstatico(pav, x, y, faixaReservada = false) {
     const p = pisos[pav]; if (!p) return false;
     const t = { x, y, w: 1, h: 1 };
     if ((x < p.piso.x && !refeitorio(pav, x, y)) || y < p.piso.y || x + 1 > p.piso.x + p.piso.w || y + 1 > p.piso.y + p.piso.h) return false;
-    if (livreBase && !livreBase(pav, x, y)) return false;
+    if (faixaReservada !== true && livreBase && !livreBase(pav, x, y)) return false;
     return !(p.objetos || []).some(o => sobrepoe(t, o.grade));
   }
   function emAreaProibida(pav, x, y) {

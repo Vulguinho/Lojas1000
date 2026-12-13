@@ -7,7 +7,7 @@ import { criarAproximacao, distanciaGrade } from './aproximacao.js';
 import { CLIENTES } from '../dados/clientes.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, lateralFila, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
   const historico = [];
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
@@ -117,28 +117,24 @@ export function criarRotinaClientes({ clientes, lateralFila, movimento, base, po
     }
     if (melhor) movimento.ordenar(c.contratadoId, { x: melhor.t.x, y: melhor.t.y, pav: 'terreo' });
   }
-  // D-447. A fila física é delimitada e bloqueada no grafo. Usar a lateral
-  // pública junto à abertura, sem ocupar o patamar ou entrar no balcão.
+  // D-447. Só reservar ao chegar à abertura. Preencher do balcão para trás.
   function irAoCaixa(c, dt) {
     if (c.ordem || c.proximo || c.transito) return;
     if (noPonto(c)) { em(c, 'aguardando_caixa'); return; }
     const r = c.rotina;
-    r.tile = r.pav = null;
     if ((r.retentar -= dt) > 0) return;
-    r.retentar = config.esperaRetentativaSeg;
-    if (c.pavimento === 'terreo' && !movimento.podeSubir(c)) return;
-    const ocupados = tilesVendedores();
-    const x = lateralFila.x - 1;
-    for (let y = lateralFila.y + lateralFila.h - 1; y >= lateralFila.y - 1; y--) {
-      if (ocupados.has(kp('superior', x, y))) continue;
-      if (refs().some(o => o !== c && o.rotina.pav === 'superior' &&
-          o.rotina.tile?.x === x && o.rotina.tile.y === y)) continue;
-      if (movimento.ordenar(c.contratadoId, { x, y, pav: 'superior' }).ok) {
-        r.tile = { x, y };
-        r.pav = 'superior';
-        return;
-      }
+    const { acesso, percurso } = clientes;
+    if (c.pavimento !== 'superior' || (!igual(c.tile, acesso) && !r.tile)) {
+      if (!movimento.ordenar(c.contratadoId, { ...acesso, pav:'superior' }).ok)
+        r.retentar = config.esperaRetentativaSeg;
+      return;
     }
+    const destino = r.tile || percurso.findLast(t => !refs().some(o =>
+      o !== c && o.rotina.pav === 'superior' && igual(o.rotina.tile, t)));
+    if (destino && movimento.ordenar(c.contratadoId, { ...destino, pav:'superior' }).ok) {
+      r.tile = destino;
+      r.pav = 'superior';
+    } else r.retentar = config.esperaRetentativaSeg;
   }
 
   // paciência principal acabou: uma única tentativa curta em OUTRO expositor (qualquer pavimento); a paciência não volta

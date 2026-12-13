@@ -194,9 +194,8 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     }
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
     cameraEstado.alvo.lerp(pos,alfa);
-    // Aproximação visual ~25% maior que a anterior (não altera regras do jogo).
-    const zoomAnterior = pav === 'terreo' ? 2.05 : 1.85;
-    const alvoZoom = Math.min(cameraEstado.zoomMax, zoomAnterior * 1.25);
+    // O acompanhamento tem enquadramento próprio, independente do limite manual.
+    const alvoZoom = (pav === "terreo" ? 2.5625 : 2.3125) * 1.14;
     cameraEstado.zoom += (alvoZoom-cameraEstado.zoom)*alfa;
     atualizarCamera(innerWidth/innerHeight);
     relogio += dt;

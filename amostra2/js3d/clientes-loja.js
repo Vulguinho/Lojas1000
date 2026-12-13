@@ -4,13 +4,38 @@
 import { CLIENTES, TIPOS_CLIENTE } from '../dados/clientes.js';
 import { kp, reservasDe } from './tiles-andar.js';
 
-export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TIPOS_CLIENTE, rng = Math.random }) {
+export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipos = TIPOS_CLIENTE, rng = Math.random }) {
   let seq = 0;
   const ocupantes = [];
   // "loja" para o movimento: clientes + critérios de andabilidade da loja (os mesmos dos funcionários)
-  const andavel = (pav, x, y) => base.andavelEstatico(pav, x, y) &&
-    !(pav === 'superior' && base.emAreaProibida(pav, x, y));
-  const loja = { ocupantesRef: () => ocupantes, andavelEstatico: andavel, emAreaProibida: base.emAreaProibida, pisoDe: base.pisoDe };
+  // A faixa entre as fitas é reservada na planta e não admite construção.
+  // A ordem das células define a única abertura de entrada e as duas curvas.
+  const percurso = [];
+  let acesso;
+  if (fila) {
+    const [lateral, curva, final] = fila;
+    acesso = { x:lateral.x, y:lateral.y + lateral.h };
+    for (let y=acesso.y-1; y>=lateral.y; y--) percurso.push({x:lateral.x,y});
+    for (let x=curva.x; x<curva.x+curva.w; x++) percurso.push({x,y:curva.y});
+    for (let y=final.y+final.h-1; y>=final.y; y--) percurso.push({x:final.x,y});
+  }
+  const indice = new Map(percurso.map((t,i) => [kp('superior',t.x,t.y),i]));
+  const andavel = (pav, x, y, o) => {
+    if (pav === 'superior' && base.emAreaProibida(pav, x, y)) return false;
+    if (pav === 'superior' && indice.has(kp(pav,x,y))) {
+      if (!o?.rotina?.resultado?.sucesso) return false;
+      return base.andavelEstatico(pav,x,y,true);
+    }
+    return base.andavelEstatico(pav,x,y);
+  };
+  function passagem(pav, de, x, y) {
+    if (pav !== 'superior') return true;
+    const i = indice.get(kp(pav,x,y));
+    if (i == null) return !indice.has(kp(pav,de.x,de.y));
+    const anterior = i === 0 ? acesso : percurso[i-1];
+    return de.x === anterior.x && de.y === anterior.y;
+  }
+  const loja = { ocupantesRef: () => ocupantes, andavelEstatico: andavel, passagem, emAreaProibida: base.emAreaProibida, pisoDe: base.pisoDe };
   const naEntrada = (x, y) => !!entrada && x >= entrada.x && x < entrada.x + entrada.w && y >= entrada.y && y < entrada.y + entrada.h;
   // tiles reservados por funcionários e clientes (por pavimento), exceto os de `ignorarId`
   function reservados(ignorarId = null) {
@@ -44,8 +69,8 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
     for (const o of [...ocupantes]) {
       if (o.transito) continue; // subindo/descendo a escada: a rota cuida da chegada
       const pav = o.pavimento;
-      if (o.proximo && !andavel(pav, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; o.posicao = { x: o.tile.x + 0.5, y: o.tile.y + 0.5 }; }
-      const ruim = !andavel(pav, o.tile.x, o.tile.y);
+      if (o.proximo && !andavel(pav, o.proximo.x, o.proximo.y, o)) { o.proximo = null; o.progresso = 0; o.caminho = []; o.posicao = { x: o.tile.x + 0.5, y: o.tile.y + 0.5 }; }
+      const ruim = !andavel(pav, o.tile.x, o.tile.y, o);
       if (!ruim) continue;
       const res = reservados(o.contratadoId);
       let novo = null;
@@ -63,5 +88,5 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
     return { realocados: mov, removidos: rem };
   }
   const poses = () => ocupantes.map(o => ({ clienteId: o.clienteId, pavimento: o.pavimento, transito: o.transito || null, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
-  return { criar, remover, revalidar, loja, ocupantesRef: () => ocupantes, poses, tilesEntrada, naEntrada, reservados, config: () => config };
+  return { criar, remover, revalidar, loja, acesso, percurso, ocupantesRef: () => ocupantes, poses, tilesEntrada, naEntrada, reservados, config: () => config };
 }
