@@ -32,6 +32,7 @@ export function criarAproximacao({ movimento, distancia, vendedores, refs, marca
       const v = equipe.find(o => o.contratadoId === r.vendedorId && o.funcao === 'vendedor');
       if (!v) {
         delete r.vendedorId;
+        delete r.negociacao;
         c.estadoCliente = 'aguardando_atendimento';
         continue;
       }
@@ -47,7 +48,10 @@ export function criarAproximacao({ movimento, distancia, vendedores, refs, marca
         }
       }
       // Uma obra pode realocar um dos participantes.
-      if (c.estadoCliente === 'sendo_atendido') c.estadoCliente = 'aguardando_atendimento';
+      if (c.estadoCliente === 'sendo_atendido') {
+        delete r.negociacao;
+        c.estadoCliente = 'aguardando_atendimento';
+      }
       const alvo = v.ordem?.destino;
       const emRota = v.atendimento === 'aproximando' && alvo && alvo.pav === c.pavimento &&
         Math.abs(alvo.x - c.tile.x) + Math.abs(alvo.y - c.tile.y) === 1;

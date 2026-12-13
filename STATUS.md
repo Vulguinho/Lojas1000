@@ -1,5 +1,12 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Etapa 2.1
+
+- Base `main` d5490b8 com a correção de colisões 407432a do PR #5 incorporada na branch da etapa. GDD preservado.
+- Atendimento adjacente inicia conversa com pausas. O sorteio único ao final libera o vendedor. Histórico local em `__rotinaCliRef.resultados()`. Ver HANDOFF §6. Sem segunda oportunidade, caixa ou deslocamento posterior.
+- Node passou em 34 testes (13 de seleção, 12 de aproximação e 9 de negociação). Playwright/Chromium verificou 2.324 poses por piso no teste de colisões, folga mínima de 0,25 tile.
+- Regressão local em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180 sem falhas observadas em construção, edição, circulação, lotação, escada, reserva, paciência e câmera. O cenário com oito clientes e dois vendedores foi observado antes do primeiro desfecho. Em 412×860 foram inspecionados os balões de conversa e os dois resultados, com tempo acelerado e fracasso induzido. Sem teste em aparelho físico.
+
 ## 13/12/2026 — Etapa 1.3
 
 - Base main 9f38f96. O encaixe em coordenadas da cena e o attach mantinham o móvel deslocado e com escala inversa no grupo do piso. Um sofá de centro local esperado (3,5; 5) ficou em (4,04; 5,94) com escala local 0,865. Agora o toque é convertido para a grade do piso e a escala local confirmada é 1.

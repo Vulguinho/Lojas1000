@@ -1,5 +1,11 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Etapa 2.1 — negociação básica
+
+A conversa começa na chegada adjacente do vendedor reservado. A dupla alterna símbolos e emojis com pausas, sem medidor. A duração depende de Fechamento. Ao final, o perfil e a Negociação determinam a chance de sucesso. Ambos os atributos sofrem a penalidade de especialidade quando aplicável. O vendedor fica livre no desfecho. O cliente mostra 😊 ou 😠 por quatro segundos de teste e depois sai da simulação sem caminhar. O histórico em memória pode ser consultado em `__rotinaCliRef.resultados()`.
+
+A geração natural permanece restrita ao perfil simples. Os outros perfis são cobertos por testes controlados. Segunda oportunidade, deslocamento após a conversa e pagamento continuam pendentes. Consulte [HANDOFF §6](HANDOFF.md) para reproduzir. As etapas abaixo são registros históricos.
+
 ## Etapa 1.3 — colisões com móveis construídos
 
 Base `main` em `9f38f96`, com o PR #4 integrado. A posição, rotação e escala dos móveis confirmados usam o mesmo referencial local dos personagens e das células bloqueadas. O toque é convertido antes do encaixe. A prévia e os controles de construção recebem as dimensões projetadas no mundo. Permanecem permitidos móveis contíguos e corredores de uma célula.
