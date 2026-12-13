@@ -19,3 +19,18 @@
 #modoFuncionarioFechar{right:calc(9px + env(safe-area-inset-right));top:calc(52px + env(safe-area-inset-top));border:2px solid #f0bc62;border-radius:50%;width:38px;height:38px;background:#1c2a42;font-size:28px;line-height:30px;cursor:pointer}
 @media(max-width:420px){#modoFuncionarioPainel{top:calc(58px + env(safe-area-inset-top));width:135px;padding:7px;max-height:calc(100dvh - 220px)}#modoFuncionarioBarra{bottom:calc(61px + env(safe-area-inset-bottom))}.mf-retrato{width:28px;height:35px}}
 @media(orientation:landscape) and (max-height:440px){#modoFuncionarioPainel{top:6px;max-height:calc(100dvh - 115px);width:140px;padding:6px}#modoFuncionarioBarra{bottom:calc(42px + env(safe-area-inset-bottom))}.mf-carta,.mf-proxima{min-height:50px}#modoFuncionarioFechar{top:6px}}
+
+/* O painel substitui os controles normais enquanto a câmera segue a equipe. */
+#app.mf-ativo :is(#barra,#btnCartas,#btnCampanhas,#marca,#debug3d,#paleta3d){display:none}
+#modoFuncionarioFechar{top:calc(8px + env(safe-area-inset-top));width:44px;height:44px}
+#modoFuncionarioBarra{bottom:calc(8px + env(safe-area-inset-bottom))}
+#modoFuncionarioPainel{width:clamp(148px,34vw,210px);max-height:calc(100dvh - 185px);touch-action:pan-y}
+.mf-identidade{overflow-wrap:anywhere}
+.mf-lista{touch-action:pan-x;padding:3px}
+.mf-atividade{color:#93eed3;font-weight:700}
+@media(max-height:480px){
+  #modoFuncionarioPainel{top:6px;max-height:calc(100dvh - 118px);width:175px}
+  #app.mf-ativo #selo{display:none}
+  .mf-titulo{margin:4px 0 2px}
+  .mf-atributos li{padding:1px 0}
+}

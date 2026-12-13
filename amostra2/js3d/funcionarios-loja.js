@@ -63,7 +63,7 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
       const tile = ocupantes.length >= config.maxOcupantes ? null : escolherTile(pav);
       if (!tile) { r.semLugar.push(id); continue; }
       const pers = personagens.find(p => p.personagemId === h.personagemId);
-      const o = { contratadoId: id, funcao: h.funcao ?? 'vendedor', personagemId: h.personagemId, cartaId: h.carta.cartaId, raridade: h.raridade, especialidade: h.carta.especialidade,
+      const o = { contratadoId: id, funcao: h.funcao ?? 'vendedor', personagemId: h.personagemId, cartaId: h.carta.cartaId, raridade: h.raridade, especialidade: h.carta.especialidade, atributos: { ...h.carta.atributos },
         retrato: pers ? structuredClone(pers.retrato) : null, pavimento: pav, tile: null, posicao: null, destino: null, estado: 'parado',
         // M4.7 (movimentação): passo em curso, caminho, ordem (gancho das rotinas futuras), falha, espera e direção
         proximo: null, progresso: 0, caminho: [], ordem: null, motivoFalha: null, espera: 0, replanejamentos: 0, pausaPasseio: null, direcao: { dx: 0, dy: 1 } };

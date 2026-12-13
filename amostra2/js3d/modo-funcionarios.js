@@ -7,6 +7,7 @@ export const proximaCategoria = atual => atual === 'vendedores' ? 'operacional' 
 export function atividadeFuncionario(o, rotina) {
   if (o.atendimento) {
     const s = String(o.atendimento).toLowerCase();
+    if (s === 'aproximando') return 'Indo atender';
     if (s.includes('negoci')) return 'Negociando';
     return 'Atendendo cliente';
   }
@@ -22,7 +23,7 @@ export function atividadeFuncionario(o, rotina) {
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const legenda = { vendedores:'VENDEDORES', operacional:'OPERACIONAL' };
 export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualizarCamera, zoomMag,
-    funcionarios, representacao, recrutamento, rotinas, bloqueado, mudarPiso }) {
+    funcionarios, representacao, recrutamento, rotinas, bloqueado, mudarPiso, clientes, resultados, aoSelecionar }) {
   const painel = document.createElement('aside');
   painel.id = 'modoFuncionarioPainel';
   painel.setAttribute('aria-label', 'Funcionário selecionado');
@@ -37,14 +38,38 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   raiz.append(painel,barra,fechar);
   let id = null, categoria = 'vendedores', retorno = null, relogio = 0, anterior = '';
   const ocupantes = () => funcionarios.ocupantesRef();
-  const contratado = cid => recrutamento()?.estado()?.contratados?.find(c => c.contratadoId === cid);
+  let contratos = new Map(), saida = null;
+  const atualizarContratos = () => {
+    contratos = new Map((recrutamento()?.estado().contratados ?? []).map(h => [h.contratadoId,h]));
+  };
+  const interlocutor = cid => clientes().find(c => c.rotina.vendedorId === cid && c.estadoCliente === 'sendo_atendido');
   const vivo = cid => ocupantes().find(o => o.contratadoId === cid);
   const ativo = () => id !== null;
   const estado = () => ({ ativo: ativo(), contratadoId:id, categoria });
 
+  function cancelarSaida() {
+    if (!saida) return;
+    cam.clearViewOffset();
+    saida = null;
+  }
+  function restaurarPose(normal, dt) {
+    if (!saida) return normal;
+    saida.t += dt;
+    const t = Math.min(1,saida.t / 0.35);
+    const f = 1 - t*t*(3-2*t);
+    normal.x += (saida.x-normal.x)*f;
+    normal.z += (saida.z-normal.z)*f;
+    cameraEstado.zoom = zoomMag.zoom + (saida.zm-zoomMag.zoom)*f;
+    if (t === 1) cancelarSaida();
+    else cam.setViewOffset(innerWidth,innerHeight,saida.dx*f,saida.dy*f,innerWidth,innerHeight);
+    return normal;
+  }
   function restaurar() {
     if (retorno) {
+      saida = { t:0, x:cameraEstado.alvo.x, z:cameraEstado.alvo.z, zm:cameraEstado.zoom,
+        dx:cam.view?.offsetX ?? 0, dy:cam.view?.offsetY ?? 0 };
       zoomMag.definirZoom(retorno.zoom);
+      mudarPiso(zoomMag.mix >= 0.5 ? 'terreo' : 'superior');
       cameraEstado.zoom = zoomMag.zoom;
       cameraEstado.azimute = retorno.azimute;
       // A pose normal volta a controlar o alvo no próximo quadro.
@@ -53,6 +78,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     }
   }
   function sair() {
+    raiz.classList.remove('mf-ativo');
     id = null; painel.hidden = barra.hidden = fechar.hidden = true;
     anterior = '';
     restaurar();
@@ -62,8 +88,9 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
 
   function listar() { return ocupantes().filter(o => categoriaFuncionario(o) === categoria); }
   function dados(o) {
-    const h = contratado(o.contratadoId);
-    return h?.carta ? montarExibicao(h.carta) : null;
+    const carta = contratos.get(o.contratadoId)?.carta ?? o;
+    if (o.funcao === 'vendedor' && carta.raridade && carta.atributos) return montarExibicao(carta);
+    return { atributos: Object.entries(carta.atributos ?? {}).map(([nome,valor]) => ({nome,valor})) };
   }
   function retrato(d,o) {
     const r = d?.retrato || o.retrato;
@@ -76,7 +103,9 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   }
   function desenharPainel(o) {
     const d = dados(o), r = rotinas().find(x => x.contratadoId === o.contratadoId);
-    const atividade = atividadeFuncionario(o,r?.estado);
+    const atividade = interlocutor(o.contratadoId) ? 'Negociando' : atividadeFuncionario(o,r?.estado);
+    const historico = resultados().filter(v => v.vendedorId === o.contratadoId);
+    const desempenho = historico.length ? 'Êxitos recentes · '+historico.filter(v => v.sucesso).length+'/'+historico.length : 'Desempenho indisponível';
     const stamina = Number.isFinite(o.estamina) ? o.estamina : null;
     const max = Number.isFinite(o.estaminaMax) && o.estaminaMax > 0 ? o.estaminaMax : null;
     const pct = max !== null && stamina !== null ? Math.max(0,Math.min(100,stamina/max*100)) : null;
@@ -86,7 +115,7 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
       '<div class="mf-titulo">ATRIBUTOS</div><ul class="mf-atributos">'+atributos+'</ul>'+
       '<div class="mf-titulo">ESTAMINA</div><div class="mf-estamina" role="progressbar" aria-label="Estamina" aria-valuenow="'+(pct ?? '')+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+(pct ?? 0)+'%"></i></div><small>'+(pct === null ? 'Não disponível' : esc(stamina)+' / '+esc(max))+'</small>'+
       '<div class="mf-titulo">ATIVIDADE</div><div class="mf-atividade">'+esc(atividade)+'</div>'+
-      '<small>Desempenho: dados não disponíveis</small>';
+      '<small>'+desempenho+'</small>';
     if (html !== anterior) { painel.innerHTML = html; anterior = html; }
   }
   function desenharBarra() {
@@ -98,38 +127,46 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
   barra.addEventListener('click', e => {
     const btn = e.target.closest('button'); if (!btn) return;
     if (btn.dataset.proxima) { categoria = proximaCategoria(categoria); desenharBarra(); return; }
-    if (btn.dataset.id) selecionar(btn.dataset.id);
+    const alvo = listar().find(o => String(o.contratadoId) === btn.dataset.id);
+    if (alvo) selecionar(alvo.contratadoId);
   });
   function selecionar(cid) {
     if (bloqueado() || !vivo(cid)) return false;
     if (!ativo()) {
       retorno = { zoom: zoomMag.zoom, azimute: cameraEstado.azimute };
     }
+    cancelarSaida();
+    aoSelecionar();
+    atualizarContratos();
+    raiz.classList.add('mf-ativo');
     id = cid;
     categoria = categoriaFuncionario(vivo(cid));
     painel.hidden = barra.hidden = fechar.hidden = false;
     relogio = 0; anterior = '';
     desenharBarra(); desenharPainel(vivo(cid));
+    barra.querySelector('.selecionada')?.scrollIntoView({block:'nearest', inline:'nearest'});
     return true;
   }
-  // O toque inicial é registrado antes de gestos2; um movimento não seleciona funcionário.
-  const toque = new Map();
+  // Testa no início, antes que um funcionário caminhando saia debaixo do dedo.
+  let toque = null;
   canvas.addEventListener('pointerdown', e => {
-    if (!e.isPrimary || bloqueado()) return;
-    toque.set(e.pointerId,{ x:e.clientX,y:e.clientY });
+    toque = null;
+    if (!e.isPrimary || e.button !== 0 || bloqueado()) return;
+    const r = canvas.getBoundingClientRect();
+    const pt = {x:2*(e.clientX-r.left)/r.width-1, y:1-2*(e.clientY-r.top)/r.height};
+    const cid = representacao.selecionarNoPonto(pt,cam,ocupantes());
+    cancelarSaida();
+    if (cid != null) toque = { cid, dedo:e.pointerId, x:e.clientX, y:e.clientY, inicio:e.timeStamp };
   });
-  canvas.addEventListener('pointercancel',e=>toque.delete(e.pointerId));
+  canvas.addEventListener('pointermove', e => {
+    if (toque && Math.hypot(toque.x-e.clientX,toque.y-e.clientY)>9) toque = null;
+  });
+  canvas.addEventListener('pointercancel', () => { toque = null; });
   canvas.addEventListener('pointerup', e => {
-    const ini=toque.get(e.pointerId); toque.delete(e.pointerId);
-    if (!ini || Math.hypot(ini.x-e.clientX,ini.y-e.clientY)>9 || bloqueado()) return;
-    const r=canvas.getBoundingClientRect();
-    const pt={x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1};
-    const cid = representarToque(pt);
-    if (cid !== null) selecionar(cid);
+    const t = toque;
+    toque = null;
+    if (t && t.dedo === e.pointerId && e.timeStamp-t.inicio<500) selecionar(t.cid);
   });
-  function representarToque(pt) { return selecionarObjeto(pt); }
-  // Hook de projeção/raycast: recebe apenas personagens efetivamente presentes.
-  function selecionarObjeto(pt) { return representacao.selecionarNoPonto(pt,cam,ocupantes()); }
 
   function atualizar(dt) {
     if (!ativo()) return false;
@@ -143,10 +180,18 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     // A câmera segue o pavimento real do funcionário; pinça não muda o foco neste modo.
     mudarPiso(pav);
     const pos=obj.getWorldPosition(cameraEstado.alvo.clone());
-    // Centraliza na faixa de cena livre do painel lateral sem alterar azimute.
-    const offset = Math.min(innerWidth*0.13,90) * (36/Math.max(1,innerHeight));
-    pos.x -= Math.cos(cameraEstado.azimute)*offset;
-    pos.z += Math.sin(cameraEstado.azimute)*offset;
+    const cliente = interlocutor(id);
+    if (cliente) {
+      const p = pos.clone().set(cliente.posicao.x,obj.position.y,cliente.posicao.y);
+      pos.lerp(obj.parent.localToWorld(p),0.5);
+    }
+    pos.y += 0.95;
+    // A separação gráfica entre andares não faz parte do percurso da escada.
+    if (Math.abs(pos.y-cameraEstado.alvo.y)>4) cameraEstado.alvo.y = pos.y;
+    if (!cam.view?.enabled || cam.view.fullWidth!==innerWidth || cam.view.fullHeight!==innerHeight) {
+      cam.setViewOffset(innerWidth,innerHeight,-painel.getBoundingClientRect().right/2,
+        (innerHeight-barra.getBoundingClientRect().top)/2,innerWidth,innerHeight);
+    }
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
     cameraEstado.alvo.lerp(pos,alfa);
     // Aproximação visual ~25% maior que a anterior (não altera regras do jogo).
@@ -158,5 +203,5 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     if (relogio > .18) { relogio=0; desenharPainel(o); }
     return true;
   }
-  return { selecionar, sair, ativo, estado, atualizar, atualizarBarra: () => { if (ativo()) desenharBarra(); } };
+  return { selecionar, sair, ativo, estado, atualizar, restaurarPose, cancelarSaida, atualizarBarra: () => { if (ativo()) { atualizarContratos(); desenharBarra(); } } };
 }
