@@ -31,9 +31,11 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
   function passagem(pav, de, x, y) {
     if (pav !== 'superior') return true;
     const i = indice.get(kp(pav,x,y));
-    if (i == null) return !indice.has(kp(pav,de.x,de.y));
+    if (i == null) return !indice.has(kp(pav,de.x,de.y)) ||
+      (de.x === percurso.at(-1)?.x && de.y === percurso.at(-1)?.y && x===de.x && y===de.y-1);
     const anterior = i === 0 ? acesso : percurso[i-1];
-    return de.x === anterior.x && de.y === anterior.y;
+    return (de.x === anterior.x && de.y === anterior.y) ||
+      (i===percurso.length-1 && de.x===x && de.y===y-1);
   }
   const loja = { ocupantesRef: () => ocupantes, andavelEstatico: andavel, passagem, emAreaProibida: base.emAreaProibida, pisoDe: base.pisoDe };
   const naEntrada = (x, y) => !!entrada && x >= entrada.x && x < entrada.x + entrada.w && y >= entrada.y && y < entrada.y + entrada.h;

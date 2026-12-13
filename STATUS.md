@@ -1,5 +1,18 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## Etapa 2.4 — operadoras e pagamentos em avaliação
+
+Validação executada em 13/12/2026. 62 testes Node aprovados. Chromium com sete telas de AGENTS.md para caixas, pós-negociação e Modo Funcionários. Cenários com cinco pagamentos em dois caixas, retirada durante processamento, seis pagamentos únicos no total e saída física pela escada. Fórmula testada nas vinte combinações de tipo e Agilidade. Construção, edição, visibilidade, gestos, corredores e escada passaram na regressão. Colisões conferidas em 2.324 poses por piso. Captura da prévia em 412×860. Android físico pendente.
+
+D-383/D-385 criam uma operadora gratuita no estado real de recrutamento ao iniciar a sessão. Usa a representação e o personagem de teste existentes, salário cadastrado de R$ 300 e Agilidade 1 marcada como TESTE, pois a Agilidade inicial ainda não está confirmada. Operadoras escaladas ocupam os postos já desenhados em x=8 a 12, y=2, atrás do balcão superior. Só vendedores recebem postos comerciais.
+
+A fila registra a chegada física em (1,14), avança célula a célula entre as fitas e preserva reservas exclusivas. Não há limite de seis. O percurso suporta 18 posições, com espera no acesso se estiver cheio. O limite geral da sessão continua em oito clientes. Clientes chamados caminham até y=4, diante do posto da operadora. Só então começa o tempo D-446. Se uma operadora sair, o comprador mantém a reserva, aguarda substituição e não volta atravessando a fila.
+
+O registro de unidades da compra ainda não existe. O módulo usa provisoriamente uma unidade com `teste:true`, origem `teste-2.4`, somente se não houver quantidade real. O tempo preserva os decimais e usa o tipo real do cliente e Agilidade da operadora. Pagamentos concluídos aparecem em `__rotinaCliRef.caixas.pagamentos()`. Não há preços nem receita calculada. Depois do pagamento, a saída física e a escada reutilizam a etapa 2.3.
+
+O Modo Funcionários exibe Agilidade e atividade de caixa reais. Economia completa, impaciência na fila e inventário da compra permanecem pendentes. Alterações locais aprovadas de câmera, balões e fila central foram preservadas como pré-requisito em commit próprio.
+
+
 ## 13/12/2026 — Etapa 2.3, parte 1
 
 Base do PR #10 em `33cc756`, com orientação concluída. D-447 aplicada aos destinos. Sem compra, saída física pela porta do térreo. Com compra, espera entre as fitas, a partir do extremo junto ao balcão. O emoji permanece por 4 s. Vendedores são liberados no resultado definitivo. Fila funcional e pagamento pendentes.

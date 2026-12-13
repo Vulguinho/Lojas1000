@@ -4,6 +4,7 @@ async () => {
   const { iniciarNegociacao } = await import('./js3d/negociacao.js');
   const validar = (ok,msg) => { if (!ok) throw Error(msg); };
   const equipe = loja.ocupantesRef(), presentes = clientes.ocupantesRef();
+  equipe.length=0; // Cenário sem operadoras: preserva a espera da etapa 2.3.
   const colocar = (o,pavimento,x,y) => Object.assign(o,{
     pavimento, tile:{x,y}, posicao:{x:x+.5,y:y+.5}
   });

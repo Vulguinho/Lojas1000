@@ -5,10 +5,12 @@
 import { iniciarNegociacao, avancarNegociacao } from './negociacao.js';
 import { criarAproximacao, distanciaGrade } from './aproximacao.js';
 import { CLIENTES } from '../dados/clientes.js';
+import { criarCaixas } from './caixas.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, postosCaixa = [], movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
   const historico = [];
+  const caixas = postosCaixa.length ? criarCaixas({clientes, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa}) : null;
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
   const aproximar = movVendedores ? criarAproximacao({
@@ -175,6 +177,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
         } else iniciarSaida(c);
         continue;
       }
+      if (caixas && ['indo_ao_caixa','aguardando_caixa','aguardando_operadora','indo_ao_posto_caixa','no_caixa'].includes(e)) continue;
       if (e === 'aguardando_caixa' && noPonto(c)) continue;
       if (e === 'indo_ao_caixa' || e === 'aguardando_caixa') {
         if (e === 'aguardando_caixa') em(c, 'indo_ao_caixa');
@@ -226,6 +229,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
       }
       else if (e === 'saindo') sair(c, dt);
     }
+    caixas?.tick(dt);
     reservarAtendimentos();
     aproximar();
   }
@@ -307,6 +311,6 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
 
   const chamar = () => clientes.criar();
   const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, congelada: !!c.rotina.congelada, vendedorId: c.rotina.vendedorId ?? null, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));
-  return { resultados: () => historico.map(r => ({ ...r })), tick, aproximar, chamar, reavaliar, resumo, indicador, marcarAtendimento, automatico: () => auto, definirAutomatico: v => { auto = !!v; acum = 0; }, saidas: () => saiu,
+  return { caixas, resultados: () => historico.map(r => ({ ...r })), tick, aproximar, chamar, reavaliar, resumo, indicador, marcarAtendimento, automatico: () => auto, definirAutomatico: v => { auto = !!v; acum = 0; }, saidas: () => saiu,
     tilesEsperando: () => new Set(refs().filter(c => c.rotina.tile && c.rotina.pav).map(c => kp(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y))) };
 }
