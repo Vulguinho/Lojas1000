@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {criarOperadorasFixas} from '../amostra2/js3d/operadoras-fixas.js';
+import {criarFuncionariosLoja} from '../amostra2/js3d/funcionarios-loja.js';
+import {criarMovimentoLoja} from '../amostra2/js3d/movimento-loja.js';
+import {criarRecrutamento,novoEstado} from '../amostra2/js3d/recrutamento.js';
+test('quatro postos preparados, um ativo, identidade fixa sem carta ou atributo',()=>{
+ const g=criarOperadorasFixas();
+ assert.equal(g.resumo().length,4);
+ assert.equal(g.ocupantes().length,1);
+ const op=g.ocupantes()[0];
+ assert.equal(op,g.ocupantes()[0]);
+ for(const campo of ['carta','cartaId','raridade','xp','personagemId']) assert.equal(op[campo],undefined);
+ assert.deepEqual(op.atributos,{});
+ const piso={piso:{x:0,y:0,w:15,h:24},objetos:[],areasProibidas:[]};
+ const f=criarFuncionariosLoja({pisos:{terreo:piso,superior:piso},fixos:g.ocupantes});
+ f.sincronizar(novoEstado());assert.equal(f.ocupantesRef()[0],op);
+ f.sincronizar(novoEstado());assert.equal(f.ocupantesRef()[0],op);
+ f.revalidar();assert.equal(f.ocupantesRef().length,1);
+ assert.deepEqual(op.tile,{x:8,y:2});
+ assert.equal(criarMovimentoLoja({loja:f}).ordenar(op.contratadoId,{x:8,y:6}).ok,false);
+});
+test('restaurar cadastro antigo elimina operadora contratada e conserva vendedores',()=>{
+ const st=novoEstado();
+ st.contratados=[{contratadoId:'velha',funcao:'operadora_caixa'}, {contratadoId:'v',funcao:'vendedor'}];
+ st.equipe=['velha','v'];
+ const r=criarRecrutamento({estado:st});
+ assert.deepEqual(r.estado().equipe,['v']);
+ assert.equal(r.estado().contratados.length,1);
+ assert.equal(criarRecrutamento().estado().contratados.length,0);
+});

@@ -1,10 +1,9 @@
 // D-446/D-447. Um vínculo por operadora, uma fila ordenada pela chegada física.
-export function tempoCaixa(unidades, tipo, agilidade) {
+export function tempoCaixa(unidades, tipo) {
   const clientes = {simples:1, comum:1.1, premium:1.2, vip:1.4};
-  const agilidades = [null,1.2,1.1,1,.9,.8];
-  if (!Number.isInteger(unidades) || unidades < 1 || !clientes[tipo] || !agilidades[agilidade])
-    throw Error('Dados de compra ou Agilidade inválidos');
-  return (3 + 2 * unidades) * clientes[tipo] * agilidades[agilidade];
+  if (!Number.isInteger(unidades) || unidades < 1 || !clientes[tipo])
+    throw Error('Dados de compra inválidos');
+  return (3 + 2 * unidades) * clientes[tipo];
 }
 export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos}) {
   const fila=[], vinculos=new Map(), pagamentos=[];
@@ -14,7 +13,7 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos})
   const chegou = (c,t) => c.pavimento==='superior' && igual(c.tile,t) && parado(c);
   const destino = (c,t) => { if(parado(c)) movimento.ordenar(c.contratadoId,{...t,pav:'superior'}); };
   function tick(dt) {
-    const vivos=clientes.ocupantesRef(), operadoras=equipe().filter(v=>v.funcao==='operadora_caixa' && Number.isInteger(v.atributos?.agilidade) && v.atributos.agilidade>=1 && v.atributos.agilidade<=5);
+    const vivos=clientes.ocupantesRef(), operadoras=equipe().filter(v=>v.funcao==='operadora_caixa' && v.postoFixo);
     for(const v of operadoras) v.fixo=true;
     for(const [id,b] of vinculos) {
       const v=operadoras.find(v=>v.contratadoId===id), c=vivos.find(c=>c.clienteId===b.clienteId);
@@ -26,10 +25,10 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos})
           !vinculos.has(o.contratadoId)));
         if(posto){
           const substituta=operadoras.find(o=>chegou(o,posto.operadora) && !vinculos.has(o.contratadoId));
-          // Mantém o cliente reservado. A troca usa a nova Agilidade e começa
+          // Mantém o cliente reservado. O processamento começa
           // somente na chegada física ao posto, sem entrar novamente no corredor.
           vinculos.delete(id);
-          const duracao=tempoCaixa(c.rotina.compra.unidades,c.tipo,substituta.atributos.agilidade);
+          const duracao=tempoCaixa(c.rotina.compra.unidades,c.tipo);
           vinculos.set(substituta.contratadoId,{...b,posto,duracao,restante:duracao});
           c.estadoCliente='indo_ao_posto_caixa';
           substituta.caixaAtividade='Aguardando cliente';
@@ -81,7 +80,7 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos})
       const c=fila.shift();
       // TESTE explícito até existir inventário da compra. Nunca cria receita.
       c.rotina.compra ??= {unidades:1,teste:true,origem:'teste-2.4'};
-      const duracao=tempoCaixa(c.rotina.compra.unidades,c.tipo,v.atributos.agilidade);
+      const duracao=tempoCaixa(c.rotina.compra.unidades,c.tipo);
       c.estadoCliente='indo_ao_posto_caixa';
       vinculos.set(v.contratadoId,{clienteId:c.clienteId,posto,restante:duracao,duracao});
       v.caixaAtividade='Aguardando cliente';

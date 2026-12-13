@@ -56,7 +56,7 @@ export function montarExibicao(carta, personagens = PERSONAGENS_EXEMPLO) {
     nome: pers ? pers.nome : 'A definir', retrato: pers ? pers.retrato : null,
     raridade: carta.raridade, raridadeRotulo: r.rotulo, cor: r.cor,
     especialidade: (ESPECIALIDADES_CARTA[carta.especialidade] || {}).rotulo || 'A definir',
-    atributos: (carta.funcao==='operadora_caixa' ? [{id:'agilidade',nome:'Agilidade'}] : ATRIBUTOS_CARTA).map(a => ({ ...a, valor: carta.atributos[a.id] })),
+    atributos: ATRIBUTOS_CARTA.map(a => ({ ...a, valor: carta.atributos[a.id] })),
     salario: r.salarioBase == null ? null : brl(r.salarioBase),
     faixa, exemplo: !!carta.exemploDeTeste,
   };

@@ -50,7 +50,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         executar("t.frames(40);t.foco(2)")
         assert p.locator('.mf-carta[aria-pressed=true]').inner_text()=='Exemplo Beta'
         toque('.mf-lista button:last-child')
-        assert p.locator('.mf-carta').count()==0
+        assert p.locator('.mf-carta').count()==1
         toque('.mf-lista button:last-child')
         assert p.locator('.mf-carta').count()==2
         toque('#modoFuncionarioFechar')
@@ -71,7 +71,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         toque('.mf-lista button:last-child')
         assert p.locator('.mf-carta').count()==1, p.locator('#modoFuncionarioPainel').inner_text()
         toque('.mf-carta')
-        executar("t.frames(40);t.foco(3)")
+        executar("t.frames(40);t.foco('operadora-fixa-1')")
         assert p.locator('.mf-identidade small:first-of-type').inner_text()=='Operador(a) de caixa'
         toque('#modoFuncionarioFechar')
         executar('t.frames(10)')

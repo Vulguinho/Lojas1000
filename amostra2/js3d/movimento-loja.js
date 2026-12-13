@@ -84,6 +84,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
   // destino: {x, y, pav?} (sem `pav` = pavimento do ocupante)
   function ordenar(id, destino) {
     const o = get(id); if (!o) return { ok: false, motivo: 'funcionário inexistente' };
+    if(o.postoFixo) return {ok:false,motivo:'operadora vinculada ao posto fixo'};
     const pavD = destino.pav || o.pavimento;
     if (!andavel(pavD, destino.x, destino.y, o)) return { ok: false, motivo: 'destino não andável' };
     const org = origemRota(o);

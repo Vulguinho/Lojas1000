@@ -1,6 +1,6 @@
 // Lojas 1000 — M4.3–M4.7: tela de TESTES das campanhas, contratação, Equipe Ativa, presença e movimentação na loja (separada do HUD oficial).
 // Só exibe e aciona js3d/recrutamento.js. A lista de contratados é separada da futura Equipe Ativa.
-import { criarRecrutamento, novoEstado, operadoraInicial } from './recrutamento.js';
+import { criarRecrutamento } from './recrutamento.js';
 import { montarExibicao } from './cartas-funcionarios.js';
 import { CONFIG_OFICIAL } from '../dados/campanhas-recrutamento.js';
 import { configComValoresTeste } from '../dados/campanhas-testes.js';
@@ -44,8 +44,7 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     const teste = q('.rc-dados').value === 'teste';
     cfg = teste ? configComValoresTeste() : CONFIG_OFICIAL;
     cfgC = teste ? contratacaoComValoresTeste() : CONTRATACAO_OFICIAL;
-    const inicial=novoEstado(); inicial.contratados.push(operadoraInicial()); inicial.equipe.push('operadora-inicial');
-    rec = criarRecrutamento({ estado: inicial, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
+    rec = criarRecrutamento({ config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
     log = []; q('.rc-msg').textContent = '';
     q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade, pesos de raridade, taxas e salário da Lendária abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos, validade e taxas de contratação ainda "A definir"; campanhas e contratações recusam.';
     desenhar();

@@ -12,7 +12,7 @@ const sobrepoe = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h
 // ao confirmar um móvel (consulta de ocupação sem alterar construcao.js).
 // `livreBase(pav,x,y)` (opcional): critério de tile andável do grafo de navegação (paredes, pilar, móveis construídos).
 // Postos e movimentação usam o MESMO critério (M4.7).
-export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCIONARIOS_LOJA, personagens = PERSONAGENS_EXEMPLO, livreBase = null } = {}) {
+export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCIONARIOS_LOJA, personagens = PERSONAGENS_EXEMPLO, fixos = () => [], livreBase = null } = {}) {
   let ocupantes = []; // na ordem de entrada
   let ultimosSemTile = []; // retirados da loja por falta de tile válido na última revalidação
 
@@ -53,17 +53,15 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
   // Reconcilia com o estado de recrutamento. Devolve o que mudou.
   function sincronizar(estado) {
     const ids = estado.equipe, r = { entraram: [], sairam: [], realocados: [], semLugar: [] };
-    const sai = ocupantes.filter(o => !ids.includes(o.contratadoId));
-    ocupantes = ocupantes.filter(o => ids.includes(o.contratadoId));
+    const sai = ocupantes.filter(o => !o.postoFixo && !ids.includes(o.contratadoId));
+    ocupantes = ocupantes.filter(o => o.postoFixo || ids.includes(o.contratadoId));
     r.sairam = sai.map(o => o.contratadoId);
     for (const id of ids) {
       if (ocupantes.some(o => o.contratadoId === id)) continue;
       const h = estado.contratados.find(c => c.contratadoId === id); if (!h) continue;
-      const operadora = h.funcao === 'operadora_caixa';
-      const pav = operadora ? 'superior' : config.pavimentoInicial;
-      const tile = operadora ? [8,9,10,11,12].map(x=>({x,y:2})).find(t=>
-        !ocupantes.some(o=>o.pavimento===pav && o.tile.x===t.x && o.tile.y===t.y))
-        : ocupantes.filter(o=>o.funcao!=='operadora_caixa').length >= config.maxOcupantes ? null : escolherTile(pav);
+      if(h.funcao === 'operadora_caixa') continue; // Cadastros antigos não geram operadoras.
+      const pav = config.pavimentoInicial;
+      const tile = ocupantes.filter(o=>!o.postoFixo).length >= config.maxOcupantes ? null : escolherTile(pav);
       if (!tile) { r.semLugar.push(id); continue; }
       const pers = personagens.find(p => p.personagemId === h.personagemId);
       const o = { contratadoId: id, funcao: h.funcao ?? 'vendedor', personagemId: h.personagemId, cartaId: h.carta.cartaId, raridade: h.raridade, especialidade: h.carta.especialidade, atributos: { ...h.carta.atributos },
@@ -72,14 +70,18 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
         proximo: null, progresso: 0, caminho: [], ordem: null, motivoFalha: null, espera: 0, replanejamentos: 0, pausaPasseio: null, direcao: { dx: 0, dy: 1 } };
       poe(o, tile); ocupantes.push(o); r.entraram.push(id);
     }
+    ocupantes.sort((a,b)=>Number(!!a.postoFixo)-Number(!!b.postoFixo));
     r.realocados = revalidar().map(o => o.contratadoId);
     return r;
   }
   // Se algo foi construído em cima de um funcionário, ele é reposicionado no tile livre mais próximo (reposição, não movimentação).
   function revalidar() {
+    const atuais = fixos();
+    for(let i=ocupantes.length-1;i>=0;i--) if(ocupantes[i].postoFixo && !atuais.includes(ocupantes[i])) ocupantes.splice(i,1);
+    for(const o of atuais) if(!ocupantes.includes(o)) ocupantes.push(o);
     const mov = [], semTile = [];
     for (const o of ocupantes) {
-      if(o.funcao==='operadora_caixa' && o.pavimento==='superior' && o.tile.y===2 && o.tile.x>=8 && o.tile.x<=12) continue;
+      if(o.postoFixo && o.pavimento==='superior' && o.tile.y===2 && o.tile.x>=8 && o.tile.x<=11) continue;
       if (o.transito) continue; // [M5.2] subindo/descendo a escada: a rota cuida da chegada
       // passo em curso cujo tile de destino virou obstáculo: volta para o centro do tile atual (a rota é recalculada depois)
       if (o.proximo && !andavelEstatico(o.pavimento, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, o.tile); }
