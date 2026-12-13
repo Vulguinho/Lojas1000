@@ -66,12 +66,18 @@ function criarTextura(simbolo, corFundo) {
 
 export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx, grupos = null }) {
   // [M5.2] o móvel construído vive no grupo do seu pavimento: herda a transformação e a ocultação do andar.
-  // `attach`/`add` preservam a posição (o móvel não pula) e a posição de repouso fica no referencial do grupo.
+  // A grade é local ao piso, como a navegação. Só a prévia e os controles usam o mundo.
   const grupoDo = nome => (grupos && grupos[nome]) || null;
   function anexar(mesh, nome) {
     mesh.userData.construido = true;
     mesh.material.transparent = true; // acompanha o esmaecimento do andar na troca de câmera
-    const g = grupoDo(nome); if (g) g.attach(mesh);
+    const g = grupoDo(nome);
+    if (!g) return;
+    const { x, y, w, h } = ativo.gradeAtual;
+    const baseLocal = (pisoAtivo().y - g.position.y) / g.scale.y;
+    g.add(mesh);
+    mesh.scale.setScalar(1);
+    mesh.position.set(x + w / 2, baseLocal + ativo.def.alt / 2, y + h / 2);
   }
   const raycaster = new THREE.Raycaster();
 
@@ -81,6 +87,20 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   let pisoAtivoNome = listaPisos[0].nome;
   function pisoAtivo() { return listaPisos.find(p => p.nome === pisoAtivoNome); }
   function planoAtivo() { return new THREE.Plane(new THREE.Vector3(0, 1, 0), -pisoAtivo().y); }
+
+  // Os grupos dos pavimentos têm translação e escala uniforme. A rotação
+  // da vista pertence à câmera. Nunca gravar essas dimensões na ocupação.
+  function gradeMundo() {
+    if (!ativo?.gradeAtual) return null;
+    const { x, y, w, h } = ativo.gradeAtual;
+    const g = grupoDo(pisoAtivoNome);
+    const escala = g?.scale.x ?? 1;
+    return {
+      x: (g?.position.x ?? 0) + x * escala,
+      y: (g?.position.z ?? 0) + y * escala,
+      w: w * escala, h: h * escala, alt: ativo.def.alt * escala, escala,
+    };
+  }
 
   function definirPisoAtivo(nome) {
     if (!listaPisos.some(p => p.nome === nome)) return;
@@ -165,14 +185,18 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const baseY = pisoAtivo().y;
     ativo.gradeAtual = gradeCand;
     ativo.valido = valido;
-    ativo.mesh.position.set(gx + w / 2, baseY + def.alt / 2, gy + h / 2);
+    const mundo = gradeMundo();
+    ativo.mesh.scale.setScalar(mundo.escala);
+    ativo.mesh.position.set(mundo.x + mundo.w / 2, baseY + mundo.alt / 2, mundo.y + mundo.h / 2);
+    ativo.tilesGrupo.scale.setScalar(mundo.escala);
+    ativo.tilesGrupo.position.set(mundo.x, baseY, mundo.y);
     ativo.mesh.rotation.y = THREE.MathUtils.degToRad(rotacaoGraus);
     ativo.mesh.material.color.set(valido ? 0x2ecc71 : 0xe74c3c);
     let i = 0;
     for (let ix = 0; ix < w; ix++) for (let iy = 0; iy < h; iy++) {
       const t = ativo.tilesGrupo.children[i++];
       t.visible = true;
-      t.position.set(gx + ix + 0.5, baseY + 0.02, gy + iy + 0.5);
+      t.position.set(ix + 0.5, 0.02, iy + 0.5);
       t.material.color.set(valido ? 0x2ecc71 : 0xe74c3c);
     }
     // sobra de tiles (quando a pegada girada usa menos células que o total alocado — não acontece
@@ -197,6 +221,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     if (!raycaster.ray.intersectPlane(planoAtivo(), alvo)) return;
     // o arraste É a única ação que atualiza o centro contínuo (independente do ângulo de câmera,
     // pois vem de um raio contra o plano do piso, não de coordenada de tela)
+    grupoDo(pisoAtivoNome)?.worldToLocal(alvo);
     ativo.centro = { x: alvo.x, z: alvo.z };
     aplicarCentro();
   }
@@ -219,8 +244,8 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     // antes do primeiro mover() (1º quadro logo após escolher o móvel na paleta, dedo ainda não
     // tocou a tela), ainda não há gradeAtual — fica esperando o primeiro mover() posicionar
     if (!ativo || !ativo.gradeAtual) return;
-    const { def, gradeAtual, rotacaoGraus } = ativo;
-    const { w, h } = pegadaEfetiva(def, rotacaoGraus);
+    const gradeAtual = gradeMundo();
+    const { w, h, alt } = gradeAtual;
     const cx = gradeAtual.x + w / 2, cz = gradeAtual.y + h / 2;
     const direita = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
     // escala e espaçamento compensam o zoom, pra ficarem com tamanho de toque confortável e
@@ -258,7 +283,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const c0 = new THREE.Vector3(cx, yBase, cz);
     let minDot = 0;
     for (const x of [gradeAtual.x, gradeAtual.x + w]) for (const z of [gradeAtual.y, gradeAtual.y + h])
-      for (const y of [yBase, yBase + def.alt]) minDot = Math.min(minDot, new THREE.Vector3(x, y, z).sub(c0).dot(cima));
+      for (const y of [yBase, yBase + alt]) minDot = Math.min(minDot, new THREE.Vector3(x, y, z).sub(c0).dot(cima));
     const descida = -minDot + escala * 0.5 + escala * 0.3;
     const base = new THREE.Vector3(cx, alturaTopo, cz).addScaledVector(cima, -descida);
     btnConfirmar.position.copy(base).addScaledVector(direita, -esp);
@@ -446,6 +471,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
       remover: btnRemover.position.clone(),
     }),
     get rotacaoGraus() { return ativo ? ativo.rotacaoGraus : null; },
+    get gradeMundo() { return gradeMundo(); },
     get gradeAtual() { return ativo ? { ...ativo.gradeAtual } : null; },
     get ativo() { return !!ativo; },
     get valido() { return !!ativo && ativo.valido; },

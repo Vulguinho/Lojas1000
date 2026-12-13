@@ -32,10 +32,11 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 ## 3. Funcionamento da construção por grade
 
 - Um móvel é uma grade `{x, y, w, h}` + rotação (0/90/180/270; `pegadaEfetiva` troca w/h). Tiles da grade são verdes (válido) ou vermelhos (inválido).
-- Ao confirmar: o móvel entra em `pisos[nome].objetos` e é **anexado ao grupo do andar** (`anexar` → `attach`, preserva a posição no mundo). Depois chamam-se `funcLoja.revalidar()`, `reavaliarRotinas()`, `movLoja.replanejarTodos()`, `movCli.replanejarTodos()`.
+- Ao confirmar: o móvel entra em `pisos[nome].objetos` e é **anexado ao grupo do andar** (`anexar` → `add`, escala local 1 e centro da grade local). Depois chamam-se `funcLoja.revalidar()`, `reavaliarRotinas()`, `movLoja.replanejarTodos()`, `movCli.replanejarTodos()`.
 - Edição (`editar`): a prévia vai para o mundo (`scene.attach`). Durante a edição, a posição original continua ocupada para a navegação. Ao confirmar, as células antigas são liberadas e as novas bloqueadas (`aoEditar`); ao cancelar, o móvel volta ao grupo original com a posição de repouso guardada.
 - Remoção (`removerEditando`): remove da lista, do grupo e da cena, e libera as células (`aoRemover`).
-- A altura da construção no superior vem de `pisos.superior.y` (altura visual atual). Por isso o `attach` no grupo é necessário: a transformação do grupo passa a valer para o móvel.
+- O raio toca o plano na altura visual `pisos[nome].y`. Converter o ponto com `worldToLocal` antes de arredondar. A grade local é a única fonte para registro, validação e obstáculos. Na prévia, `gradeMundo` aplica a escala uniforme e a translação do piso para a malha, os tiles, os botões e as medidas de inspeção. Não gravar essa projeção na grade. Ao testar toques, projetar os pontos locais por `grupo.localToWorld` antes de usar coordenadas de tela.
+- Regressão dos volumes em `python3 testes/colisoes-1-3.py /tmp/lojas-capturas` com Playwright e Chromium. A pasta de imagens é opcional. O teste usa o navegador real com relógio controlado, verifica as caixas 3D em coordenadas de mundo, exclui os sprites de paciência e mede a folga em tiles. A garantia depende dos modelos atuais centralizados e menores que uma célula e da interpolação ortogonal. Repetir ao mudar modelos ou escala.
 
 ## 4. Pavimentos e escada
 
@@ -58,11 +59,18 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 
 ## 6. Rotinas dos funcionários e clientes
 
+### Negociação 2.1 — D-490 a D-495, com D-493 adiada
+
+- Ao entrar em `sendo_atendido`, `rotina-clientes.js` passa o perfil, os atributos da carta ativa e a comparação entre especialidade e categoria do posto para `negociacao.js`. Fora da especialidade, cada atributo utilizado vale 80% do original, arredondado para baixo. A carta fica intacta.
+- Os segundos são os da simulação. Fechamento determina a duração de 10 a 20 s. No fim, um único sorteio usa a base 70/55/40/25% (simples/comum/premium/VIP) mais 3 p.p. por ponto de Negociação até 5 e 1,5 p.p. por ponto restante. Os balões de `clientes-3d.js` acompanham o personagem que fala. A perda do vínculo ou da adjacência cancela a conversa sem sortear.
+- `__rotinaCliRef.resultados()` devolve cópias dos últimos 50 desfechos da sessão, com IDs, piso, perfil, atributos efetivos, duração, chance percentual, sucesso e emoji. A reserva é liberada de imediato. O cliente permanece parado por 4 s (TESTE) e é retirado para liberar capacidade. Sem segunda chance, pagamento ou trajeto posterior.
+- Execute `node testes/negociacao-2-1.test.mjs`. Para inspeção visual, construa um sofá, ative um vendedor geral, chame um cliente e aguarde a aproximação e a conversa. Confira o último balão com `__rotinaCliRef.resultados().at(-1)`.
+
 ### Aproximação 1.2 — D-484
 
 - A página passa o movimento dos vendedores para a rotina de clientes. `js3d/aproximacao.js` lê o vínculo da 1.1 após a seleção e após o movimento para reconhecer a chegada no próprio quadro. O campo `atendimento` no vendedor guarda apenas a fase. O posto fica suspenso e o passeio desativado. A saída do cliente libera a rotina normal.
 - O cliente conclui o passo de circulação já encomendado e aguarda sem solicitar novo passeio durante a reserva. O A* existente compara as quatro células vizinhas. Uma ordem dada no meio do passo preserva esse passo no início do caminho para que a próxima célula não seja pulada.
-- Distância de Manhattan entre células ocupadas, infinita durante a escada ou em pisos distintos. A paciência congela até duas células inclusive enquanto há aproximação válida. Na mesma célula, o vendedor procura um vizinho. Exatamente a uma célula, parados, o par entra em atendimento. A posição pode ser inspecionada sem negociação, resultado ou envio ao caixa.
+- Distância de Manhattan entre células ocupadas, infinita durante a escada ou em pisos distintos. A paciência congela até duas células inclusive enquanto há aproximação válida. Na mesma célula, o vendedor procura um vizinho. Exatamente a uma célula, parados, o par entra em atendimento.
 - Obras revalidam posições e rotas. O movimento tenta novo trajeto, depois a aproximação examina as demais faces. Sem alternativa, desfaz o vínculo, descongela a paciência e a seleção existente pode chamar outro. Pares cuja ordem de aproximação falhou ficam excluídos até revalidação ou nova espera. O relógio de desistência continua valendo.
 - Testes em Node 24 na raiz com `node testes/atendimento-1-1.test.mjs` e `node testes/atendimento-1-2.test.mjs`.
 
@@ -84,7 +92,7 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 - `aguardando_atendimento`: circula devagar (`fatorVelocidadeCirculacao`, pausas `circulacaoIntervaloSeg`) na região do produto; a paciência cai (`pacienciaSeg`).
 - Paciência zerada → `ultima_tentativa` (tenta outro expositor sem reiniciar a paciência; período `ultimaTentativaSeg`).
 - Acabou o período → `saindo` (vai à entrada, desce a escada se estiver em cima; some na entrada ou após `saidaMaxSeg`).
-- `sendo_atendido` é acionado por `marcarAtendimento` e permanece para inspeção.
+- `sendo_atendido` é acionado por `marcarAtendimento` e evolui para `resultado` na Etapa 2.1.
 - Sem expositor nenhum → sai. Sem lugar agora → `afastarDaEntrada` (não fica parado na entrada).
 
 ## 7. Sistema de câmera
