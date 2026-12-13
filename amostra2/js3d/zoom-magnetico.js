@@ -4,7 +4,7 @@ function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function suavizar(t) { return t * t * (3 - 2 * t); } // smoothstep
 
 export function criarZoomMagnetico({
-  zoomMin, zoomMax, zoomInicial,
+  zoomMin, zoomMax, zoomInicial, pavimentoInicial = null,
   desceIni, desceFim,         // faixa de zoom em que a transição visual acontece [config.js: DESCE_INI/DESCE_FIM]
   pincaSens = 1,              // sensibilidade da pinça [config.js: PINCA_SENS]
   resistForca = 0,            // força da resistência, em unidades de zoom [config.js: RESIST_FORCA]
@@ -15,11 +15,19 @@ export function criarZoomMagnetico({
   tendenciaAlfa = 0.35,       // peso de cada amostra na média móvel de direção do gesto (0-1)
   tendenciaLimiar = 0.15,     // |tendência| acima disso = direção considerada "clara"
 }) {
+  // Com seleção explícita, ambos os andares usam toda a faixa da câmera.
+  let pavimento = pavimentoInicial;
+  function definirPavimento(nome) {
+    if (nome !== 'terreo' && nome !== 'superior') return;
+    pavimento = nome;
+    atracao = null;
+  }
   let zoom = clamp(zoomInicial, zoomMin, zoomMax);
   let atracao = null; // { alvoZoom, inicioMs, zoomInicio, duracaoMs }
   let tendenciaDirecao = 0; // média móvel do sinal de (fator-1): >0 tendendo a térreo, <0 a superior
 
   function fracaoNaFaixa(z) {
+    if (pavimento) return pavimento === 'terreo' ? 1 : 0;
     return (z - desceIni) / (desceFim - desceIni);
   }
 
@@ -27,7 +35,7 @@ export function criarZoomMagnetico({
   // original (amostra2/js/camera.js: bump)
   function bump(t) { return (t <= -1 || t >= 1) ? 0 : (t < 0 ? suavizar(t + 1) : suavizar(1 - t)); }
   function resistir(alvo) {
-    if (resistLarg <= 0) return alvo;
+    if (pavimento || resistLarg <= 0) return alvo;
     const borda = alvo < zoom ? desceFim : desceIni;
     const peso = bump(((zoom + alvo) / 2 - borda) / resistLarg);
     return zoom + (alvo - zoom) * (1 - peso * clamp(resistForca / resistLarg, 0, 0.8));
@@ -96,7 +104,7 @@ export function criarZoomMagnetico({
   }
 
   return {
-    processarPinca, processarRoda, atualizar, definirZoom, iniciarGesto, finalizarGesto,
+    definirPavimento, processarPinca, processarRoda, atualizar, definirZoom, iniciarGesto, finalizarGesto,
     get zoom() { return zoom; },
     // 0 = totalmente no lado "andar de cima"; 1 = totalmente no lado "térreo" — usado pra
     // interpolar opacidade/posição do andar de cima e decidir o pavimento ativo da construção

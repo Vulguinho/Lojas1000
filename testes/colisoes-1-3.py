@@ -22,6 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         page.on('pageerror', lambda e: erros.append(str(e)))
         page.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
         page.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+        page.evaluate('p=>__zoomMag.definirPavimento(p)', piso)
         page.evaluate('z=>{__definirZoom(z); for(let i=0;i<9;i++) passo()}', 2 if piso=='terreo' else 1)
         print(page.evaluate(teste, piso), flush=True)
         for angulo in (35, 125, 215, 305):

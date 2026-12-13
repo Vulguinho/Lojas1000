@@ -49,7 +49,7 @@ test('alternância, pausas, símbolos variados e ausência de resultado antecipa
     }
     anterior = n.fala;
   }
-  assert.ok(falas >= 6);
+  assert.equal(falas, 5);
 });
 
 function cena(pavimento, sortearVenda = () => 0.5) {

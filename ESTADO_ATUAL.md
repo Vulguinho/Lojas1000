@@ -1,5 +1,9 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Ajustes após a Etapa 2.2
+
+Toque no nome do andar ⇅, no canto superior esquerdo, para alternar entre térreo e superior mantendo o zoom. A pinça e a roda usam a faixa completa de 1× a 2,6× nos dois andares. A conversa normal tem três balões por participante, incluindo o emoji final do cliente. Se ele aceitar continuar, há mais uma fala de cada participante antes da reação definitiva.
+
 ## Etapa 2.2 — segunda chance e balões
 
 Depois da primeira falha, o cliente pode aceitar continuar com probabilidade de 2 pontos percentuais por ponto de Objeções e 1 por ponto de Humor. A penalidade por especialidade se aplica antes do cálculo. Se aceitar, a dupla permanece reservada por mais uma tentativa, com chance de venda 20 pontos percentuais menor e mínimo de 5%. O cliente só reage com 😊 ou 😠 após o resultado definitivo. O intervalo entre balões aumentou e os símbolos foram preservados.

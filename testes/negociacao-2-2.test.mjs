@@ -63,5 +63,5 @@ test('ritmo moderado em 20 segundos, com pausas entre os balões', () => {
     }
     anterior = n.fala;
   }
-  assert.equal(falas, 7);
+  assert.equal(falas, 5);
 });

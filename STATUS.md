@@ -1,5 +1,11 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Ajustes de balões e zoom após a 2.2
+
+- Base do PR #7 (6304945) com a main bd45c95. O zoom antes determinava o piso entre 1,04× e 1,22×. O selo agora faz a troca mantendo a aproximação. Ver HANDOFF §7.
+- Node passou em 51 testes. Em 2.200 simulações com duração de 10 a 20 s, foram seis balões sem retomada e oito com retomada, incluindo a reação final. Probabilidades e atributos preservados.
+- Chromium móvel com Playwright nas sete resoluções do AGENTS, com renderização de quadros intermediários reduzida. Pinça de 1× a 2,6× nos dois pisos, toque no selo, construção, edição, escada, circulação, reservas e paciência sem falhas observadas. Colisões em 2.324 poses por piso com folga mínima de 0,25 tile. Em 412×860, conferidos foco e visibilidade durante a negociação no superior e os dois emojis após retomada com sorteios controlados. Sem teste em aparelho físico.
+
 ## 13/12/2026 — Etapa 2.2
 
 - Base `main` bd45c95 com o código da 2.1 (PR #6, inclui #5). GDD preservado. Após falha inicial, Objeções e Humor efetivos determinam a aceitação. Se houver retomada, a dupla permanece reservada e só há mais um sorteio de venda. Ver HANDOFF §6.
