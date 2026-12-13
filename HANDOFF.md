@@ -59,12 +59,14 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 
 ## 6. Rotinas dos funcionários e clientes
 
-### Negociação 2.1 — D-490 a D-495, com D-493 adiada
+### Negociação 2.2 — D-464 e D-490 a D-497
 
 - Ao entrar em `sendo_atendido`, `rotina-clientes.js` passa o perfil, os atributos da carta ativa e a comparação entre especialidade e categoria do posto para `negociacao.js`. Fora da especialidade, cada atributo utilizado vale 80% do original, arredondado para baixo. A carta fica intacta.
-- Os segundos são os da simulação. Fechamento determina a duração de 10 a 20 s. No fim, um único sorteio usa a base 70/55/40/25% (simples/comum/premium/VIP) mais 3 p.p. por ponto de Negociação até 5 e 1,5 p.p. por ponto restante. Os balões de `clientes-3d.js` acompanham o personagem que fala. A perda do vínculo ou da adjacência cancela a conversa sem sortear.
-- `__rotinaCliRef.resultados()` devolve cópias dos últimos 50 desfechos da sessão, com IDs, piso, perfil, atributos efetivos, duração, chance percentual, sucesso e emoji. A reserva é liberada de imediato. O cliente permanece parado por 4 s (TESTE) e é retirado para liberar capacidade. Sem segunda chance, pagamento ou trajeto posterior.
-- Execute `node testes/negociacao-2-1.test.mjs`. Para inspeção visual, construa um sofá, ative um vendedor geral, chame um cliente e aguarde a aproximação e a conversa. Confira o último balão com `__rotinaCliRef.resultados().at(-1)`.
+- Os segundos são os da simulação. Fechamento determina a duração de 10 a 20 s. Ao fim da primeira tentativa, um sorteio usa a base 70/55/40/25% (simples/comum/premium/VIP) mais 3 p.p. por ponto de Negociação até 5 e 1,5 p.p. por ponto restante. Os balões de `clientes-3d.js` acompanham o personagem que fala. A perda do vínculo ou da adjacência interrompe a conversa sem sortear.
+- Se a primeira venda falhar, um sorteio separado usa `(2 × Objeções + Humor) / 100` com atributos efetivos. Se aceito, `avancarNegociacao` reinicia o tempo, preserva o próximo interlocutor e não devolve resultado até o fim da segunda tentativa. A chance passa a `max(5, chance original − 20)` em pontos percentuais. A duração por tentativa continua em 20 − Fechamento segundos.
+- `rotina.chanceSegunda` guarda a probabilidade da segunda venda no próprio cliente. Se a dupla for desfeita por obra ou mudança de equipe, uma nova aproximação reinicia a conversa com essa probabilidade e sem nova oportunidade. Os intervalos sem balão variam de 0,9 a 1,8 s (TESTE).
+- `__rotinaCliRef.resultados()` devolve cópias dos últimos 50 desfechos da sessão, com IDs, piso, perfil, atributos efetivos, duração por tentativa, chance percentual da tentativa decisiva, número de tentativas, sucesso e emoji. A reserva é liberada no desfecho definitivo. O cliente permanece parado por 4 s (TESTE) e é retirado para liberar capacidade. Sem pagamento ou trajeto posterior.
+- Execute `node testes/negociacao-2-1.test.mjs` e `node testes/negociacao-2-2.test.mjs`. Para inspeção visual, construa um sofá, ative um vendedor geral, chame um cliente e aguarde a aproximação e a conversa. Confira o último balão com `__rotinaCliRef.resultados().at(-1)`.
 
 ### Aproximação 1.2 — D-484
 

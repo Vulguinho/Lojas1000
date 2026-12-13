@@ -1,5 +1,13 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Etapa 2.2
+
+- Base `main` bd45c95 com o código da 2.1 (PR #6, inclui #5). GDD preservado. Após falha inicial, Objeções e Humor efetivos determinam a aceitação. Se houver retomada, a dupla permanece reservada e só há mais um sorteio de venda. Ver HANDOFF §6.
+- Node passou em 47 testes (13 de seleção, 12 de aproximação, 12 de negociação e integração e 10 específicos da segunda chance e ritmo). Cobertura de recusa, sucesso, falha, interrupção, piso de 5%, penalidade e limite de duas tentativas nos dois pisos.
+- Em 1.000 conversas de 20 s por versão, a média de balões intermediários passou de 9,539 para 7,342 (passo de 50 ms, semente 22). Em Chromium móvel 412×860, tempo acelerado e sorteios controlados, foram observados pausa, retomada sem reação final antecipada, sucesso e fracasso definitivos. Colisões passaram com 2.324 poses em cada piso e folga mínima de 0,25 tile.
+- Regressão Playwright sem falhas observadas em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Incluiu circulação, escada, lotação, construção, edição, câmera, espera e reservas. Sem aparelho físico.
+- Encerramento provisório da 2.1 preservado. Sem novos destinos ou pagamento.
+
 ## 13/12/2026 — Etapa 2.1
 
 - Base `main` d5490b8 com a correção de colisões 407432a do PR #5 incorporada na branch da etapa. GDD preservado.

@@ -10,7 +10,10 @@ for (const [tipo, base] of Object.entries({ simples:70, comum:55, premium:40, vi
       for (const sucesso of [true, false]) {
         const n = iniciarNegociacao(tipo, { negociacao, fechamento:10, humor:10, objecoes:10 }, false);
         let chamadas = 0;
-        const sorteio = () => { chamadas++; return chance / 100 - (sucesso ? 0.00001 : 0); };
+        const sorteio = () => {
+          if (++chamadas === 2) return 0.99; // recusa a retomada
+          return chance / 100 - (sucesso ? 0.00001 : 0);
+        };
         for (let i = 0; i < 199; i++) assert.equal(avancarNegociacao(n, 0.05, sorteio), undefined);
         assert.equal(chamadas, 0);
         const r = avancarNegociacao(n, 0.05, sorteio);
@@ -18,7 +21,7 @@ for (const [tipo, base] of Object.entries({ simples:70, comum:55, premium:40, vi
         assert.equal(r.sucesso, sucesso);
         assert.equal(r.emoji, sucesso ? '😊' : '😠');
         assert.equal(avancarNegociacao(n, 20, sorteio), r);
-        assert.equal(chamadas, 1);
+        assert.equal(chamadas, sucesso ? 1 : 2);
       }
     }
   });
@@ -49,7 +52,7 @@ test('alternância, pausas, símbolos variados e ausência de resultado antecipa
   assert.ok(falas >= 6);
 });
 
-function cena(pavimento) {
+function cena(pavimento, sortearVenda = () => 0.5) {
   const v = { funcao:'vendedor', contratadoId:1, tile:{x:3,y:3}, pavimento,
     especialidade:'portatil', atributos:{ negociacao:4, fechamento:10 } };
   const equipe = [v], lista = [];
@@ -64,7 +67,7 @@ function cena(pavimento) {
   const r = criarRotinaClientes({
     clientes: { ocupantesRef:()=>lista, remover:id=>lista.splice(lista.findIndex(c=>c.clienteId===id),1) },
     vendedores:()=>equipe, postos:{obter:()=>({ categoria:'geral', pavimento })},
-    movimento:{parar(){}}, movVendedores:{parar(){}}, distancia:()=>1, sortearVenda:()=>0.5,
+    movimento:{parar(){}}, movVendedores:{parar(){}}, distancia:()=>1, sortearVenda,
   });
   return { v, equipe, lista, chamar, r };
 }
@@ -86,7 +89,7 @@ for (const piso of ['terreo','superior']) {
     assert.equal(c.estadoCliente, 'resultado');
     assert.equal(r.indicador(c), null);
     assert.deepEqual(r.resultados(), [{ tipo:'premium', fora:true, fechamento:8, negociacao:3,
-      duracao:12, chance:49, sucesso:false, emoji:'😠', clienteId:'a', vendedorId:1, postoId:'sofa', pavimento:piso }]);
+      duracao:12, tentativas:1, chance:49, sucesso:false, emoji:'😠', clienteId:'a', vendedorId:1, postoId:'sofa', pavimento:piso }]);
     const outro = chamar('b');
     r.tick(0);
     assert.equal(outro.estadoCliente, 'sendo_atendido');
@@ -105,4 +108,56 @@ test('saída do vendedor interrompe a negociação sem venda fantasma', () => {
   assert.equal(c.estadoCliente, 'aguardando_atendimento');
   assert.equal(c.rotina.negociacao, undefined);
   assert.deepEqual(r.resultados(), []);
+});
+
+// Etapa 2.2 — reaproveita a mesma cena de integração.
+for (const piso of ['terreo', 'superior']) {
+  test(piso + ' — reserva mantida até o resultado definitivo', () => {
+    const sorteios = [0.99, 0.13, 0.28];
+    const { v, chamar, r, lista } = cena(piso, () => {
+      assert.ok(sorteios.length);
+      return sorteios.shift();
+    });
+    Object.assign(v.atributos, { objecoes:7, humor:6 });
+    const c = chamar('a');
+    r.tick(0);
+    r.tick(12);
+    assert.equal(c.estadoCliente, 'sendo_atendido');
+    assert.equal(c.rotina.chanceSegunda, 29);
+    assert.equal(c.rotina.negociacao.fala, null);
+    r.tick(11.95);
+    assert.equal(c.rotina.vendedorId, 1);
+    assert.equal(c.rotina.paciencia, 29);
+    assert.equal(v.atendimento, 'atendendo');
+    assert.equal(lista.length, 1);
+    assert.deepEqual(r.resultados(), []);
+    assert.deepEqual(sorteios, [0.28]);
+    r.tick(0.05);
+    assert.equal(c.estadoCliente, 'resultado');
+    assert.equal(v.atendimento, undefined);
+    assert.equal(r.resultados()[0].tentativas, 2);
+    assert.equal(r.resultados()[0].emoji, '😊');
+    r.tick(4);
+    assert.equal(lista.length, 0);
+  });
+}
+
+test('interromper a segunda tentativa não concede outra oportunidade', () => {
+  const sorteios = [0.99, 0, 0.4];
+  const { v, chamar, r, equipe } = cena('terreo', () => {
+    assert.ok(sorteios.length);
+    return sorteios.shift();
+  });
+  v.atributos.humor = 10;
+  chamar('a');
+  r.tick(0);
+  r.tick(12);
+  equipe.pop();
+  r.aproximar();
+  equipe.push(v);
+  r.tick(0);
+  r.tick(12);
+  assert.equal(r.resultados()[0].chance, 29);
+  assert.equal(r.resultados()[0].emoji, '😠');
+  assert.deepEqual(sorteios, []);
 });

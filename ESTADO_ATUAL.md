@@ -1,5 +1,11 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Etapa 2.2 — segunda chance e balões
+
+Depois da primeira falha, o cliente pode aceitar continuar com probabilidade de 2 pontos percentuais por ponto de Objeções e 1 por ponto de Humor. A penalidade por especialidade se aplica antes do cálculo. Se aceitar, a dupla permanece reservada por mais uma tentativa, com chance de venda 20 pontos percentuais menor e mínimo de 5%. O cliente só reage com 😊 ou 😠 após o resultado definitivo. O intervalo entre balões aumentou e os símbolos foram preservados.
+
+O encerramento de teste permanece por quatro segundos, seguido da remoção do cliente. Não há trajeto posterior nem pagamento. O histórico `__rotinaCliRef.resultados()` indica `tentativas` (1 ou 2). Consulte [HANDOFF §6](HANDOFF.md) para reprodução. Os registros abaixo são históricos.
+
 ## Etapa 2.1 — negociação básica
 
 A conversa começa na chegada adjacente do vendedor reservado. A dupla alterna símbolos e emojis com pausas, sem medidor. A duração depende de Fechamento. Ao final, o perfil e a Negociação determinam a chance de sucesso. Ambos os atributos sofrem a penalidade de especialidade quando aplicável. O vendedor fica livre no desfecho. O cliente mostra 😊 ou 😠 por quatro segundos de teste e depois sai da simulação sem caminhar. O histórico em memória pode ser consultado em `__rotinaCliRef.resultados()`.

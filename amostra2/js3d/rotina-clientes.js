@@ -159,6 +159,9 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
         const v = vendedores().find(o => o.contratadoId === r.vendedorId);
         if (!v || distanciaGrade(v, c) !== 1 || v.proximo || c.proximo) continue;
         const resultado = avancarNegociacao(r.negociacao, dt, sortearVenda);
+        // Uma obra ou troca de equipe pode interromper a conversa. A segunda
+        // tentativa pertence ao cliente e mantém a chance já calculada.
+        r.chanceSegunda = r.negociacao.chanceSegunda;
         if (!resultado) continue;
         r.resultado = { ...resultado, clienteId: c.clienteId, vendedorId: r.vendedorId, postoId: r.postoId, pavimento: c.pavimento };
         historico.push(r.resultado);
@@ -271,7 +274,7 @@ export function criarRotinaClientes({ clientes, movimento, base, postos, tilesVe
     if (!posto) return false;
     movimento.parar(c.contratadoId);
     em(c, 'sendo_atendido');
-    c.rotina.negociacao = iniciarNegociacao(c.tipo ?? 'simples', v.atributos, v.especialidade !== posto.categoria);
+    c.rotina.negociacao = iniciarNegociacao(c.tipo ?? 'simples', v.atributos, v.especialidade !== posto.categoria, c.rotina.chanceSegunda);
     return true;
   }
 
