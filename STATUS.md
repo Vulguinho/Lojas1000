@@ -1,5 +1,15 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 13/12/2026 — Etapa 2.3, parte 1
+
+Base do PR #10 em `33cc756`, com orientação concluída. D-447 aplicada aos destinos. Sem compra, saída física pela porta do térreo. Com compra, espera no acesso à fila superior. O emoji permanece por 4 s. Vendedores são liberados no resultado definitivo. Fila funcional e pagamento pendentes.
+
+- 59 testes Node na branch e 61 na prévia com os ajustes locais anteriores da câmera. Os novos testes cobrem saída bloqueada por 45 s, retomada após lotação, segunda tentativa e revalidação de obra.
+- Chromium em 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768 e 820×1180. Quatro resultados simultâneos controlados, caminhos nos dois pisos, escada nos dois sentidos, desvio após obra, chegada e espera sem receita. Modo Funcionários testado nas mesmas telas.
+- Na prévia, regressão de construção, edição, visibilidade, circulação, escadas, gestos e colisões (2.324 poses por piso, folga mínima de 0,25 tile). Não houve teste em Android físico.
+- A espera ocupa capacidade até a implementação seguinte. Não há processamento da fila nem pagamento. Registros abaixo são históricos.
+
+
 ## 13/12/2026 — PR #10, Etapa extra 2.2.1 em avaliação
 
 - Base main 29cabb2 e ponta inicial do PR 3331373. A base continha atendimento até a 1.2. Recuperados o alinhamento das colisões da 1.3, negociação, segunda chance e ritmo de balões do trabalho anterior. Mantida a câmera por zoom do PR #10. GDD intacto.

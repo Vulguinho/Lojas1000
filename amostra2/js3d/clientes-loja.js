@@ -32,7 +32,7 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
     const o = { contratadoId: id, clienteId: id, tipo: ativos[0], // só o simples é gerado (D-267: padrão); sem chances inventadas
       pavimento: 'terreo', tile: { x: t.x, y: t.y }, posicao: { x: t.x + 0.5, y: t.y + 0.5 }, destino: null, estado: 'parado', estadoCliente: 'chegando',
       proximo: null, progresso: 0, transito: null, caminho: [], ordem: null, motivoFalha: null, espera: 0, replanejamentos: 0, pausaPasseio: null, direcao: { dx: 0, dy: -1 }, fixo: true,
-      rotina: { postoId: null, tile: null, pav: null, bloqueios: new Map(), tentativas: 0, retentar: 0, paciencia: config.pacienciaSeg, tSaida: 0 } };
+      rotina: { postoId: null, tile: null, pav: null, bloqueios: new Map(), tentativas: 0, retentar: 0, paciencia: config.pacienciaSeg } };
     ocupantes.push(o);
     return { ok: true, clienteId: id };
   }
@@ -49,7 +49,8 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
       if (!ruim) continue;
       const res = reservados(o.contratadoId);
       let novo = null;
-      const raio = pav === 'superior' ? Math.max(base.pisoDe(pav).w, base.pisoDe(pav).h) : config.raioRealocacao;
+      const preservar = pav === 'superior' || o.rotina.resultado || o.estadoCliente === 'saindo';
+      const raio = preservar ? Math.max(base.pisoDe(pav).w, base.pisoDe(pav).h) : config.raioRealocacao;
       for (let r = 1; r <= raio && !novo; r++)
         for (let dy = -r; dy <= r && !novo; dy++) for (let dx = -r; dx <= r && !novo; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -57,7 +58,7 @@ export function criarClientesLoja({ base, entrada, config = CLIENTES, tipos = TI
           if (andavel(pav, x, y) && !res.has(k)) novo = { x, y };
         }
       if (novo) { o.proximo = null; o.progresso = 0; o.caminho = []; o.ordem = null; o.tile = novo; o.posicao = { x: novo.x + 0.5, y: novo.y + 0.5 }; mov.push(o.contratadoId); }
-      else if (pav !== 'superior') { remover(o.contratadoId); rem.push(o.contratadoId); }
+      else if (!preservar) { remover(o.contratadoId); rem.push(o.contratadoId); }
     }
     return { realocados: mov, removidos: rem };
   }

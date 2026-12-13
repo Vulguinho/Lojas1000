@@ -1,5 +1,11 @@
 # Lojas 1000 — estado da Amostra 2 3D em 13/12/2026
 
+## Etapa 2.3 — parte 1 em avaliação
+
+Depois do último emoji, observe o cliente por mais de quatro segundos. Sem compra, ele caminha até a entrada principal no térreo. Com compra, vai ao acesso lateral da fila no superior, onde espera. A escada liga os dois destinos. O vendedor fica livre desde o resultado.
+
+Pagamento, avanço da fila, processamento de caixa e faturamento continuam pendentes. Os compradores ficam na loja e contam no limite atual de oito clientes. Recarregar a página reinicia a sessão de teste. Se o caminho ficar totalmente obstruído, libere a passagem para a rotina tentar outra vez.
+
 ## Etapa extra 2.2.1 — PR #10 em avaliação
 
 Abra `amostra2/3d.html` por HTTP. Para mudar de pavimento na câmera normal, abra a pinça para chegar ao térreo e feche para retornar ao superior. A roda também funciona. O selo indica o piso. A faixa de transição de 1,85× a 2,10× é provisória.
@@ -8,13 +14,13 @@ Para testar em uma sessão vazia, abra Campanhas com os dados de teste. Escolha 
 
 A ficha usa os dados da carta e da atividade. Estamina não está implementada. A categoria Operacional fica vazia enquanto não houver funcionários desse grupo na equipe. O histórico informa apenas os resultados de negociação disponíveis na sessão.
 
-A branch também reúne as correções de colisão e os sistemas de negociação e segunda chance das branches anteriores. A conversa normal tem cinco falas e a reação definitiva do cliente. Se houver retomada, o par troca mais duas falas. A Etapa 2.3 não foi iniciada.
+A branch também reúne as correções de colisão e os sistemas de negociação e segunda chance das branches anteriores. A conversa normal tem cinco falas e a reação definitiva do cliente. Se houver retomada, o par troca mais duas falas.
 
 ## Etapa 2.2 — segunda chance e balões
 
 Depois da primeira falha, o cliente pode aceitar continuar com probabilidade de 2 pontos percentuais por ponto de Objeções e 1 por ponto de Humor. A penalidade por especialidade se aplica antes do cálculo. Se aceitar, a dupla permanece reservada por mais uma tentativa, com chance de venda 20 pontos percentuais menor e mínimo de 5%. O cliente só reage com 😊 ou 😠 após o resultado definitivo. O intervalo entre balões aumentou e os símbolos foram preservados.
 
-O encerramento de teste permanece por quatro segundos, seguido da remoção do cliente. Não há trajeto posterior nem pagamento. O histórico `__rotinaCliRef.resultados()` indica `tentativas` (1 ou 2). Consulte [HANDOFF §6](HANDOFF.md) para reprodução. Os registros abaixo são históricos.
+A etapa 2.3 substituiu a remoção após o emoji por caminhada. O histórico `__rotinaCliRef.resultados()` indica `tentativas` (1 ou 2). Consulte [HANDOFF §6](HANDOFF.md) para reprodução. Os registros abaixo são históricos.
 
 ## Etapa 2.1 — negociação básica
 

@@ -59,13 +59,23 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 
 ## 6. Rotinas dos funcionários e clientes
 
+### Etapa 2.3, parte 1 — destino físico (D-447)
+
+A decisão vem de `rotina.resultado.sucesso` após o último sorteio. O vendedor é liberado e o histórico é atualizado uma vez. A inspeção dura 4 s. O cliente sem compra usa `saindo` até a entrada do térreo. Só a chegada incrementa `saidas()`. Não há limite de tempo para remoção.
+
+O comprador passa por `indo_ao_caixa` até `aguardando_caixa`. A faixa provisória de espera é a lateral pública externa ao primeiro trecho de `dados.superior.fila`, em x=0, y=13 até 6. Cada cliente reserva um destino usando os campos de tile já existentes. A área delimitada e o patamar y=14 ficam livres. A circulação híbrida permite passagem. Não existe ordem de atendimento nem avanço da fila nesta parte.
+
+A* e lotação permanecem em `movimento-loja.js`. Uma ordem ativa não é reemitida. Sem rota ou vaga, a rotina aguarda o intervalo de retentativa. As compras ficam em memória no cliente, sem pagamento ou receita. Para inspecionar, compare `__rotinaCliRef.resumo()` com `__rotinaCliRef.resultados()`.
+
+Execute `node testes/pos-negociacao.test.mjs` e `python3 testes/pos-negociacao.py`. O segundo usa Chromium e Playwright com quatro desfechos simultâneos controlados e movimento real na planta. O obstáculo de teste entra pelo registro de ocupação. A edição via interface é coberta pela regressão separada.
+
 ### Negociação 2.2 — D-464 e D-490 a D-497
 
 - Ao entrar em `sendo_atendido`, `rotina-clientes.js` passa o perfil, os atributos da carta ativa e a comparação entre especialidade e categoria do posto para `negociacao.js`. Fora da especialidade, cada atributo utilizado vale 80% do original, arredondado para baixo. A carta fica intacta.
 - Os segundos são os da simulação. Fechamento determina a duração de 10 a 20 s. Ao fim da primeira tentativa, um sorteio usa a base 70/55/40/25% (simples/comum/premium/VIP) mais 3 p.p. por ponto de Negociação até 5 e 1,5 p.p. por ponto restante. Os balões de `clientes-3d.js` acompanham o personagem que fala. A perda do vínculo ou da adjacência interrompe a conversa sem sortear.
 - Se a primeira venda falhar, um sorteio separado usa `(2 × Objeções + Humor) / 100` com atributos efetivos. Se aceito, `avancarNegociacao` reinicia o tempo, preserva o próximo interlocutor e não devolve resultado até o fim da segunda tentativa. A chance passa a `max(5, chance original − 20)` em pontos percentuais. A duração por tentativa continua em 20 − Fechamento segundos.
 - `rotina.chanceSegunda` guarda a probabilidade da segunda venda no próprio cliente. Se a dupla for desfeita por obra ou mudança de equipe, uma nova aproximação reinicia a conversa com essa probabilidade e sem nova oportunidade. A primeira sequência tem cinco falas com pausas ajustadas à duração. Uma eventual retomada acrescenta duas falas. A reação final do cliente completa seis ou oito balões. Teste com `node testes/baloes-zoom.test.mjs`.
-- `__rotinaCliRef.resultados()` devolve cópias dos últimos 50 desfechos da sessão, com IDs, piso, perfil, atributos efetivos, duração por tentativa, chance percentual da tentativa decisiva, número de tentativas, sucesso e emoji. A reserva é liberada no desfecho definitivo. O cliente permanece parado por 4 s (TESTE) e é retirado para liberar capacidade. Sem pagamento ou trajeto posterior.
+- `__rotinaCliRef.resultados()` devolve cópias dos últimos 50 desfechos da sessão, com IDs, piso, perfil, atributos efetivos, duração por tentativa, chance percentual da tentativa decisiva, número de tentativas, sucesso e emoji. A reserva é liberada no desfecho definitivo.
 - Execute `node testes/negociacao-2-1.test.mjs` e `node testes/negociacao-2-2.test.mjs`. Para inspeção visual, construa um sofá, ative um vendedor geral, chame um cliente e aguarde a aproximação e a conversa. Confira o último balão com `__rotinaCliRef.resultados().at(-1)`.
 
 ### Aproximação 1.2 — D-484
@@ -93,7 +103,7 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 - `indo_ao_setor` → `aguardando_atendimento` ao chegar no ponto (balão "?" + anel).
 - `aguardando_atendimento`: circula devagar (`fatorVelocidadeCirculacao`, pausas `circulacaoIntervaloSeg`) na região do produto; a paciência cai (`pacienciaSeg`).
 - Paciência zerada → `ultima_tentativa` (tenta outro expositor sem reiniciar a paciência; período `ultimaTentativaSeg`).
-- Acabou o período → `saindo` (vai à entrada, desce a escada se estiver em cima; some na entrada ou após `saidaMaxSeg`).
+- Acabou o período → `saindo` (vai à entrada, desce a escada se estiver em cima; só é removido ao alcançar a entrada).
 - `sendo_atendido` é acionado por `marcarAtendimento` e evolui para `resultado` na Etapa 2.1.
 - Sem expositor nenhum → sai. Sem lugar agora → `afastarDaEntrada` (não fica parado na entrada).
 
