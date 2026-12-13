@@ -8,15 +8,15 @@ export const TIPOS_CLIENTE = {
   vip:     { rotulo: 'VIP',     ativo: false, chance: null, cor: '#d9b44a', observacao: 'roupas nobres, anda devagar (D-266)' },
 };
 
-// Estados: chegando · procurando · indo_ao_setor · aguardando_atendimento (balão "?" — D-128) · saindo.
-// Reservados (NÃO implementados): sendo_atendido, no_caixa, satisfeito, insatisfeito.
-export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'saindo'];
-export const ESTADOS_CLIENTE_RESERVADOS = ['sendo_atendido', 'no_caixa', 'satisfeito', 'insatisfeito'];
+// Estados: chegando · procurando · indo_ao_setor · aguardando_atendimento (balão "?" — D-128) · sendo_atendido · resultado ou saindo.
+// Reservados (NÃO implementados): no_caixa, satisfeito, insatisfeito.
+export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'sendo_atendido', 'resultado', 'saindo'];
+export const ESTADOS_CLIENTE_RESERVADOS = ['no_caixa', 'satisfeito', 'insatisfeito'];
 
 export const CLIENTES = {
   teste: true,
   velocidadeTilesPorSegundo: 1.5,  // TESTE (o GDD não define; o VIP andará mais devagar no futuro)
-  pacienciaSeg: 60,                // TESTE: tempo total até desistir e sair, sem ser atendido (ainda não há atendimento)
+  pacienciaSeg: 60,                // TESTE: tempo total até desistir e sair, sem ser atendido
   maxSimultaneos: 8,               // TESTE
   chegadaAutomatica: { ligadaInicial: false, intervaloSeg: 8 }, // TESTE; desligada por padrão
   esperaRetentativaSeg: 1,         // intervalo entre buscas de setor / tentativas de sair

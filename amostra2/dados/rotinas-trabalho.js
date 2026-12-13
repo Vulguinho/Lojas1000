@@ -11,7 +11,7 @@ export const POSTO_POR_ESTRUTURA = {
   prateleira_portateis: 'portatil',
 };
 
-// Penalidade de 20% nos atributos ao atender fora da especialidade (D-237/D-247): SÓ O DADO, ainda sem uso (sem atendimento nesta etapa).
+// Penalidade de 20% nos atributos ao atender fora da especialidade (D-237/D-247), aplicada em js3d/negociacao.js.
 export const PENALIDADE_FORA_ESPECIALIDADE = 0.2;
 
 export const ROTINAS = {
