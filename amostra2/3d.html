@@ -92,8 +92,9 @@ const { cam, estado: camEstado, atualizar: atualizarCamera } = criarCamera(
 // Rodadas 9/10 (tendência de direção do gesto + duração própria do gatilho de fim de gesto) não
 // têm equivalente em config.js (são refinamentos só do Three.js) e mantêm os mesmos valores já
 // validados no Estudo 3D. ----------
-// Faixa exclusiva da câmera 3D. Térreo completo até 1,22×.
-const DESCE_INI_3D = 1.04, DESCE_FIM_3D = 1.22;
+// Navegação normal: o superior aproxima até 1,85×; somente depois ocorre a
+// transição magnética para o térreo. A volta usa a MESMA faixa ao afastar.
+const DESCE_INI_3D = 1.85, DESCE_FIM_3D = 2.10;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
   desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
@@ -503,7 +504,7 @@ function deslocarCamera(ndcX, ndcY) {
 
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
-    if (modoFunc?.ativo()) { modoFunc.ampliar(fatorZoom); return; }
+    if (modoFunc?.ativo()) return; // câmera travada no acompanhamento
     verLojaAnim = null;
     if (cameraEmControleDaConstrucao()) { pincaNaInspecao(fatorZoom); return; }
     zoomMag.processarPinca(fatorZoom);
@@ -511,12 +512,12 @@ criarGestos2(renderer.domElement, {
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onInicioPinca() {
-    if (modoFunc?.ativo()) { modoFunc.iniciarPinca(); return; }
+    if (modoFunc?.ativo()) return;
     if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
     if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
   },
   onFimPinca() {
-    if (modoFunc?.ativo()) { modoFunc.finalizarPinca(); return; }
+    if (modoFunc?.ativo()) return;
     if (cameraEmControleDaConstrucao()) return;
     zoomMag.finalizarGesto();
     camEstado.zoom = zoomMag.zoom;
@@ -583,7 +584,7 @@ window.addEventListener('mousemove', e => {
   }
 });
 renderer.domElement.addEventListener('wheel', e => {
-  if (modoFunc?.ativo()) { modoFunc.ampliarRoda(e.deltaY < 0 ? 1.08 : 0.93); return; }
+  if (modoFunc?.ativo()) return;
   if (cameraEmControleDaConstrucao()) { pincaNaInspecao(e.deltaY < 0 ? 1.08 : 0.93); return; }
   zoomMag.processarRoda(e.deltaY < 0 ? 1.08 : 0.93);
   camEstado.zoom = zoomMag.zoom;
