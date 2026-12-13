@@ -12,7 +12,7 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 |---|---|---|
 | Dados da planta | `js/config.js`, `js/mundo.js` (clássicos), `js3d/dados-loja-3d.js` | Medidas, escada, entrada, vãos, paredes. `ALTURA_PAV = 4`. `dados.terreo.escada` (com `topoY`, `baseY`) e `dados.superior.chegada`. |
 | Cena 3D | `js3d/cena-loja-3d.js` | Cria `grupoTerreo` e `grupoSuperior`, piso, paredes, pilar, degraus, laje com vão, obstáculos fixos (`objetosTerreo`). |
-| Câmera e zoom | `3d.html` (+ `js3d/camera-3d.js`, `zoom-magnetico.js`, `gestos2.js`) | Zoom contínuo entre `[1, 2.6]`; `mixApresentacao` decide o andar (≥ 0.5 = térreo). Constantes: `DESCE_INI_3D = 1.1`, `DESCE_FIM_3D = 1.4`. `atualizarTransicaoPavimentos` infla/desinfla os grupos e posiciona o superior (`pisos.superior.y = ALTURA_PAV + elevacao`). |
+| Câmera e zoom | `3d.html`, `js3d/camera-3d.js`, `zoom-magnetico.js`, `gestos2.js` | Pinça e roda de 1× a 2,6× em ambos os pisos. O selo ⇅ alterna o pavimento. Ver §7. |
 | Visibilidade de andares | `3d.html` (`grupoTerreo.visible`, `grupoSuperior.visible`) | Térreo some com o superior em foco; superior some quando o mix passa de 0.995. Móveis, funcionários e clientes herdam pelo grupo. |
 | Construção | `js3d/construcao.js`, `construcao-catalogo.js`, `loja-construida.js` | Prévia, mover, girar, confirmar, cancelar; edição de objeto já construído (toque longo de 1800 ms, `editar`, `confirmarEdicao`, `removerEditando`); registro `lojaConstruida` (`registrar/atualizar/remover/obter/lista`). Validade por grade (sobreposição e áreas proibidas). |
 | Catálogo | `js3d/catalogo-ui.js`, `catalogo-produtos.js` | Janela de produtos; ao construir, gera a estrutura física. |
@@ -64,7 +64,7 @@ Página estática `amostra2/3d.html` (Three.js, local) que monta a planta real d
 - Ao entrar em `sendo_atendido`, `rotina-clientes.js` passa o perfil, os atributos da carta ativa e a comparação entre especialidade e categoria do posto para `negociacao.js`. Fora da especialidade, cada atributo utilizado vale 80% do original, arredondado para baixo. A carta fica intacta.
 - Os segundos são os da simulação. Fechamento determina a duração de 10 a 20 s. Ao fim da primeira tentativa, um sorteio usa a base 70/55/40/25% (simples/comum/premium/VIP) mais 3 p.p. por ponto de Negociação até 5 e 1,5 p.p. por ponto restante. Os balões de `clientes-3d.js` acompanham o personagem que fala. A perda do vínculo ou da adjacência interrompe a conversa sem sortear.
 - Se a primeira venda falhar, um sorteio separado usa `(2 × Objeções + Humor) / 100` com atributos efetivos. Se aceito, `avancarNegociacao` reinicia o tempo, preserva o próximo interlocutor e não devolve resultado até o fim da segunda tentativa. A chance passa a `max(5, chance original − 20)` em pontos percentuais. A duração por tentativa continua em 20 − Fechamento segundos.
-- `rotina.chanceSegunda` guarda a probabilidade da segunda venda no próprio cliente. Se a dupla for desfeita por obra ou mudança de equipe, uma nova aproximação reinicia a conversa com essa probabilidade e sem nova oportunidade. Os intervalos sem balão variam de 0,9 a 1,8 s (TESTE).
+- `rotina.chanceSegunda` guarda a probabilidade da segunda venda no próprio cliente. Se a dupla for desfeita por obra ou mudança de equipe, uma nova aproximação reinicia a conversa com essa probabilidade e sem nova oportunidade. A primeira sequência tem cinco falas com pausas ajustadas à duração. Uma eventual retomada acrescenta duas falas. A reação final do cliente completa seis ou oito balões. Teste com `node testes/baloes-zoom.test.mjs`.
 - `__rotinaCliRef.resultados()` devolve cópias dos últimos 50 desfechos da sessão, com IDs, piso, perfil, atributos efetivos, duração por tentativa, chance percentual da tentativa decisiva, número de tentativas, sucesso e emoji. A reserva é liberada no desfecho definitivo. O cliente permanece parado por 4 s (TESTE) e é retirado para liberar capacidade. Sem pagamento ou trajeto posterior.
 - Execute `node testes/negociacao-2-1.test.mjs` e `node testes/negociacao-2-2.test.mjs`. Para inspeção visual, construa um sofá, ative um vendedor geral, chame um cliente e aguarde a aproximação e a conversa. Confira o último balão com `__rotinaCliRef.resultados().at(-1)`.
 
@@ -99,8 +99,8 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 
 ## 7. Sistema de câmera
 
-- `camEstado` (zoom, azimute, alvo), `zoomMag` (zoom magnético), `mixApresentacao` (suavizado, `MIX_APRESENTACAO_TAU_S = 0.22`).
-- Zoom 1 = andar superior em foco. A transição de andares ocorre entre 1.1 e 1.4 (`DESCE_INI_3D`/`DESCE_FIM_3D`); acima de ~1.25 o térreo passa a ser o foco. `__definirZoom(z)` no teste (ex.: 1.9 = térreo, 1 = superior).
+- `camEstado` mantém zoom, azimute e alvo. O selo seleciona o piso de forma independente. Em um único quadro, `mixApresentacao` vale 0 no superior ou 1 no térreo e a câmera acompanha o centro do novo piso com o deslocamento limitado à planta. Durante construção e inspeção, o selo fica desativado.
+- Para testar, use `__zoomMag.definirPavimento('terreo')` ou `__zoomMag.definirPavimento('superior')` e aguarde o próximo quadro. `__definirZoom(z)` só altera o zoom. Ver loja restaura a vista geral inicial no superior.
 - Ver `HANDOFF.md` seção 2 para `atualizarTransicaoPavimentos` e a ocultação.
 
 ## 8. Procedimentos de execução e validação

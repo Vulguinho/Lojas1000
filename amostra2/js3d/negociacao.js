@@ -11,11 +11,24 @@ export function iniciarNegociacao(tipo, atributos, fora, chanceSegunda = null) {
   const fechamento = efetivo(atributos?.fechamento);
   return { tipo, fora, fechamento, negociacao: efetivo(atributos?.negociacao),
     objecoes: efetivo(atributos?.objecoes), humor: efetivo(atributos?.humor), chanceSegunda,
-    duracao: 20 - fechamento, tempo: 0, proxima: 0, vendedor: false, fala: null };
+    duracao: 20 - fechamento, tempo: 0, proxima: 0, falas: 0, vendedor: chanceSegunda != null, fala: null };
 }
 
-// D-497. Pausas de 0,9 a 1,8 s (TESTE), mantendo a duração dos balões.
-const pausa = visual => 0.9 + visual() * 0.9;
+// Cinco falas e a reação final do cliente. Se houver retomada, acrescenta
+// apenas um par cliente/vendedor. A variação é no ritmo, sem alterar o relógio.
+function encenar(n, visual) {
+  if (n.fala && n.tempo >= n.ocultar) n.fala = null;
+  const limite = n.chanceSegunda == null ? 5 : 2;
+  if (n.fala || n.falas >= limite || n.tempo < n.proxima || n.duracao - n.tempo < 0.7) return;
+  const intervalo = n.duracao / limite;
+  n.vendedor = !n.vendedor;
+  const opcoes = SIMBOLOS.filter(s => s !== n.anterior);
+  n.anterior = opcoes[Math.floor(visual() * opcoes.length)];
+  n.fala = { vendedor: n.vendedor, simbolo: n.anterior };
+  n.ocultar = n.tempo + Math.min(1.8, intervalo * (0.46 + visual() * 0.14));
+  n.falas++;
+  n.proxima = Math.max(n.ocultar + 0.55, (n.falas + visual() * 0.15) * intervalo);
+}
 
 // D-494/495. A encenação não consulta o resultado. O sorteio acontece só no fim.
 export function avancarNegociacao(n, dt, sortear = Math.random, visual = Math.random) {
@@ -30,22 +43,13 @@ export function avancarNegociacao(n, dt, sortear = Math.random, visual = Math.ra
     if (!sucesso && n.chanceSegunda == null && sortear() < (2 * n.objecoes + n.humor) / 100) {
       n.chanceSegunda = Math.max(5, chance - 20);
       n.tempo = 0;
-      n.proxima = pausa(visual);
+      n.falas = 0;
+      n.proxima = 0.9 + visual() * 0.9;
       return;
     }
     const tentativas = n.chanceSegunda == null ? 1 : 2;
     n.resultado = { tipo, fora, fechamento, negociacao, duracao, chance, tentativas, sucesso, emoji: sucesso ? '😊' : '😠' };
     return n.resultado;
   }
-  if (n.tempo < n.proxima) return;
-  if (n.fala) {
-    n.fala = null;
-    n.proxima = n.tempo + pausa(visual);
-  } else if (n.duracao - n.tempo > 0.7) {
-    n.vendedor = !n.vendedor;
-    const opcoes = SIMBOLOS.filter(s => s !== n.anterior);
-    n.anterior = opcoes[Math.floor(visual() * opcoes.length)];
-    n.fala = { vendedor: n.vendedor, simbolo: n.anterior };
-    n.proxima = n.tempo + 1 + visual() * 0.8;
-  }
+  encenar(n, visual);
 }
