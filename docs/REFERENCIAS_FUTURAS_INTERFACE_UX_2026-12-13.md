@@ -28,6 +28,21 @@
 - Exemplos do relógio nas imagens mostram preenchimentos progressivos.
 - A definição exata de duração, avanço do tempo, interrupções, efeitos econômicos e confirmação do término deve seguir as decisões de calendário já aprovadas no GDD; não criar novos valores a partir do desenho.
 
+### Fundo externo sincronizado com o relógio (direção visual futura)
+- **Somente o fundo vazio ao redor da loja**, onde não há pisos/tiles nem pavimentos construídos, muda de cor com o horário do relógio do jogo.
+- Transição visual contínua ilustrativa: **amarelo suave → alaranjado → azul-escuro → preto/noturno** conforme o expediente progride.
+- Os pisos, móveis e objetos da loja não devem ser repintados por esse efeito; o céu/fundo não interfere na grade, câmera, circulação ou eventos.
+- Horários de transição, tons precisos, eventual iluminação da cena e estado do fundo durante a pausa ainda serão ajustados na etapa de arte. **Usar o relógio real do jogo como fonte do progresso**, sem timer visual independente.
+
+### Intervalo livre entre turnos — finalidade da interação
+- O jogador pode **iniciar o turno** quando terminar de preparar a loja. Isso dá início ao avanço do relógio e à rotina diária de clientes (respeitando a janela de entrada já definida).
+- Ao **finalizar o dia/turno**, a operação encerra e a loja fica **sem novos clientes**, com relógio parado e visual de encerramento (relógio vermelho no rascunho).
+- **Antes de iniciar o próximo turno**, o jogador mantém um período **sem contagem regressiva**, destinado a **mover móveis, reorganizar setores, posicionar expositores e preparar a loja para o dia seguinte**, inclusive antecipando eventos de marca anunciados. Essa é a finalidade central do botão de começar o próximo dia.
+- O período entre turnos é de **preparação livre**, não um segundo expediente: não gera clientes, negociações ou pagamentos, e não avança o calendário até a confirmação do próximo dia.
+- Respeitar as restrições de construção, colisões, escada, portas e áreas bloqueadas já existentes; não permitir sobreposição ilegal para ganhar tempo.
+- **Compatibilidade com o GDD:** D-107, D-109 e D-206 já tratam do fim automático do expediente às 05:00 e da confirmação para o próximo dia; D-207 trata do preparo dentro do expediente (00:00–00:30). A **preparação livre entre dias** aqui descrita é adicional e não substitui aquela fase de preparo cronometrada. O botão “Finalizar turno” deverá refletir o encerramento automático (não uma permissão irrestrita para pular dia, salvo regra futura).
+- Questões de UX a decidir na implementação: quando o botão encerrar aparece, confirmação de mudanças durante o intervalo, relação com relatório diário; **não alterar as regras existentes sem nova revisão**.
+
 ## 4. Painel de contratação de vendedores — melhoria futura
 - Painel atual é **beta/funcional para testes**, sem exigir acabamento imediato.
 - **Contratar**: opções de publicidade/recrutamento visualizadas com ícones de **Panfleto**, **Jornal** e **Televisão**, acompanhadas de indicação de **dias** / duração da campanha.
@@ -68,7 +83,7 @@
 | --- | --- |
 | Caixa, gestão, árvores ou equipamento | §§ 1, 6; D-503–D-509 |
 | Modo Funcionários / HUD | § 2; D-498–D-502 |
-| Rotina diária / relógio | § 3 |
+| Rotina diária / relógio, fundo e preparação entre turnos | § 3 |
 | Recrutamento / cartas de vendedores | § 4; D-467 e D-469 |
 | Animação do Sr. Lima / tutorial | §§ 1 e 5 |
 | Visitas e eventos especiais | §§ 5 e 6 |
