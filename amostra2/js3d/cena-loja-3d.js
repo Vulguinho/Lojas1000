@@ -191,12 +191,12 @@ export function criarCenaLoja3D() {
   const bloco = (x, y, w, h, baixo, alto, cor) =>
     caixa(setor, x, y, w, h, baseSup + baixo, baseSup + alto, cor);
   const b = S.balcao;
-  bloco(b.x, b.y, b.w, b.h, 0, 0.83, 0x237880);
-  bloco(b.x, b.y, b.w, b.h, 0.83, 0.94, tampo);
+  bloco(b.x, b.y, b.w, b.h, 0, 0.83, 0x237880).userData.caixaFisico=true;
+  bloco(b.x, b.y, b.w, b.h, 0.83, 0.94, tampo).userData.caixaFisico=true;
   for (let x = b.x; x < b.x + b.w; x++) {
-    bloco(x + 0.23, 3.25, 0.54, 0.4, 0.94, 1.06, metal);
-    bloco(x + 0.27, 3.5, 0.46, 0.08, 1.06, 1.39, metal);
-    bloco(x + 0.31, 3.49, 0.38, 0.02, 1.1, 1.35, 0x75d3dc);
+    bloco(x + 0.23, 3.25, 0.54, 0.4, 0.94, 1.06, metal).userData.caixaFisico=true;
+    bloco(x + 0.27, 3.5, 0.46, 0.08, 1.06, 1.39, metal).userData.caixaFisico=true;
+    bloco(x + 0.31, 3.49, 0.38, 0.02, 1.1, 1.35, 0x75d3dc).userData.caixaFisico=true;
   }
   // Fechamento dentro da reserva do caixa. A parede do prédio fecha a direita.
   function painel(x, y, w, h) {
