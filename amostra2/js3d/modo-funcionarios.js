@@ -171,7 +171,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
   canvas.addEventListener('pointerup', e => {
     const t = toque;
     toque = null;
-    if (t && t.dedo === e.pointerId && e.timeStamp-t.inicio<500) selecionar(t.cid);
+    if (t && t.dedo === e.pointerId && Math.hypot(t.x-e.clientX,t.y-e.clientY)<=9 && e.timeStamp-t.inicio<500) selecionar(t.cid);
   });
 
   function atualizar(dt) {
@@ -217,7 +217,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
   }
   function girar(dx) {
     if (!ativo() || !Number.isFinite(dx)) return;
-    toque = null; azimuteAlvo += dx*.006;
+    azimuteAlvo += dx*.006;
   }
   return { zoomPinca, girar, iniciarGestoCamera: () => { toque = null; }, selecionar, sair, ativo, estado, atualizar, restaurarPose, cancelarSaida, atualizarBarra: () => { if (ativo()) { atualizarContratos(); desenharBarra(); } } };
 }
