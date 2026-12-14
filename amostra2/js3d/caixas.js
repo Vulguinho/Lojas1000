@@ -1,13 +1,16 @@
 // D-446/D-447. Um vínculo por operadora, uma fila ordenada pela chegada física.
+// TESTE aprovado pelo responsável em 14/12/2026, sujeito a balanceamento.
+export const INTERVALO_CAIXA_TESTE_SEG = 2;
 export function tempoCaixa(unidades, tipo) {
   const clientes = {simples:1, comum:1.1, premium:1.2, vip:1.4};
   if (!Number.isInteger(unidades) || unidades < 1 || !clientes[tipo])
     throw Error('Dados de compra inválidos');
   return (3 + 2 * unidades) * clientes[tipo];
 }
-export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos}) {
+export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos, bonus = () => ({agilidade:0,organizacao:0}), intervaloBaseSeg = INTERVALO_CAIXA_TESTE_SEG}) {
   const fila=[], vinculos=new Map(), pagamentos=[];
   let seq=0;
+  const pausas = new Map();
   const parado = c => !c.ordem && !c.proximo && !c.transito;
   const igual = (a,b) => a.x===b.x && a.y===b.y;
   const chegou = (c,t) => c.pavimento==='superior' && igual(c.tile,t) && parado(c);
@@ -15,13 +18,18 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos})
   function tick(dt) {
     const vivos=clientes.ocupantesRef(), operadoras=equipe().filter(v=>v.funcao==='operadora_caixa' && v.postoFixo);
     for(const v of operadoras) v.fixo=true;
+    for(const [posto,progresso] of pausas){
+      const intervalo=intervaloBaseSeg*(1-bonus().organizacao);
+      if(intervalo<=0 || progresso+dt/intervalo>=1-1e-9)pausas.delete(posto);
+      else pausas.set(posto,progresso+dt/intervalo);
+    }
     for(const [id,b] of vinculos) {
       const v=operadoras.find(v=>v.contratadoId===id), c=vivos.find(c=>c.clienteId===b.clienteId);
       if(!c){if(v)delete v.caixaAtividade;vinculos.delete(id);continue;}
       if(!v || !chegou(v,b.posto.operadora)){
         if(v)delete v.caixaAtividade;
         c.estadoCliente='aguardando_operadora';
-        const posto=postos.find(p=>operadoras.some(o=>chegou(o,p.operadora) &&
+        const posto=postos.find(p=>p.ativo!==false && !pausas.has(p) && !vivos.some(o=>o!==c && o.pavimento==='superior' && igual(o.tile,p.cliente)) && operadoras.some(o=>chegou(o,p.operadora) &&
           !vinculos.has(o.contratadoId)));
         if(posto){
           const substituta=operadoras.find(o=>chegou(o,posto.operadora) && !vinculos.has(o.contratadoId));
@@ -37,15 +45,20 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos})
       }
       if(!chegou(c,b.posto.cliente)){destino(c,b.posto.cliente);continue;}
       c.estadoCliente='no_caixa';v.caixaAtividade='Processando compra';
-      b.restante-=dt;
+      // Guarda progresso normalizado para recalcular o tempo sem reiniciar
+      // pagamentos quando a faixa coletiva muda durante a conversa.
+      const duracaoAtual=b.duracao*(1-bonus().agilidade);
+      b.progresso=(b.progresso||0)+dt/duracaoAtual;
+      b.decorrido=(b.decorrido||0)+dt;
+      b.restante=duracaoAtual*(1-b.progresso);
       if(b.restante>1e-9)continue;
       if(!c.rotina.pagamento){
         const pagamento={id:++seq,clienteId:c.clienteId,operadoraId:id,
-          unidades:c.rotina.compra.unidades,duracao:b.duracao,concluido:true,
+          unidades:c.rotina.compra.unidades,duracao:b.decorrido,concluido:true,
           teste:!!c.rotina.compra.teste};
         c.rotina.pagamento=pagamento;pagamentos.push({...pagamento});
       }
-      delete v.caixaAtividade;vinculos.delete(id);
+      delete v.caixaAtividade;vinculos.delete(id);if(intervaloBaseSeg>0)pausas.set(b.posto,0);
       iniciarSaida(c);
     }
     for(let i=fila.length-1;i>=0;i--)if(!vivos.includes(fila[i]))fila.splice(i,1);
@@ -71,6 +84,7 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos})
     const primeiro=fila[0];
     if(!primeiro || !chegou(primeiro,clientes.percurso.at(-1)))return;
     for(const posto of postos){
+      if(posto.ativo===false || pausas.has(posto))continue;
       if([...vinculos.values()].some(b=>b.posto===posto))continue;
       const v=operadoras.find(v=>chegou(v,posto.operadora) && !vinculos.has(v.contratadoId));
       if(!v)continue;

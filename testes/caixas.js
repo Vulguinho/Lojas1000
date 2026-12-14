@@ -40,8 +40,9 @@ async () => {
   equipe.splice(equipe.indexOf(inicial),1);tick(100);
   check(!reservado.rotina.pagamento,'remoção');
   equipe.push(inicial);
-  const segunda=structuredClone(inicial);segunda.contratadoId='operadora-teste-2';
-  segunda.tile={x:9,y:2};segunda.posicao={x:9.5,y:2.5};segunda.atributos={};equipe.push(segunda);
+  __operadorasFixasRef.desbloquearTeste('caixa-2');__operadorasFixasRef.definirAtivo('caixa-2',true);
+  F.revalidar();equipe=F.ocupantesRef();
+  const segunda=equipe.find(o=>o.postoId==='caixa-2');
   const chamados=new Set();
   for(let i=0;i<1700;i++){
     tick(1);
@@ -55,11 +56,12 @@ async () => {
   }
   const pagos=R.caixas.pagamentos();
   check(pagos.length===5 && new Set(pagos.map(p=>p.clienteId)).size===5,'pagamento único');
-  check(pagos.some(p=>p.operadoraId==='operadora-teste-2'),'múltiplos caixas');
-  check(pagos.every(p=>Math.abs(p.duracao-(3+2*p.unidades)*1)<1e-9),'tempo real');
+  check(pagos.some(p=>p.operadoraId===segunda.contratadoId),'múltiplos caixas');
+  check(pagos.every(p=>p.duracao>0 && p.duracao<=(3+2*p.unidades)+.05),'tempo real');
   check(pagos.every(p=>!('receita' in p || 'valor' in p)),'sem receita fictícia');
   check(C.ocupantesRef().length===0,'saída pela escada');
   tick(100);check(R.caixas.pagamentos().length===5,'repetição');
+  __operadorasFixasRef.definirAtivo('caixa-2',false);
   equipe.splice(equipe.indexOf(segunda),1);
   check(C.criar().ok,'cliente caixa único');
   const ultimo=C.ocupantesRef()[0];
