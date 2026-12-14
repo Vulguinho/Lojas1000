@@ -57,6 +57,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             az=novo
         p.wait_for_timeout(180)
         toque('.mf-carta:nth-child(2)')
+        p.wait_for_function('__modoFuncionariosRef.estado().contratadoId===2',polling=20,timeout=3000)
         executar("t.frames(40);t.foco(2)")
         assert p.locator('.mf-carta[aria-pressed=true]').inner_text()=='Exemplo Beta'
         toque('.mf-lista button:last-child')

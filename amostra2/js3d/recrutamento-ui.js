@@ -32,7 +32,7 @@ export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMuda
         <h3>Registros do recrutamento (incluem simulações TESTE)</h3><ul class="rc-livro"></ul>
         <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
-        <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><label>Abordagem · TESTE <select class="rc-abordagem"><option value="produto">A — Procurar produto (normal)</option><option value="aguardar">B — Aguardar abordagem</option><option value="vendedor">C — Procurar vendedor</option></select></label><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
+        <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><label>Abordagem · TESTE <select class="rc-abordagem"><option value="automatico">Comportamento: Automático (TESTE)</option><option value="produto">A — Procurar produto</option><option value="aguardar">B — Aguardar abordagem</option><option value="vendedor">C — Procurar vendedor</option></select></label><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
       </div>
     </div>`;
