@@ -31,13 +31,26 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
     if(pagina==='inicio'){botao('Contratar caixas','contratar');botao('Melhorias','melhorias');return;}
     botao('Voltar','inicio');
     if(pagina==='melhorias'){
-      paragrafo('Melhorias · estrutura provisória');
-      for(const categoria of ['Agilidade','Organização']){
-        const h=document.createElement('h3');h.textContent=categoria;painel.append(h);
-        paragrafo('Sequência de evolução: cada melhoria exigirá a compra da anterior.');
-        botao('Próximas melhorias a definir','indisponivel',true);
+      paragrafo('Árvore de melhorias · estrutura provisória');
+      paragrafo('Bloqueada: faltam definições ou a melhoria anterior. Disponível: requisitos atendidos. Adquirida: aquisição já registrada.');
+      for(const caminho of gestao.melhorias.resumo()){
+        const h=document.createElement('h3');h.textContent=caminho.nome;painel.append(h);
+        paragrafo('Cada nível exigirá a aquisição do anterior neste caminho.');
+        if(!caminho.niveis.length){
+          const aviso=document.createElement('p');aviso.dataset.estado='bloqueada';
+          aviso.textContent='Bloqueada · níveis, preços e efeitos aguardam definição oficial.';painel.append(aviso);
+          botao('Compra indisponível','indisponivel',true);
+        }
+        for(const n of caminho.niveis){
+          const item=document.createElement('p');item.dataset.estado=n.estado;
+          const nomes={bloqueada:'Bloqueada',disponivel:'Disponível',adquirida:'Adquirida'};
+          item.textContent=n.nome+' · '+nomes[n.estado]+'. '+n.motivo; painel.append(item);
+          botao(n.estado==='adquirida'?'Adquirida':'Comprar melhoria','indisponivel',true);
+        }
       }
-      paragrafo('Preços, níveis e efeitos ainda não definidos.');
+      paragrafo('Compras definitivas indisponíveis até a definição dos valores e a integração da economia.');
+      paragrafo('Melhorias adquiridas: '+gestao.melhorias.resumo().reduce((n,c)=>n+c.niveis.filter(m=>m.estado==='adquirida').length,0));
+      paragrafo('Os bônus coletivos dos caixas ativos continuam separados dos futuros efeitos de equipamentos.');
       return;
     }
     paragrafo('Caixas desbloqueados: '+d.desbloqueados+'/4 · Ativos: '+d.ativos);
@@ -92,7 +105,7 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   let assinatura='';
   const atualizar=()=>{
     if(!aberto)return;
-    const proxima=JSON.stringify(gestao.resumo());
+    const proxima=JSON.stringify([gestao.resumo(),gestao.melhorias.estado()]);
     if(proxima!==assinatura){assinatura=proxima;desenhar();}
   };
   return {aberto:()=>aberto,pendente:()=>!!toque,atualizar,fechar};

@@ -47,6 +47,7 @@ import { criarCartaUI } from './js3d/carta-ui.js';
 import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
 import { criarGestaoCaixasUI } from './js3d/gestao-caixas-ui.js';
 import { criarControlesCaixasTeste } from './js3d/caixas-teste-ui.js';
+import { persistenciaMelhorias } from './js3d/melhorias-caixas.js';
 import { criarOperadorasFixas } from './js3d/operadoras-fixas.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
@@ -175,6 +176,10 @@ const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX =
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const operadorasFixas = criarOperadorasFixas();
+let armazenamentoMelhorias;
+try { armazenamentoMelhorias=window.localStorage; } catch {}
+const persistenciaCaixas=persistenciaMelhorias(operadorasFixas.melhorias,armazenamentoMelhorias);
+persistenciaCaixas.carregar();
 const funcLoja = criarFuncionariosLoja({ fixos: operadorasFixas.ocupantes, pisos, outros: () => clientes.ocupantesRef(), livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
 const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
 const clientes = criarClientesLoja({ base: funcLoja, fila: dados.superior.fila, entrada: dados.terreo.entrada }); // [M5.1] clientes (só térreo)

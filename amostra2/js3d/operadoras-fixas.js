@@ -1,3 +1,4 @@
+import { criarMelhoriasCaixas } from './melhorias-caixas.js';
 // D-503. Estrutura de quatro postos. Somente o primeiro começa ativo.
 // D-505. Desbloqueio provisório explícito, sem preços ou cobrança.
 export function criarOperadorasFixas() {
@@ -14,7 +15,7 @@ export function criarOperadorasFixas() {
     estado:'parado',fixo:true,proximo:null,transito:null,caminho:[],ordem:null,
     progresso:0,atributos:{}
   }));
-  const melhoriasAdquiridas = []; // Reservado, não existe compra de melhorias nesta tarefa.
+  const melhorias = criarMelhoriasCaixas();
   const obter = id => {
     const p=postos.find(p=>p.id===id);
     if(!p) throw Error('Caixa inexistente');
@@ -36,7 +37,8 @@ export function criarOperadorasFixas() {
     p.ativo=!!ativo;
   }
   return {
-    postos, bonus, desbloquearTeste, definirAtivo, melhoriasAdquiridas,
+    postos, bonus, desbloquearTeste, definirAtivo, melhorias,
+    get melhoriasAdquiridas(){return Object.freeze(melhorias.estado().adquiridas);},
     ocupantes:()=>modelos.filter((o,i)=>postos[i].desbloqueado && (postos[i].ativo || !!o.caixaAtividade)),
     resumo:()=>postos.map(p=>({...p,operadora:{...p.operadora},cliente:{...p.cliente}}))
   };
