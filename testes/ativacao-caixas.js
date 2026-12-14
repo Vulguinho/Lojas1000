@@ -8,7 +8,7 @@ async () => {
  clicar('caixa-4');clicar('caixa-4');
  ck(g.bonus().ativos===4 && F.ocupantesRef().filter(o=>o.postoFixo).length===4,'quatro');
  ck(document.querySelector('#caixasTeste').textContent.includes('1.82 s'),'intervalo');
- g.melhoriasAdquiridas.push('marcador-teste');
+ g.melhorias.restaurar({versao:1,adquiridas:['marcador-teste']}); // Estado isolado de TESTE, não compra.
  __modoFuncionariosRef.selecionar('operadora-fixa-1');
  const bonusNaFicha=()=>{
    for(let i=0;i<6;i++)passo();

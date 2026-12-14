@@ -6,7 +6,7 @@ test('faixas não se acumulam, bloqueio e melhorias sobrevivem à desativação'
  const g=criarOperadorasFixas();
  assert.throws(()=>g.definirAtivo('caixa-2',true));
  assert.throws(()=>g.desbloquearTeste('caixa-4'));
- g.melhoriasAdquiridas.push('marcador-teste');
+ g.melhorias.restaurar({versao:1,adquiridas:['marcador-teste']}); // Estado isolado de TESTE, não compra.
  for(let i=1;i<=4;i++){
    if(i>1){g.desbloquearTeste('caixa-'+i);g.definirAtivo('caixa-'+i,true);}
    assert.deepEqual(g.bonus(),{ativos:i,agilidade:(i-1)*.04,organizacao:(i-1)*.03});
