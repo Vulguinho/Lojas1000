@@ -6,6 +6,8 @@ import { iniciarNegociacao, avancarNegociacao } from './negociacao.js';
 import { criarAproximacao, distanciaGrade } from './aproximacao.js';
 import { CLIENTES } from '../dados/clientes.js';
 import { criarCaixas } from './caixas.js';
+import { criarPosicoesInteracao, reservasInteracao } from './posicoes-interacao.js';
+import { criarEscolhaExposicoes } from './escolha-exposicoes.js';
 import { criarAbordagens, esperaAbordagem, emAbordagem } from './abordagens.js';
 import { definirComportamentoEntrada, MODOS_ENTRADA_TESTE } from './comportamento-entrada.js';
 import { kp } from './tiles-andar.js';
@@ -15,11 +17,14 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
   const caixas = postosCaixa.length ? criarCaixas({clientes, aoPagar, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
+  const posicoes=movVendedores?.planejarRota && (base??clientes.loja)?.andavelEstatico?criarPosicoesInteracao({clientes:refs,vendedores,loja:base??clientes.loja,movimento:movVendedores}):null;
   const aproximar = movVendedores ? criarAproximacao({
     movimento: movVendedores, distancia, vendedores, refs, marcarAtendimento,
+    posicaoLivre:posicoes?(c,v,t)=>posicoes.par(c,v,t):null,
+    aoSemPosicao:c=>{const m=escolher(c,c.rotina.postoId);if(m&&irPara(c,m))em(c,'indo_ao_setor');},
     alternativo:(c,v)=>abordagens.aproximar(c,v), perderVendedor:c=>abordagens.perder(c),
   }) : () => {}; // testes isolados da seleção 1.1
-  const abordagens=criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,zonaEntrada,afastarDaEntrada,marcarAtendimento,config});
+  const abordagens=criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao:(c)=>escolher(c,null,true),posicoes});
   const esperando=c=>c.estadoCliente==='aguardando_atendimento'||esperaAbordagem(c);
   const igual = (a, b) => a && b && a.x === b.x && a.y === b.y;
   function em(o, st) {
@@ -27,7 +32,7 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
       delete o.rotina.negociacao;
       delete o.rotina.vendedorId;
       delete o.rotina.falhas;
-      delete o.rotina.falaAbordagem;delete o.rotina.guiaTile;
+      delete o.rotina.falaAbordagem;delete o.rotina.guiaTile;delete o.rotina.tileVendedor;
       o.rotina.congelada = false;
     }
     o.rotina.esperaSeg = 0;
@@ -47,7 +52,7 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
     return false;
   }
 
-  function liberarPosto(c) { delete c.rotina.falaAbordagem;delete c.rotina.guiaTile;delete c.rotina.vendedorId; c.rotina.postoId = null; c.rotina.tile = null; c.rotina.pav = null; c.rotina.tentativas = 0; c.fatorVelocidade = 1; }
+  function liberarPosto(c) { delete c.rotina.falaAbordagem;delete c.rotina.guiaTile;delete c.rotina.tileVendedor;delete c.rotina.vendedorId; c.rotina.postoId = null; c.rotina.tile = null; c.rotina.pav = null; c.rotina.tentativas = 0; c.fatorVelocidade = 1; }
   function iniciarSaida(c) { liberarPosto(c); movimento.parar(c.contratadoId); em(c, 'saindo'); c.rotina.retentar = 0; }
   function evitar(c, postoId) { if (postoId) c.rotina.bloqueios.set(postoId, config.bloqueioPostoSeg); }
 
@@ -55,7 +60,7 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
   // fora da zona da entrada, sem postos reservados nem pontos de espera de outros clientes
   function regiao(c, p) {
     const pav = p.pavimento, vend = tilesVendedores(), R = config.raioCirculacao;
-    const outros = new Set(refs().filter(x => x !== c).flatMap(x => [x.rotina.tile && x.rotina.pav ? kp(x.rotina.pav,x.rotina.tile.x,x.rotina.tile.y):null,x.rotina.guiaTile?kp(x.rotina.guiaTile.pav,x.rotina.guiaTile.x,x.rotina.guiaTile.y):null].filter(Boolean)));
+    const outros = reservasInteracao(refs(),c);
     const vistos = new Set(), r = [];
     for (const a of p.acessos) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       if (Math.abs(dx) + Math.abs(dy) > R) continue;
@@ -67,18 +72,29 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
     }
     return r;
   }
-  // escolhe um expositor (sorteado: vários clientes podem querer o mesmo) e um tile livre perto dele, alcançável (escada incluída)
-  function escolher(c, excluir = null) {
-    const lista = postos.lista().filter(p => p.postoId !== excluir && !((c.rotina.bloqueios.get(p.postoId) || 0) > 0));
-    for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
-    const org = origemDe(c);
-    for (const p of lista) {
-      if (org.pav === 'terreo' && p.pavimento === 'superior' && !movimento.podeSubir(c)) continue;
-      const cand = regiao(c, p).sort((a, b) => a.d - b.d);
-      for (const t of cand.slice(0, 6)) if (movimento.planejarRota(org.pav, org.tile, p.pavimento, t)) return { postoId: p.postoId, tile: { x: t.x, y: t.y }, pav: p.pavimento };
+  const escolher=criarEscolhaExposicoes({postos,clientes:refs,rng,candidato:(c,p,estrito)=>{
+    const org=origemDe(c);
+    if(org.pav==='terreo' && p.pavimento==='superior' && !movimento.podeSubir(c))return null;
+    const livres=regiao(c,p),chaves=new Set(livres.map(t=>kp(p.pavimento,t.x,t.y)));
+    const cand=(estrito?p.acessos.filter(a=>chaves.has(kp(p.pavimento,a.x,a.y))):livres).sort((a,b)=>(a.d??0)-(b.d??0)||(Math.abs(a.x-org.tile.x)+Math.abs(a.y-org.tile.y))-(Math.abs(b.x-org.tile.x)+Math.abs(b.y-org.tile.y)));
+    let melhor=null;
+    for(const t of cand){
+      const cam=movimento.planejarRota(org.pav,org.tile,p.pavimento,t,c);if(!cam)continue;
+      const guia=cam.length>1?cam[cam.length-2]:{...org.tile,pav:org.pav};
+      if(estrito && (guia.pav!==p.pavimento || reservasInteracao(refs(),c).has(kp(guia.pav,guia.x,guia.y)) ||
+        tilesVendedores().has(kp(guia.pav,guia.x,guia.y))))continue;
+      if(posicoes){
+        const v=vendedores().find(v=>v.contratadoId===c.rotina.vendedorId)??null;
+        const tc={x:t.x,y:t.y,pav:p.pavimento};
+        const faces=estrito?[guia]:[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:t.x+dx,y:t.y+dy,pav:p.pavimento}));
+        if(!faces.some(tv=>posicoes.par(c,v,tv,tc)))continue;
+      }
+      const d=t.d??0;
+      if(!melhor || d<melhor.distanciaExposicao || (d===melhor.distanciaExposicao&&cam.length<melhor.passos))melhor={tile:{x:t.x,y:t.y},guiaTile:guia,passos:cam.length,distanciaExposicao:d};
+      break; // primeiro ponto válido; compara TODAS as exposições, sem recalcular rotas redundantes.
     }
-    return null;
-  }
+    return melhor;
+  }});
   // sem lugar agora: não fica parado na entrada
   function afastarDaEntrada(c) {
     if (c.ordem || c.proximo || c.transito || !zonaEntrada(c.pavimento, c.tile.x, c.tile.y)) return;
@@ -274,7 +290,7 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
         livres.delete(r.vendedorId);
         continue;
       }
-      delete r.vendedorId;
+      delete r.vendedorId;delete r.tileVendedor;
       pendentes.push(c);
     }
     if (!livres.size || !pendentes.length) return;
@@ -317,11 +333,12 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
     const c = refs().find(x => x.clienteId === id);
     if (!c || c.rotina.vendedorId !== vendedorId || !noPonto(c) || c.estadoCliente !== 'aguardando_atendimento') return false;
     const v = vendedores().find(o => o.contratadoId === vendedorId && o.funcao === 'vendedor');
-    if (!v || v.proximo || distanciaGrade(v, c) !== 1) return false;
+    if (!v || v.proximo || distanciaGrade(v, c) !== 1 || (posicoes&&!posicoes.conversar(c,v))) return false;
     const posto = postos.obter(c.rotina.postoId);
     if (!posto) return false;
     movimento.parar(c.contratadoId);
     em(c, 'sendo_atendido');
+    c.rotina.tileVendedor={...v.tile,pav:v.pavimento};
     c.rotina.negociacao = iniciarNegociacao(c.tipo ?? 'simples', v.atributos, v.especialidade !== posto.categoria, c.rotina.chanceSegunda);
     return true;
   }
@@ -334,5 +351,5 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
   };
   const resumo = () => refs().map(c => ({ clienteId: c.clienteId, tipo: c.tipo, estado: c.estadoCliente, comportamento:c.rotina.comportamentoTeste??null,origemComportamento:c.rotina.origemComportamento??null,produtoDesejado:c.rotina.desejo??null, congelada: !!c.rotina.congelada, vendedorId: c.rotina.vendedorId ?? null, pavimento: c.pavimento, postoId: c.rotina.postoId, paciencia: Math.max(0, Math.round(c.rotina.paciencia)) }));
   return { caixas, resultados: () => historico.map(r => ({ ...r })), tick, aproximar, chamar, reavaliar, resumo, indicador, marcarAtendimento, automatico: () => auto, definirAutomatico: v => { auto = !!v; acum = 0; }, saidas: () => saiu,
-    tilesEsperando: () => new Set(refs().flatMap(c => [c.rotina.tile && c.rotina.pav ? kp(c.rotina.pav,c.rotina.tile.x,c.rotina.tile.y):null,c.rotina.guiaTile?kp(c.rotina.guiaTile.pav,c.rotina.guiaTile.x,c.rotina.guiaTile.y):null].filter(Boolean))) };
+    tilesEsperando: () => new Set(refs().flatMap(c => [c.rotina.tile && c.rotina.pav ? kp(c.rotina.pav,c.rotina.tile.x,c.rotina.tile.y):null,c.rotina.guiaTile?kp(c.rotina.guiaTile.pav,c.rotina.guiaTile.x,c.rotina.guiaTile.y):null,c.rotina.tileVendedor?kp(c.rotina.tileVendedor.pav,c.rotina.tileVendedor.x,c.rotina.tileVendedor.y):null].filter(Boolean))) };
 }

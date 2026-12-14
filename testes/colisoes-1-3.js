@@ -1,4 +1,5 @@
 // Executado no navegador por colisoes-1-3.py. Coordenadas esperadas independem da prévia.
+  __rotinasRef.patrulha.definirAtiva(false); // Fixture de pose/câmera: navegação continua disponível.
 async piso => {
   const { Box3, Vector3 } = await import('./js3d/vendor/three.module.min.js');
   const { definicaoParaProduto } = await import('./js3d/construcao-catalogo.js');

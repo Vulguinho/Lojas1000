@@ -1,4 +1,5 @@
 async () => {
+  __rotinasRef.patrulha.definirAtiva(false); // Fixture de pose/câmera: navegação continua disponível.
   const { funcLoja:F, func3d, movLoja:M, cam, renderer, scene } = __amostra2_3d;
   const { CARTAS_EXEMPLO } = await import('./dados/cartas-funcionarios.js');
   const C = __construcaoRef, R = __rotinaCliRef;

@@ -1,4 +1,6 @@
 // D-514. Executa o comportamento de entrada já escolhido; não realiza sorteios.
+import {reservasInteracao} from './posicoes-interacao.js';
+import {velocidadeAtendimento} from './velocidade-atendimento.js';
 import {distanciaGrade} from './aproximacao.js';
 import {kp} from './tiles-andar.js';
 export const COMPORTAMENTOS_TESTE=['produto','aguardar','vendedor'];
@@ -9,17 +11,16 @@ export const emAbordagem=c=>esperaAbordagem(c)||['conversa_inicial','acompanhand
 const parado=o=>!o.ordem&&!o.proximo&&!o.transito;
 const em=(o,t)=>o.pavimento===t.pav && o.tile.x===t.x && o.tile.y===t.y;
 export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,
-    zonaEntrada,afastarDaEntrada,marcarAtendimento,config}) {
-  const reservados=c=>new Set([...tilesVendedores(),...clientes.ocupantesRef().filter(o=>o!==c)
-    .flatMap(o=>[o.rotina.tile&&o.rotina.pav?kp(o.rotina.pav,o.rotina.tile.x,o.rotina.tile.y):null,
-      o.rotina.guiaTile?kp(o.rotina.guiaTile.pav,o.rotina.guiaTile.x,o.rotina.guiaTile.y):null])]);
+    zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao,posicoes}) {
+  const reservados=c=>new Set([...tilesVendedores(),...reservasInteracao(clientes.ocupantesRef(),c)]);
   const rota=(mov,o,t)=>mov.planejarRota(o.pavimento,o.tile,t.pav,t,o);
   function produto(c) {
     return postos.lista().find(p=>p.postoId===c.rotina.postoId && p.produtoId===c.rotina.desejo);
   }
   function iniciar(c,modo) {
     if(modo==='produto')return false;
-    const p=postos.lista().find(p=>p.produtoId && p.acessos.length && (!c.rotina.desejo || p.produtoId===c.rotina.desejo));
+    const escolha=selecionarExposicao?.(c);
+    const p=selecionarExposicao ? postos.obter(escolha?.postoId) : postos.lista().find(p=>p.produtoId && p.acessos.length && (!c.rotina.desejo || p.produtoId===c.rotina.desejo));
     c.rotina.comportamentoTeste=modo;
     c.rotina.desejo??=p?.produtoId ?? null;
     c.rotina.postoId=p?.postoId ?? null;
@@ -32,9 +33,9 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
   function perder(c,v) {
     if(!emAbordagem(c))return false;
     movimento.parar(c.contratadoId);
-    if(v){movVendedores.parar(v.contratadoId);delete v.atendimento;v.fixo=false;
+    if(v){velocidadeAtendimento(v,false);movVendedores.parar(v.contratadoId);delete v.atendimento;v.fixo=false;
       (c.rotina.falhas??=new Set()).add(v.contratadoId);}
-    delete c.rotina.vendedorId;delete c.rotina.falaAbordagem;delete c.rotina.guiaTile;
+    delete c.rotina.vendedorId;delete c.rotina.falaAbordagem;delete c.rotina.guiaTile;delete c.rotina.tileVendedor;
     c.rotina.tile={...c.tile};c.rotina.pav=c.pavimento;
     c.rotina.congelada=false;c.rotina.retentar=config.bloqueioPostoSeg;
     c.rotina.conversaSeg=0;
@@ -42,6 +43,10 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     return true;
   }
   function destinoProduto(c) {
+    if(selecionarExposicao){
+      const m=selecionarExposicao(c);if(!m)return false;
+      c.rotina.postoId=m.postoId;c.rotina.tile=m.tile;c.rotina.pav=m.pav;c.rotina.guiaTile=m.guiaTile;c.rotina.tileVendedor=m.guiaTile;return true;
+    }
     const p=produto(c);if(!p)return false;
     const res=reservados(c);
     for(const a of p.acessos) {
@@ -58,15 +63,16 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     if(!emAbordagem(c))return false;
     const r=c.rotina;
     r.congelada=distanciaGrade(v,c)<=2;
-    if(c.estadoCliente==='conversa_inicial' || c.estadoCliente==='acompanhando_produto')return true;
+    if(c.estadoCliente==='conversa_inicial' || c.estadoCliente==='acompanhando_produto'){velocidadeAtendimento(v,false);return true;}
     const busca=r.comportamentoTeste==='vendedor';
     const ator=busca?c:v,alvo=busca?v:c,mov=busca?movimento:movVendedores;
     // Congela a rotina ociosa, sem trocar ou teleportar um passo em curso.
     if(!v.atendimento){movVendedores.parar(v.contratadoId);movimento.parar(c.contratadoId);}
     v.atendimento=busca?'Aguardando abordagem':'aproximando';
+    velocidadeAtendimento(v,!busca);
     if(!parado(alvo))return true;
-    if(distanciaGrade(v,c)===1 && parado(ator)) {
-      c.estadoCliente='conversa_inicial';r.conversaSeg=0;
+    if(distanciaGrade(v,c)===1 && parado(ator) && (!posicoes||posicoes.conversar(c,v))) {
+      velocidadeAtendimento(v,false);c.estadoCliente='conversa_inicial';r.conversaSeg=0;
       v.atendimento='Orientando cliente';return true;
     }
     if(!parado(ator))return true;
@@ -74,7 +80,11 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const t={x:alvo.tile.x+dx,y:alvo.tile.y+dy,pav:alvo.pavimento};
       if(res.has(kp(t.pav,t.x,t.y)))continue;
-      if(mov.ordenar(ator.contratadoId,t).ok)return true;
+      if(posicoes&&!posicoes.par(c,v,busca?{...v.tile,pav:v.pavimento}:t,busca?t:{...c.tile,pav:c.pavimento}))continue;
+      if(mov.ordenar(ator.contratadoId,t).ok){
+       c.rotina.tileVendedor=busca?{...v.tile,pav:v.pavimento}:t;
+       if(busca){r.tile={x:t.x,y:t.y};r.pav=t.pav;}return true;
+      }
     }
     perder(c,v);return true;
   }
@@ -82,7 +92,8 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     if(!emAbordagem(c))return false;
     const r=c.rotina,v=vendedores().find(v=>v.contratadoId===r.vendedorId);
     if(!produto(c)) {
-      const outro=postos.lista().find(p=>p.produtoId && p.produtoId===r.desejo);
+      const m=selecionarExposicao?.(c);
+      const outro=selecionarExposicao ? postos.obter(m?.postoId) : postos.lista().find(p=>p.produtoId && p.produtoId===r.desejo);
       if(outro){if(v)perder(c,v);r.postoId=outro.postoId;return true;}
       else if(v) {perder(c,v);return true;}
     }
@@ -121,7 +132,7 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     const seguir={...c.tile,pav:c.pavimento};
     const res=reservados(c);
     if(cam.length===1 && res.has(kp(seguir.pav,seguir.x,seguir.y))){perder(c,v);return true;}
-    if(cam.length===1)r.guiaTile={...seguir};
+    if(cam.length===1){r.guiaTile={...seguir};r.tileVendedor={...seguir};}
     const caminhoV=rota(movVendedores,v,seguir);
     if(!caminhoV){perder(c,v);return true;}
     if(caminhoV.length && !movVendedores.ordenar(v.contratadoId,caminhoV[0]).ok){perder(c,v);return true;}
