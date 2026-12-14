@@ -23,7 +23,7 @@ export function atividadeFuncionario(o, rotina) {
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const legenda = { vendedores:'VENDEDORES', operacional:'OPERACIONAL' };
-export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualizarCamera, zoomMag,
+export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, cam, cameraEstado, atualizarCamera, zoomMag,
     funcionarios, representacao, recrutamento, rotinas, bloqueado, mudarPiso, clientes, resultados, aoSelecionar }) {
   const painel = document.createElement('aside');
   painel.id = 'modoFuncionarioPainel';
@@ -113,8 +113,10 @@ export function criarModoFuncionarios({ raiz, canvas, cam, cameraEstado, atualiz
     const pct = max !== null && stamina !== null ? Math.max(0,Math.min(100,stamina/max*100)) : null;
     const cargo = o.funcao === 'vendedor' ? 'Vendedor' : (o.funcao === 'operadora_caixa' ? 'Operador(a) de caixa' : (o.funcao || 'A definir').replaceAll('_',' '));
     const atributos = d?.atributos?.length ? d.atributos.map(a => '<li><span>'+esc(a.nome)+'</span><b>'+esc(a.valor ?? 'A definir')+'</b></li>').join('') : '<li>Atributos não disponíveis</li>';
+    const bonus=o.postoFixo ? bonusCaixas() : null;
+    const coletivos=bonus ? '<div class="mf-titulo">BÔNUS COLETIVOS ATIVOS</div><ul class="mf-bonus"><li>Agilidade <b>'+Math.round(bonus.agilidade*100)+'%</b></li><li>Organização <b>'+Math.round(bonus.organizacao*100)+'%</b></li></ul>' : '';
     const html = '<div class="mf-identidade">'+retrato(d,o)+'<div><strong>'+esc(d?.nome || o.nome || 'Nome não disponível')+'</strong><small>'+esc(cargo)+'</small><small>'+esc(d?.raridadeRotulo || (o.raridade || 'Raridade não disponível'))+' · '+esc(d?.especialidade || o.especialidade || 'Especialidade não disponível')+'</small></div></div>'+
-      '<div class="mf-titulo">ATRIBUTOS</div><ul class="mf-atributos">'+atributos+'</ul>'+
+      (o.postoFixo ? coletivos : '<div class="mf-titulo">ATRIBUTOS</div><ul class="mf-atributos">'+atributos+'</ul>')+
       '<div class="mf-titulo">ESTAMINA</div><div class="mf-estamina" role="progressbar" aria-label="Estamina" aria-valuenow="'+(pct ?? '')+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+(pct ?? 0)+'%"></i></div><small>'+(pct === null ? 'Não disponível' : esc(stamina)+' / '+esc(max))+'</small>'+
       '<div class="mf-titulo">ATIVIDADE</div><div class="mf-atividade">'+esc(atividade)+'</div>'+
       '<small>'+desempenho+'</small>';

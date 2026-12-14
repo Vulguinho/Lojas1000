@@ -102,5 +102,5 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos, 
       break;
     }
   }
-  return {tick,pagamentos:()=>structuredClone(pagamentos),fila:()=>fila.map(c=>c.clienteId)};
+  return {tick, atendimentos:()=>[...vinculos].map(([operadoraId,b])=>({operadoraId,clienteId:b.clienteId})),pagamentos:()=>structuredClone(pagamentos),fila:()=>fila.map(c=>c.clienteId)};
 }

@@ -9,6 +9,18 @@ async () => {
  ck(g.bonus().ativos===4 && F.ocupantesRef().filter(o=>o.postoFixo).length===4,'quatro');
  ck(document.querySelector('#caixasTeste').textContent.includes('1.82 s'),'intervalo');
  g.melhoriasAdquiridas.push('marcador-teste');
+ __modoFuncionariosRef.selecionar('operadora-fixa-1');
+ const bonusNaFicha=()=>{
+   for(let i=0;i<6;i++)passo();
+   const texto=document.querySelector('.mf-bonus').textContent,b=g.bonus();
+   ck(texto.includes(Math.round(b.agilidade*100)+'%') && texto.includes(Math.round(b.organizacao*100)+'%'),'ficha atualizada');
+ };
+ bonusNaFicha();
+ clicar('caixa-4');bonusNaFicha();
+ clicar('caixa-3');bonusNaFicha();
+ clicar('caixa-2');bonusNaFicha();
+ clicar('caixa-2');clicar('caixa-3');clicar('caixa-4');bonusNaFicha();
+ __modoFuncionariosRef.sair();
  const cs=[];
  function tick(n){for(let i=0;i<n;i++){R.tick(.05);M.tick(.05);
   for(const c of C.ocupantesRef())ck(C.loja.andavelEstatico(c.pavimento,c.tile.x,c.tile.y,c),'colisão');

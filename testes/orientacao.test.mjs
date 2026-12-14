@@ -60,3 +60,18 @@ test('cruza a fronteira angular pelo arco curto',()=>{
   avancar([p],1);
   assert.ok(p.v.rotation.y>Math.PI-.01 && p.v.rotation.y<Math.PI+.01);
 });
+
+test('cliente no caixa olha só para a operadora reservada e retoma a caminhada',()=>{
+ const {v,c}=dupla(1,'superior');
+ delete v.atendimento;
+ c.estadoCliente='no_caixa';
+ v.posicao={x:3.5,y:1.5};c.posicao={x:3.5,y:3.5};
+ const f={objeto:()=>v},b={objeto:()=>c};
+ const vinculos=[{clienteId:c.clienteId,operadoraId:v.contratadoId}];
+ for(let i=0;i<40;i++)orientarPersonagens([v],[c],f,b,.05,vinculos);
+ assert.ok(Math.abs(Math.abs(c.rotation.y)-Math.PI)<.00001);
+ assert.deepEqual(c.posicao,{x:3.5,y:3.5});
+ c.estadoCliente='saindo';c.direcao={dx:1,dy:0};
+ for(let i=0;i<40;i++)orientarPersonagens([v],[c],f,b,.05,[]);
+ assert.ok(Math.abs(c.rotation.y-Math.PI/2)<.00001);
+});

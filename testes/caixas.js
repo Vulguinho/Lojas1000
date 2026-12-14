@@ -35,7 +35,13 @@ async () => {
   for(let i=0;i<20;i++)passo();
   check(__modoFuncionariosRef.ativo(),'acompanhar operadora');
   check(document.querySelector('.mf-atividade').textContent==='Processando compra','atividade real');
-  check(!document.querySelector('#modoFuncionarioPainel').textContent.includes('Agilidade'),'sem atributo individual');
+    check(!document.querySelector('.mf-atributos'),'sem atributo individual');
+  const bonus=__operadorasFixasRef.bonus();
+  check(document.querySelector('.mf-bonus').textContent.includes(Math.round(bonus.agilidade*100)+'%'),'bônus real');
+  const boneco=__clientes3dRef.objeto(reservado.clienteId);
+  const frente=boneco.position.clone().set(0,0,1).applyQuaternion(boneco.quaternion);
+  const vetor=__amostra2_3d.func3d.objeto(inicial.contratadoId).position.clone().sub(boneco.position).normalize();
+  check(frente.dot(vetor)>.999,'cliente voltado à operadora');
   __modoFuncionariosRef.sair();
   equipe.splice(equipe.indexOf(inicial),1);tick(100);
   check(!reservado.rotina.pagamento,'remoção');

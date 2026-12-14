@@ -716,7 +716,7 @@ const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
 modoFunc = criarModoFuncionarios({
   raiz: document.getElementById('app'), canvas: renderer.domElement, cam,
   cameraEstado: camEstado, atualizarCamera, zoomMag,
-  funcionarios: funcLoja, representacao: func3d,
+  bonusCaixas: operadorasFixas.bonus, funcionarios: funcLoja, representacao: func3d,
   clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
   aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
   recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
@@ -793,7 +793,7 @@ function animar() {
   }
   cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
-  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt);
+  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt, rotinaCli.caixas?.atendimentos());
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {

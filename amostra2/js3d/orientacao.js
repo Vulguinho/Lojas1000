@@ -21,7 +21,7 @@ function virar(obj, pessoa, alvo, dt) {
 
 const arco = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function orientarPersonagens(equipe, clientes, func3d, cli3d, dt) {
+export function orientarPersonagens(equipe, clientes, func3d, cli3d, dt, atendimentosCaixa = []) {
   for (const v of equipe) {
     const c = v.atendimento && clientes.find(o => o.rotina.vendedorId === v.contratadoId);
     const perto = c && distanciaGrade(v, c) <= 2;
@@ -31,6 +31,10 @@ export function orientarPersonagens(equipe, clientes, func3d, cli3d, dt) {
     }
   }
   for (const c of clientes) {
-    if (c.estadoCliente !== 'sendo_atendido') virar(cli3d.objeto(c.clienteId), c, null, dt);
+    if(c.estadoCliente === 'sendo_atendido') continue;
+    const vinculo=c.estadoCliente === 'no_caixa' && !c.proximo && !c.transito &&
+      atendimentosCaixa.find(a=>a.clienteId===c.clienteId);
+    const operadora=vinculo && equipe.find(o=>o.contratadoId===vinculo.operadoraId && o.pavimento===c.pavimento);
+    virar(cli3d.objeto(c.clienteId), c, operadora || null, dt);
   }
 }
