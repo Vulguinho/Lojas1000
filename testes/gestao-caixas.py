@@ -32,7 +32,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         assert 'Caixas desbloqueados: 1/4' in p.locator('#gestaoCaixas').inner_text()
         assert 'R$ 1.000' in p.locator('#gestaoCaixas').inner_text()
         assert 'R$ 600' in p.locator('#gestaoCaixas').inner_text()
-        assert p.get_by_role('button',name='Desbloquear próximo caixa').is_disabled()
+        assert p.get_by_role('button',name='Desbloquear próximo caixa').is_enabled()
+        assert p.evaluate('__economiaRef.saldo()')==1500000
         p.get_by_role('button',name='Desativar caixa-1',exact=True).tap()
         assert 'Ativos: 0' in p.locator('#gestaoCaixas').inner_text()
         p.get_by_role('button',name='Ativar caixa-1',exact=True).tap()

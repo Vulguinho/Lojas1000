@@ -8,9 +8,9 @@ import { CLIENTES } from '../dados/clientes.js';
 import { criarCaixas } from './caixas.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, sortearVenda = Math.random }) {
   const historico = [];
-  const caixas = postosCaixa.length ? criarCaixas({clientes, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
+  const caixas = postosCaixa.length ? criarCaixas({clientes, aoPagar, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
   let auto = !!config.chegadaAutomatica.ligadaInicial, acum = 0, saiu = 0;
   const refs = () => clientes.ocupantesRef();
   const aproximar = movVendedores ? criarAproximacao({

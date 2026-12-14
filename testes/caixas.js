@@ -76,6 +76,9 @@ async () => {
   tick(1700);
   check(R.caixas.pagamentos().length===6 && !C.ocupantesRef().length,'uma operadora');
   check(ultimo.rotina.pagamento.teste && ultimo.rotina.compra.unidades===1,'unidade teste');
+  const financeiro=__economiaRef.estado();
+  check(financeiro.pagamentos.length===6 && financeiro.pagamentos.every(p=>p.centavos===null),'pagamentos registrados sem valor inventado');
+  check(financeiro.saldo===1500000,'TESTE não credita receita');
   check(!inicial.caixaAtividade,'liberação');
 
   // Operacional real, seleção e dados de Agilidade.

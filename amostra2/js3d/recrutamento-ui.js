@@ -12,7 +12,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
+export function criarRecrutamentoUI({ raiz, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
@@ -44,7 +44,7 @@ export function criarRecrutamentoUI({ raiz, aoMudar = null, ocupantes = () => []
     const teste = q('.rc-dados').value === 'teste';
     cfg = teste ? configComValoresTeste() : CONFIG_OFICIAL;
     cfgC = teste ? contratacaoComValoresTeste() : CONTRATACAO_OFICIAL;
-    rec = criarRecrutamento({ config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
+    rec = criarRecrutamento({ aoFecharMes, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
     log = []; q('.rc-msg').textContent = '';
     q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade, pesos de raridade, taxas e salário da Lendária abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos, validade e taxas de contratação ainda "A definir"; campanhas e contratações recusam.';
     desenhar();

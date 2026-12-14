@@ -45,6 +45,7 @@ import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 import { criarCartaUI } from './js3d/carta-ui.js';
 import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
+import { criarEconomia } from './js3d/economia.js';
 import { criarGestaoCaixasUI } from './js3d/gestao-caixas-ui.js';
 import { criarControlesCaixasTeste } from './js3d/caixas-teste-ui.js';
 import { persistenciaMelhorias } from './js3d/melhorias-caixas.js';
@@ -130,6 +131,7 @@ let mixApresentacao = zoomMag.mix;
 // A rotação não altera a escala. Em telas largas, preserva o limite lógico.
 const LARGURA_FRONTAL = 575 / 591;
 function atualizarCamera(aspecto) {
+  if (modoFunc?.ativo()) { cam.zoom = 1; projetarCamera(aspecto); return; }
   const largura = dados.terreo.piso.w * ESCALA_INFLAR_MAX;
   const limite = Math.min(LIMITE_TERREO, 2 * ESCALA_CAMERA * aspecto * LARGURA_FRONTAL / largura);
   const t = THREE.MathUtils.clamp((DESCE_FIM_3D - camEstado.zoom) / (DESCE_FIM_3D - LIMITE_TERREO), 0, 1);
@@ -176,6 +178,7 @@ const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX =
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const operadorasFixas = criarOperadorasFixas();
+const economia = criarEconomia();
 let armazenamentoMelhorias;
 try { armazenamentoMelhorias=window.localStorage; } catch {}
 const persistenciaCaixas=persistenciaMelhorias(operadorasFixas.melhorias,armazenamentoMelhorias);
@@ -191,7 +194,7 @@ const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGA
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
-const rotinaCli = criarRotinaClientes({ clientes, bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const rotinaCli = criarRotinaClientes({ clientes, aoPagar:economia.registrarPagamento, bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const clientes3d = criarClientes3D({ atendimentosCaixa:()=>rotinaCli.caixas?.atendimentos() || [], objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
@@ -531,7 +534,7 @@ function deslocarCamera(ndcX, ndcY) {
 
 criarGestos2(renderer.domElement, {
   onZoomPinca(fatorZoom) {
-    if (modoFunc?.ativo()) return; // câmera travada no acompanhamento
+    if (modoFunc?.ativo()) { modoFunc.zoomPinca(fatorZoom); return; }
     verLojaAnim = null;
     if (cameraEmControleDaConstrucao()) { pincaNaInspecao(fatorZoom); return; }
     zoomMag.processarPinca(fatorZoom);
@@ -540,7 +543,7 @@ criarGestos2(renderer.domElement, {
   },
   onInicioPinca() {
     gestaoCaixasUI?.fechar();
-    if (modoFunc?.ativo()) return;
+    if (modoFunc?.ativo()) { modoFunc.iniciarGestoCamera(); return; }
     if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
     if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
   },
@@ -552,7 +555,7 @@ criarGestos2(renderer.domElement, {
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onGiro1Dedo(dx) {
-    if (modoFunc?.ativo()) return;
+    if (modoFunc?.ativo()) { modoFunc.girar(dx); return; }
     if (construcao.ativo && gestoModo !== 'camera') return;
     if (gestoModo === 'pan') return; // [AJUSTE CÂMERA] arraste sobre o piso desloca, não gira
     verLojaAnim = null;
@@ -717,11 +720,12 @@ bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
 const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
+  aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   clientesUI: { resumo: () => rotinaCli.resumo(), chamar: () => rotinaCli.chamar(), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
 // [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
 const gestaoCaixasUI=criarGestaoCaixasUI({
-  raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,
+  raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,economia,
   funcionarioNoPonto:(pt,viewport)=>func3d.selecionarNoPonto(pt,cam,funcLoja.ocupantesRef(),viewport),
   bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   aoMudar:()=>{funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();}
@@ -741,7 +745,7 @@ modoFunc = criarModoFuncionarios({
     if (construcao.pisoAtivoNome !== pav) construcao.definirPisoAtivo(pav);
   },
 });
-criarControlesCaixasTeste(document.getElementById('app'),operadorasFixas,()=>{
+if (new URLSearchParams(location.search).has('debug')) criarControlesCaixasTeste(document.getElementById('app'),operadorasFixas,()=>{
   funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
 });
 const bCamp = document.createElement('button');
@@ -879,9 +883,11 @@ animar();
 // ---------- ganchos de teste automatizado (mesmo padrão do Estudo 3D aprovado) ----------
 window.__amostra2_3d = { scene, cam, dados, renderer, cenaLoja, funcLoja, func3d, movLoja, lojaConstruida };
 window.__operadorasFixasRef = operadorasFixas;
+window.__recrUIRef = recrUI;
+window.__economiaRef = economia;
 window.__modoFuncionariosRef = modoFunc; // teste da Etapa Extra 2.2.1
 window.__zoomMag = zoomMag;
-window.__pinca = fatorZoom => { if (modoFunc?.ativo()) return; zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__pinca = fatorZoom => { if (modoFunc?.ativo()) { modoFunc.zoomPinca(fatorZoom); return; } zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__iniciarGestoPinca = () => !modoFunc?.ativo() && zoomMag.iniciarGesto();
 window.__finalizarGestoPinca = () => { if (modoFunc?.ativo()) return; zoomMag.finalizarGesto(); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom(z); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };

@@ -45,7 +45,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
         p.mouse.move(w*.65,h*.45)
         p.mouse.wheel(0,800)
-        executar("t.frames(10);t.foco(1);t.conferir(__zoomMag.zoom===2.35,'pinça bloqueada')")
+        executar("t.frames(50);t.conferir(__camEstado.zoom>2.92125,'pinça aproxima');t.conferir(__zoomMag.zoom===2.35,'pinça não muda piso normal');__modoFuncionariosRef.zoomPinca(100);t.frames(50);t.conferir(Math.abs(__camEstado.zoom-2.92125*1.6)<.005,'limite próximo');__modoFuncionariosRef.zoomPinca(.0001);t.frames(50);t.conferir(Math.abs(__camEstado.zoom-2.92125*.65)<.005,'limite distante');__modoFuncionariosRef.zoomPinca(Math.pow(1/.65,1/1.4));const az=__camEstado.azimute;__modoFuncionariosRef.girar(80);t.frames(50);t.conferir(__camEstado.azimute>az+.4,'giro positivo');__modoFuncionariosRef.girar(-160);t.frames(50);t.conferir(__camEstado.azimute<az-.4,'giro negativo');t.foco(1)")
+        az=p.evaluate('__camEstado.azimute')
+        for direcao in [1,-1]:
+            for i in range(5):
+                cdp.send('Input.dispatchTouchEvent',dict(type='touchStart' if i==0 else 'touchMove',
+                    touchPoints=[dict(x=w*.72+direcao*i*8,y=h*.45,id=1)]))
+            cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+            executar('t.frames(50);t.foco(1)')
+            novo=p.evaluate('__camEstado.azimute')
+            assert (novo-az)*direcao>.1
+            az=novo
+        p.wait_for_timeout(180)
         toque('.mf-carta:nth-child(2)')
         executar("t.frames(40);t.foco(2)")
         assert p.locator('.mf-carta[aria-pressed=true]').inner_text()=='Exemplo Beta'

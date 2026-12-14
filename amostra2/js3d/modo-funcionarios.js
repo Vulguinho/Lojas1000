@@ -37,6 +37,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
   fechar.type = 'button'; fechar.id = 'modoFuncionarioFechar';
   fechar.setAttribute('aria-label', 'Fechar modo funcionários'); fechar.textContent = '×'; fechar.hidden = true;
   raiz.append(painel,barra,fechar);
+  let fatorZoom = 1, azimuteAlvo = 0;
   let id = null, categoria = 'vendedores', retorno = null, relogio = 0, anterior = '';
   const ocupantes = () => funcionarios.ocupantesRef();
   let contratos = new Map(), saida = null;
@@ -138,6 +139,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
     if (bloqueado() || !vivo(cid)) return false;
     if (!ativo()) {
       retorno = { zoom: zoomMag.zoom, azimute: cameraEstado.azimute };
+      fatorZoom = 1; azimuteAlvo = cameraEstado.azimute;
     }
     cancelarSaida();
     aoSelecionar();
@@ -199,12 +201,23 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
     const alfa = 1-Math.exp(-Math.max(0,dt)/0.23);
     cameraEstado.alvo.lerp(pos,alfa);
     // O acompanhamento tem enquadramento próprio, independente do limite manual.
-    const alvoZoom = (pav === "terreo" ? 2.5625 : 2.3125) * 1.14;
+    const alvoZoom = (pav === "terreo" ? 2.5625 : 2.3125) * 1.14 * fatorZoom;
     cameraEstado.zoom += (alvoZoom-cameraEstado.zoom)*alfa;
+    const delta = Math.atan2(Math.sin(azimuteAlvo-cameraEstado.azimute), Math.cos(azimuteAlvo-cameraEstado.azimute));
+    cameraEstado.azimute += delta*alfa;
     atualizarCamera(innerWidth/innerHeight);
     relogio += dt;
     if (relogio > .18) { relogio=0; desenharPainel(o); }
     return true;
   }
-  return { selecionar, sair, ativo, estado, atualizar, restaurarPose, cancelarSaida, atualizarBarra: () => { if (ativo()) { atualizarContratos(); desenharBarra(); } } };
+  function zoomPinca(f) {
+    if (!ativo() || !Number.isFinite(f) || f <= 0) return;
+    toque = null;
+    fatorZoom = Math.max(.65, Math.min(1.6, fatorZoom*Math.pow(f,1.4)));
+  }
+  function girar(dx) {
+    if (!ativo() || !Number.isFinite(dx)) return;
+    toque = null; azimuteAlvo += dx*.006;
+  }
+  return { zoomPinca, girar, iniciarGestoCamera: () => { toque = null; }, selecionar, sair, ativo, estado, atualizar, restaurarPose, cancelarSaida, atualizarBarra: () => { if (ativo()) { atualizarContratos(); desenharBarra(); } } };
 }

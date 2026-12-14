@@ -18,7 +18,7 @@ const completar = e => {
   return st;
 }; // aceita estados salvos antes da M4.4
 
-export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
+export function criarRecrutamento({ aoFecharMes = () => {}, config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
   let st = estado ? completar(structuredClone(estado)) : novoEstado();
   const dpm = config.diasPorMes;
   const mesDe = d => Math.floor((d - 1) / dpm) + 1;
@@ -53,6 +53,7 @@ export function criarRecrutamento({ config = CONFIG_OFICIAL, pesos = null, rng =
         st.livro.push({ tipo: 'debito', origem: 'fechamento', campanhaId: p.campanhaId, valor: p.valor, dia: st.dia, mes, descricao: p.descricao });
         ev.push({ tipo: 'cobranca', dia: st.dia, mes, campanhaId: p.campanhaId, valor: p.valor });
       }
+      aoFecharMes(mes);
       ev.push(...ctr.lancarFolha(st, mes)); // salários de quem está contratado
     }
     st.dia++;
