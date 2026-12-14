@@ -1,8 +1,5 @@
-// Lojas 1000 — M5.0: ROTINAS de trabalho (lógica pura; usa o movimento existente, sem Three.js).
-// Atribui postos a funcionários ociosos: compatíveis com a especialidade primeiro, depois qualquer um (só PRIORIDADE — sem bônus, D-387;
-// a penalidade de D-237/D-247 só existe como dado). Só atribui postos ALCANÇÁVEIS (hoje: mesmo pavimento + caminho existente);
-// `caminhoAte` é o ponto de extensão para quando houver escada. Postos inalcançáveis entram em bloqueio temporário (sem tentar para sempre).
-// Funcionário no posto fica aguardando (`no_posto`) sem passear; sem posto continua ocioso e passeando.
+// Rotinas da equipe. Vendedores usam patrulha de destinos temporários, sem dono de exposição.
+// Atribuições legadas continuam disponíveis para outros cargos e tarefas existentes.
 import { criarPatrulha } from './patrulha-vendedores.js';
 import { ROTINAS } from '../dados/rotinas-trabalho.js';
 

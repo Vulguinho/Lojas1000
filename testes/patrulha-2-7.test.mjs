@@ -48,3 +48,20 @@ test('velocidade de aproximação é 115% uma vez e retorna ao fator anterior',(
  velocidadeAtendimento(v,false);assert.equal(v.fatorVelocidade,.8);
  v.estado='transportando';velocidadeAtendimento(v,true);assert.equal(v.fatorVelocidade,.8);
 });
+test('Geral alterna exposições quando há alternativas, em vez de apenas trocar o tile da mesma cama',()=>{
+ const t=cena();let ultimoDestino=null,ultimoPosto=null,escolhas=0;
+ for(let i=0;i<4000;i++){
+  t.passo();const d=t.r.patrulha.destino(1);if(!d)continue;
+  const k=d.x+','+d.y;
+  if(k!==ultimoDestino){if(ultimoPosto)assert.notEqual(d.postoId,ultimoPosto);ultimoPosto=d.postoId;ultimoDestino=k;escolhas++;}
+ }
+ assert.ok(escolhas>5);
+});
+test('obra não cancela uma ordem externa usando o destino antigo de patrulha',()=>{
+ const t=cena();for(let i=0;i<400&&!t.r.patrulha.destino(1);i++)t.passo();
+ const d=t.r.patrulha.destino(1);assert.ok(d);
+ assert.ok(t.movimento.ordenar(1,{x:1,y:1,pav:'terreo'}).ok);
+ const indice=t.ps.findIndex(p=>p.postoId===d.postoId);t.ps.splice(indice,1);
+ t.r.reavaliar();t.r.tick(.05);
+ assert.deepEqual(t.v.ordem.destino,{x:1,y:1,pav:'terreo'});
+});

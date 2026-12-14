@@ -3,6 +3,7 @@ import {kp} from './tiles-andar.js';
 export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random,config=PATRULHA_TESTE}){
  const estados=new Map();let ativa=true;
  const refs=()=>loja.ocupantesRef();
+ const mesmoDestino=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y&&a.pav===b.pav;
  const pausa=()=>config.pausaSeg[0]+rng()*(config.pausaSeg[1]-config.pausaSeg[0]);
  const reservado=()=>new Set([...tilesExtras(),...refs().filter(o=>o.funcao==='vendedor'&&!o.atendimento)
   .flatMap(o=>{const t=estados.get(o.contratadoId)?.destino;return t?[kp(t.pav,t.x,t.y)]:[];})]);
@@ -19,34 +20,41 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
     const c=movimento.planejarRota(o.pavimento,o.tile,t.pav,t,o);if(!c?.length)continue;
     if(o.pavimento==='terreo'&&t.pav==='superior'&&!movimento.podeSubir(o))continue;
     const comp=o.especialidade===p.categoria;
-    const peso=(comp?config.pesoEspecialidade:1)*Math.min(1,raio/c.length)/(1+c.length/raio);
+    const peso=Math.min(1,raio/c.length)/(1+c.length/raio);
     candidatos.push({t,k,comp,peso,postoId:p.postoId});
    }
   }
   const preferidos=candidatos.filter(c=>incursao?!c.comp:c.comp);
-  const lista=preferidos.length?preferidos:candidatos;
+  const base=preferidos.length?preferidos:candidatos;
+  const variados=base.filter(c=>!s.ultimosPostos.includes(c.postoId));
+  const lista=variados.length?variados:base;
   if(!lista.length)return null;
   let n=rng()*lista.reduce((s,c)=>s+c.peso,0);
   for(const c of lista){n-=c.peso;if(n<=0)return c;}
   return lista.at(-1);
  }
  function tick(o,dt){
+  if(!ativa)return;
   let s=estados.get(o.contratadoId);
-  if(!s){s={pausa:pausa(),ultimos:[],destino:null,postoId:null,voltar:false};estados.set(o.contratadoId,s);}
+  if(!s){s={pausa:pausa(),ultimos:[],ultimosPostos:[],destino:null,postoId:null,voltar:false};estados.set(o.contratadoId,s);}
   if(o.atendimento){
-   s.destino=null;s.postoId=null;s.pausa=pausa();s.ocupado=true;return;
+   s.destino=null;s.postoId=null;s.ocupado=true;return;
   }
   if(s.ocupado){s.ocupado=false;s.destino=null;s.postoId=null;s.pausa=pausa();}
   if(!ativa)return;
+  if(/repon|transport|organiz|descans/i.test(o.estado??'')||o.carga||o.transportando){
+   s.destino=null;s.postoId=null;return;
+  }
+  if(s.destino&&o.ordem&&!mesmoDestino(s.destino,o.ordem.destino)){s.destino=null;s.postoId=null;}
   o.fixo=true; // impede o passeio legado; só a patrulha emite ordens ociosas.
-  if(/repon|transport|organiz|descans/i.test(o.estado??'')||o.carga||o.transportando)return;
   if(o.ordem||o.proximo||o.transito)return;
   if(s.destino){s.destino=null;s.postoId=null;s.pausa=pausa();}
   if((s.pausa-=dt)>0)return;
   const c=escolher(o,s);
   if(!c){s.pausa=pausa();return;}
   if(movimento.ordenar(o.contratadoId,c.t).ok){
-   s.destino=c.t;s.postoId=c.postoId;s.voltar=!c.comp;
+   s.destino={...c.t,postoId:c.postoId};s.postoId=c.postoId;s.voltar=!c.comp;
+   s.ultimosPostos.push(c.postoId);if(s.ultimosPostos.length>config.memoriaExposicoes)s.ultimosPostos.shift();
    s.ultimos.push(c.k);if(s.ultimos.length>config.memoriaDestinos)s.ultimos.shift();
   }else s.pausa=pausa();
  }
@@ -54,7 +62,9 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
   const vivos=new Set(refs().map(o=>o.contratadoId));
   for(const id of estados.keys())if(!vivos.has(id))estados.delete(id);
   for(const o of refs()){
-   const s=estados.get(o.contratadoId),t=s?.destino;
+   const s=estados.get(o.contratadoId);
+   if(s?.destino&&o.ordem&&!mesmoDestino(s.destino,o.ordem.destino)){s.destino=null;s.postoId=null;}
+   const t=s?.destino;
    if(t&&!o.atendimento&&(!postos.obter(s.postoId)||!loja.andavelEstatico(t.pav,t.x,t.y))){
     movimento.parar(o.contratadoId);s.destino=null;s.postoId=null;s.pausa=pausa();
    }
