@@ -10,7 +10,7 @@ export const TIPOS_CLIENTE = {
 
 // Estados: chegando · procurando · indo_ao_setor · aguardando_atendimento (balão "?" — D-128) · sendo_atendido · resultado → saída ou acesso ao caixa.
 // Reservados (NÃO implementados): no_caixa, satisfeito, insatisfeito.
-export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'sendo_atendido', 'resultado', 'saindo', 'indo_ao_caixa', 'aguardando_caixa', 'aguardando_operadora', 'indo_ao_posto_caixa', 'no_caixa'];
+export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'sendo_atendido', 'aguardando_abordagem', 'procurando_vendedor', 'conversa_inicial', 'acompanhando_produto', 'resultado', 'saindo', 'indo_ao_caixa', 'aguardando_caixa', 'aguardando_operadora', 'indo_ao_posto_caixa', 'no_caixa'];
 export const ESTADOS_CLIENTE_RESERVADOS = ['satisfeito', 'insatisfeito'];
 
 export const CLIENTES = {

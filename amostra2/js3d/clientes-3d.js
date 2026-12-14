@@ -58,7 +58,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
   }
   function conversa(b, o, acompanhando, falaCaixa) {
     const d = b.userData;
-    const fala = falaCaixa || (o.estadoCliente === 'sendo_atendido' && o.rotina.negociacao?.fala);
+    const fala = falaCaixa || o.rotina.falaAbordagem || (o.estadoCliente === 'sendo_atendido' && o.rotina.negociacao?.fala);
     const simbolo = fala?.simbolo || (o.estadoCliente === 'resultado' && o.rotina.resultado.emoji);
     const alvo = fala?.operadora ? objetoVendedor(fala.operadoraId) : fala?.vendedor ? objetoVendedor(o.rotina.vendedorId) : b;
     if (!simbolo || !alvo) {

@@ -8,6 +8,7 @@ export function atividadeFuncionario(o, rotina) {
   if (o.caixaAtividade) return o.caixaAtividade;
   if (o.atendimento) {
     const s = String(o.atendimento).toLowerCase();
+    if(['Orientando cliente','Acompanhando cliente','Aguardando abordagem'].includes(o.atendimento))return o.atendimento;
     if (s === 'aproximando') return 'Indo atender';
     if (s.includes('negoci')) return 'Negociando';
     return 'Atendendo cliente';

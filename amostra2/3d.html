@@ -722,7 +722,7 @@ document.getElementById('app').appendChild(bCarta);
 const recrUI = criarRecrutamentoUI({ economia, raiz: document.getElementById('app'),
   aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
-  clientesUI: { resumo: () => rotinaCli.resumo(), chamar: () => rotinaCli.chamar(), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
+  clientesUI: { resumo: () => rotinaCli.resumo(), chamar: modo => rotinaCli.chamar(modo), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
 // [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
 const gestaoCaixasUI=criarGestaoCaixasUI({
   raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,economia,
