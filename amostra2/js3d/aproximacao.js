@@ -4,7 +4,7 @@ export function distanciaGrade(v, c) {
   return Math.abs(v.tile.x - c.tile.x) + Math.abs(v.tile.y - c.tile.y);
 }
 
-export function criarAproximacao({ movimento, distancia, vendedores, refs, marcarAtendimento }) {
+export function criarAproximacao({ movimento, distancia, vendedores, refs, marcarAtendimento, alternativo, perderVendedor }) {
   // Tentar as quatro faces pelo A* normal, inclusive a ligação entre pisos.
   function ordenar(v, c) {
     let melhor = null;
@@ -33,11 +33,12 @@ export function criarAproximacao({ movimento, distancia, vendedores, refs, marca
       if (!v) {
         delete r.vendedorId;
         delete r.negociacao;
-        c.estadoCliente = 'aguardando_atendimento';
+        if(!perderVendedor?.(c))c.estadoCliente = 'aguardando_atendimento';
         continue;
       }
       ocupados.add(v);
       v.fixo = true;
+      if(alternativo?.(c,v))continue;
       const d = distanciaGrade(v, c);
       if (d === 1 && !v.proximo && !c.proximo && !c.ordem) {
         if (c.estadoCliente === 'sendo_atendido' || marcarAtendimento(c.clienteId, v.contratadoId)) {

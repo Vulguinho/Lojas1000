@@ -29,12 +29,12 @@ export function orientarPersonagens(equipe, clientes, func3d, cli3d, dt, atendim
       v.atendimento && clientes.find(o => o.rotina.vendedorId === v.contratadoId);
     const perto = c && (v.postoFixo ? c.pavimento===v.pavimento : distanciaGrade(v, c) <= 2);
     virar(func3d.objeto(v.contratadoId), v, perto && c, dt);
-    if (perto && c.estadoCliente === 'sendo_atendido') {
+    if (perto && ['sendo_atendido','conversa_inicial'].includes(c.estadoCliente)) {
       virar(cli3d.objeto(c.clienteId), c, v, dt);
     }
   }
   for (const c of clientes) {
-    if(c.estadoCliente === 'sendo_atendido') continue;
+    if(['sendo_atendido','conversa_inicial'].includes(c.estadoCliente)) continue;
     const vinculo=c.estadoCliente === 'no_caixa' && !c.proximo && !c.transito &&
       atendimentosCaixa.find(a=>a.clienteId===c.clienteId);
     const operadora=vinculo && equipe.find(o=>o.contratadoId===vinculo.operadoraId && o.pavimento===c.pavimento);

@@ -16,7 +16,7 @@ export function criarPostosTrabalho({ loja, objetos, tabela = POSTO_POR_ESTRUTUR
     postos = [];
     for (const o of objetos()) {
       const categoria = tabela[o.estruturaId]; if (!categoria) continue;
-      postos.push({ postoId: 'posto-' + o.objetoId, objetoId: o.objetoId, estruturaId: o.estruturaId, categoria, pavimento: o.pavimento, acessos: acessos(o) });
+      postos.push({ postoId: 'posto-' + o.objetoId, objetoId: o.objetoId, estruturaId: o.estruturaId, produtoId:o.produtoId ?? null, categoria, pavimento: o.pavimento, acessos: acessos(o) });
     }
     return postos.length;
   }
