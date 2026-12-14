@@ -1,4 +1,4 @@
-// D-514. Somente cenários explícitos TESTE; não sorteia comportamentos.
+// D-514. Executa o comportamento de entrada já escolhido; não realiza sorteios.
 import {distanciaGrade} from './aproximacao.js';
 import {kp} from './tiles-andar.js';
 export const COMPORTAMENTOS_TESTE=['produto','aguardar','vendedor'];
@@ -19,9 +19,9 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
   }
   function iniciar(c,modo) {
     if(modo==='produto')return false;
-    const p=postos.lista().find(p=>p.produtoId && p.acessos.length);
+    const p=postos.lista().find(p=>p.produtoId && p.acessos.length && (!c.rotina.desejo || p.produtoId===c.rotina.desejo));
     c.rotina.comportamentoTeste=modo;
-    c.rotina.desejo=p?.produtoId ?? null;
+    c.rotina.desejo??=p?.produtoId ?? null;
     c.rotina.postoId=p?.postoId ?? null;
     c.rotina.pav=c.pavimento;c.rotina.tile={...c.tile};
     c.estadoCliente=modo==='vendedor'?'procurando_vendedor':'aguardando_abordagem';

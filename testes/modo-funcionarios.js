@@ -90,7 +90,7 @@ async () => {
       const ndc = __ndcDeMundo(v.x,v.y,v.z);
       C.mover(ndc.x,ndc.y);
       conferir(C.confirmar(),'construção');
-      conferir(R.chamar().ok,'cliente');
+      conferir(R.chamar('produto').ok,'cliente');
       for(let i=0;i<1200 && a.atendimento!=='atendendo';i++) passo();
       conferir(a.atendimento==='atendendo','negociação');
       frames(3);

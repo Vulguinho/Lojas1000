@@ -58,7 +58,7 @@ async()=>{
    }
    if(c.estadoCliente==='sendo_atendido'&&!iniciados.has(c.clienteId)){
     const p=__postosRef.obter(c.rotina.postoId),v=vs.find(v=>v.contratadoId===c.rotina.vendedorId);
-    if(c.rotina.comportamentoTeste){
+    if(c.rotina.comportamentoTeste && c.rotina.comportamentoTeste!=='produto'){
      ck(p.produtoId===c.rotina.desejo,'produto real desejado');
      ck(p.acessos.some(a=>a.x===c.tile.x&&a.y===c.tile.y),'chegada à exposição');
     }
