@@ -9,7 +9,7 @@ export function dadosGestaoCaixas(gestao){
     mensal:ativos*300,mensalApos:proximo ? (ativos+1)*300 : null,bonus:gestao.bonus()};
 }
 
-export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMudar,funcionarioNoPonto=()=>null}){
+export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,economia=null,bloqueado,aoMudar,funcionarioNoPonto=()=>null}){
   const fundo=document.createElement('div');
   fundo.id='gestaoCaixas';fundo.hidden=true;
   fundo.style.cssText='position:fixed;inset:0;z-index:1600;background:#0006;display:grid;place-items:center;padding:12px';
@@ -18,8 +18,10 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   painel.setAttribute('role','dialog');painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Administração dos caixas');
   painel.style.cssText='background:#f5f1e8;color:#172339;max-height:85dvh;overflow:auto;width:min(420px,100%);padding:16px;border-radius:10px;box-sizing:border-box;font:14px sans-serif';
   fundo.append(painel);raiz.append(fundo);
+  let confirmacao=null, mensagem='';
+  const moeda=v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   let pagina='inicio', toque=null, aberto=false, gestoDeAbertura=false;
-  const fechar=()=>{gestoDeAbertura=false;aberto=false;toque=null;fundo.hidden=true;fundo.style.display='none';};
+  const fechar=()=>{confirmacao=null;mensagem='';gestoDeAbertura=false;aberto=false;toque=null;fundo.hidden=true;fundo.style.display='none';};
   function desenhar(){
     const d=dadosGestaoCaixas(gestao);
     painel.innerHTML='<button type="button" data-acao="fechar" style="float:right;min-width:40px;min-height:36px" aria-label="Fechar administração">×</button><h2>Lojas 1000 · Caixas</h2>';
@@ -29,6 +31,11 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
       painel.append(b);return b;
     };
     const paragrafo=texto=>{const p=document.createElement('p');p.textContent=texto;painel.append(p);};
+    if(economia){paragrafo('Saldo disponível: '+moeda(economia.saldo()));
+      paragrafo('Sessão de testes: saldo e caixas reiniciam ao recarregar. Pagamentos sem produto e preço reais não geram receita.');
+      paragrafo('Salários no fechamento do mês de 10 dias. Calendário atual: controles de dias das campanhas.');
+      if(economia.estado().folhas.some(f=>f.estado==='pendente_saldo'))paragrafo('Salário pendente: saldo insuficiente.');}
+    if(mensagem)paragrafo(mensagem);
     if(pagina==='inicio'){botao('Contratar caixas','contratar');botao('Melhorias','melhorias');return;}
     botao('Voltar','inicio');
     if(pagina==='melhorias'){
@@ -60,8 +67,10 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
     if(d.proximo){
       paragrafo('Próximo nível: '+d.proximo+' · Custo único: R$ '+d.custo.toLocaleString('pt-BR'));
       paragrafo('Despesa mensal após contratar e ativar: R$ '+d.mensalApos);
-      botao('Desbloquear próximo caixa','comprar',true);
-      paragrafo('Compra indisponível: o jogo ainda não possui saldo financeiro real. Custos provisórios para balanceamento. Despesas exibidas são projeções, sem cobrança.');
+      botao('Desbloquear próximo caixa','comprar',!economia || economia.saldo()<d.custo*100);
+      if(confirmacao===d.proximo)botao('Confirmar compra por '+moeda(d.custo*100),'confirmar-'+d.proximo);
+      if(economia && economia.saldo()<d.custo*100)paragrafo('Saldo insuficiente.');
+      paragrafo(economia?'Custos provisórios oficiais. A compra desconta o saldo e ativa o próximo caixa.':'Compra indisponível: depende do saldo financeiro real.');
     }else paragrafo('Todos os quatro caixas já estão desbloqueados.');
     for(const p of d.postos){
       paragrafo(p.id+' · '+(!p.desbloqueado?'Bloqueado':p.ativo?'Ativo':'Desbloqueado e inativo'));
@@ -76,7 +85,16 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   painel.addEventListener('click',e=>{
     const acao=e.target.closest('[data-acao]')?.dataset.acao;if(!acao)return;
     if(acao==='fechar'){fechar();return;}
-    if(['inicio','contratar','melhorias'].includes(acao)){pagina=acao;desenhar();return;}
+    if(acao==='comprar'){confirmacao=dadosGestaoCaixas(gestao).proximo;desenhar();return;}
+    if(acao.startsWith('confirmar-') && economia){
+      const nivel=Number(acao.slice('confirmar-'.length));
+      if(confirmacao!==nivel)return;
+      confirmacao=null;
+      const r=economia.comprarCaixa(gestao,nivel);
+      mensagem=r.ok?'Transação concluída: caixa '+nivel+' desbloqueado.':r.motivo;
+      if(r.ok)aoMudar();desenhar();return;
+    }
+    if(['inicio','contratar','melhorias'].includes(acao)){confirmacao=null;mensagem='';pagina=acao;desenhar();return;}
     const p=gestao.resumo().find(p=>p.id===acao);
     if(p?.desbloqueado){gestao.definirAtivo(p.id,!p.ativo);aoMudar();desenhar();}
   });
@@ -118,7 +136,7 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   let assinatura='';
   const atualizar=()=>{
     if(!aberto)return;
-    const proxima=JSON.stringify([gestao.resumo(),gestao.melhorias.estado()]);
+    const proxima=JSON.stringify([gestao.resumo(),gestao.melhorias.estado(),economia?.estado()]);
     if(proxima!==assinatura){assinatura=proxima;desenhar();}
   };
   return {aberto:()=>aberto,pendente:()=>!!toque,atualizar,fechar};

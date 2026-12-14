@@ -7,7 +7,7 @@ export function tempoCaixa(unidades, tipo) {
     throw Error('Dados de compra inválidos');
   return (3 + 2 * unidades) * clientes[tipo];
 }
-export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos, bonus = () => ({agilidade:0,organizacao:0}), intervaloBaseSeg = INTERVALO_CAIXA_TESTE_SEG}) {
+export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos, aoPagar = () => {}, bonus = () => ({agilidade:0,organizacao:0}), intervaloBaseSeg = INTERVALO_CAIXA_TESTE_SEG}) {
   const fila=[], vinculos=new Map(), pagamentos=[];
   let seq=0;
   const pausas = new Map();
@@ -57,6 +57,7 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos, 
           unidades:c.rotina.compra.unidades,duracao:b.decorrido,concluido:true,
           teste:!!c.rotina.compra.teste};
         c.rotina.pagamento=pagamento;pagamentos.push({...pagamento});
+        aoPagar(pagamento,c.rotina.compra);
       }
       delete v.caixaAtividade;vinculos.delete(id);if(intervaloBaseSeg>0)pausas.set(b.posto,0);
       iniciarSaida(c);
