@@ -193,11 +193,23 @@ export function criarCenaLoja3D() {
   const b = S.balcao;
   bloco(b.x, b.y, b.w, b.h, 0, 0.83, 0x237880).userData.caixaFisico=true;
   bloco(b.x, b.y, b.w, b.h, 0.83, 0.94, tampo).userData.caixaFisico=true;
-  for (let x = b.x; x < b.x + b.w; x++) {
+  for (let x = b.x; x < b.x + b.w - 1; x++) {
     bloco(x + 0.23, 3.25, 0.54, 0.4, 0.94, 1.06, metal).userData.caixaFisico=true;
     bloco(x + 0.27, 3.5, 0.46, 0.08, 1.06, 1.39, metal).userData.caixaFisico=true;
     bloco(x + 0.31, 3.49, 0.38, 0.02, 1.1, 1.35, 0x75d3dc).userData.caixaFisico=true;
   }
+  // Quinto espaço visual: registradora administrativa, sem operadora/posto.
+  const registradora=new THREE.Group();
+  registradora.name='registradora-administrativa';setor.add(registradora);
+  const administrativo=(x,y,w,h,baixo,alto,cor)=>{
+    const m=caixa(registradora,x,y,w,h,baseSup+baixo,baseSup+alto,cor);
+    m.userData.caixaFisico=true;m.userData.registradoraAdministrativa=true;return m;
+  };
+  administrativo(12.07,3.08,.86,.82,.94,1.22,0xfafafa);
+  administrativo(12.19,3.20,.62,.25,1.22,1.85,0xffffff);
+  administrativo(12.25,3.46,.50,.035,1.35,1.72,0x526875);
+  administrativo(12.20,3.57,.60,.23,1.22,1.27,0xdce2e5);
+  administrativo(12.12,3.88,.76,.035,1.02,1.06,0x9ca8ad);
   // Fechamento dentro da reserva do caixa. A parede do prédio fecha a direita.
   function painel(x, y, w, h) {
     bloco(x, y, w, h, 0, 1.13, 0x237880);
