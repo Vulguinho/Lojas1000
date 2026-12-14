@@ -10,7 +10,7 @@ export const emAbordagem=c=>esperaAbordagem(c)||['conversa_inicial','acompanhand
 const parado=o=>!o.ordem&&!o.proximo&&!o.transito;
 const em=(o,t)=>o.pavimento===t.pav && o.tile.x===t.x && o.tile.y===t.y;
 export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,
-    zonaEntrada,afastarDaEntrada,marcarAtendimento,config}) {
+    zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao}) {
   const reservados=c=>new Set([...tilesVendedores(),...clientes.ocupantesRef().filter(o=>o!==c)
     .flatMap(o=>[o.rotina.tile&&o.rotina.pav?kp(o.rotina.pav,o.rotina.tile.x,o.rotina.tile.y):null,
       o.rotina.guiaTile?kp(o.rotina.guiaTile.pav,o.rotina.guiaTile.x,o.rotina.guiaTile.y):null])]);
@@ -20,7 +20,8 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
   }
   function iniciar(c,modo) {
     if(modo==='produto')return false;
-    const p=postos.lista().find(p=>p.produtoId && p.acessos.length && (!c.rotina.desejo || p.produtoId===c.rotina.desejo));
+    const escolha=selecionarExposicao?.(c);
+    const p=selecionarExposicao ? postos.obter(escolha?.postoId) : postos.lista().find(p=>p.produtoId && p.acessos.length && (!c.rotina.desejo || p.produtoId===c.rotina.desejo));
     c.rotina.comportamentoTeste=modo;
     c.rotina.desejo??=p?.produtoId ?? null;
     c.rotina.postoId=p?.postoId ?? null;
@@ -43,6 +44,10 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     return true;
   }
   function destinoProduto(c) {
+    if(selecionarExposicao){
+      const m=selecionarExposicao(c);if(!m)return false;
+      c.rotina.postoId=m.postoId;c.rotina.tile=m.tile;c.rotina.pav=m.pav;c.rotina.guiaTile=m.guiaTile;return true;
+    }
     const p=produto(c);if(!p)return false;
     const res=reservados(c);
     for(const a of p.acessos) {
@@ -84,7 +89,8 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     if(!emAbordagem(c))return false;
     const r=c.rotina,v=vendedores().find(v=>v.contratadoId===r.vendedorId);
     if(!produto(c)) {
-      const outro=postos.lista().find(p=>p.produtoId && p.produtoId===r.desejo);
+      const m=selecionarExposicao?.(c);
+      const outro=selecionarExposicao ? postos.obter(m?.postoId) : postos.lista().find(p=>p.produtoId && p.produtoId===r.desejo);
       if(outro){if(v)perder(c,v);r.postoId=outro.postoId;return true;}
       else if(v) {perder(c,v);return true;}
     }

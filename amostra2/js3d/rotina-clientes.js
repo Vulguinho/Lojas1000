@@ -6,6 +6,7 @@ import { iniciarNegociacao, avancarNegociacao } from './negociacao.js';
 import { criarAproximacao, distanciaGrade } from './aproximacao.js';
 import { CLIENTES } from '../dados/clientes.js';
 import { criarCaixas } from './caixas.js';
+import { criarEscolhaExposicoes } from './escolha-exposicoes.js';
 import { criarAbordagens, esperaAbordagem, emAbordagem } from './abordagens.js';
 import { definirComportamentoEntrada, MODOS_ENTRADA_TESTE } from './comportamento-entrada.js';
 import { kp } from './tiles-andar.js';
@@ -19,7 +20,7 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
     movimento: movVendedores, distancia, vendedores, refs, marcarAtendimento,
     alternativo:(c,v)=>abordagens.aproximar(c,v), perderVendedor:c=>abordagens.perder(c),
   }) : () => {}; // testes isolados da seleção 1.1
-  const abordagens=criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,zonaEntrada,afastarDaEntrada,marcarAtendimento,config});
+  const abordagens=criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao:(c)=>escolher(c,null,true)});
   const esperando=c=>c.estadoCliente==='aguardando_atendimento'||esperaAbordagem(c);
   const igual = (a, b) => a && b && a.x === b.x && a.y === b.y;
   function em(o, st) {
@@ -67,18 +68,24 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
     }
     return r;
   }
-  // escolhe um expositor (sorteado: vários clientes podem querer o mesmo) e um tile livre perto dele, alcançável (escada incluída)
-  function escolher(c, excluir = null) {
-    const lista = postos.lista().filter(p => p.postoId !== excluir && !((c.rotina.bloqueios.get(p.postoId) || 0) > 0));
-    for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
-    const org = origemDe(c);
-    for (const p of lista) {
-      if (org.pav === 'terreo' && p.pavimento === 'superior' && !movimento.podeSubir(c)) continue;
-      const cand = regiao(c, p).sort((a, b) => a.d - b.d);
-      for (const t of cand.slice(0, 6)) if (movimento.planejarRota(org.pav, org.tile, p.pavimento, t)) return { postoId: p.postoId, tile: { x: t.x, y: t.y }, pav: p.pavimento };
+  const escolher=criarEscolhaExposicoes({postos,clientes:refs,rng,candidato:(c,p,estrito)=>{
+    const org=origemDe(c);
+    if(org.pav==='terreo' && p.pavimento==='superior' && !movimento.podeSubir(c))return null;
+    const livres=regiao(c,p),chaves=new Set(livres.map(t=>kp(p.pavimento,t.x,t.y)));
+    const cand=(estrito?p.acessos.filter(a=>chaves.has(kp(p.pavimento,a.x,a.y))):livres).sort((a,b)=>(a.d??0)-(b.d??0)||(Math.abs(a.x-org.tile.x)+Math.abs(a.y-org.tile.y))-(Math.abs(b.x-org.tile.x)+Math.abs(b.y-org.tile.y)));
+    let melhor=null;
+    for(const t of cand){
+      const cam=movimento.planejarRota(org.pav,org.tile,p.pavimento,t,c);if(!cam)continue;
+      const guia=cam.length>1?cam[cam.length-2]:{...org.tile,pav:org.pav};
+      if(estrito && (guia.pav!==p.pavimento || refs().some(o=>o!==c &&
+        ((o.rotina.pav===guia.pav&&igual(o.rotina.tile,guia)) || (o.rotina.guiaTile?.pav===guia.pav&&igual(o.rotina.guiaTile,guia)))) ||
+        tilesVendedores().has(kp(guia.pav,guia.x,guia.y))))continue;
+      const d=t.d??0;
+      if(!melhor || d<melhor.distanciaExposicao || (d===melhor.distanciaExposicao&&cam.length<melhor.passos))melhor={tile:{x:t.x,y:t.y},guiaTile:guia,passos:cam.length,distanciaExposicao:d};
+      break; // primeiro ponto válido; compara TODAS as exposições, sem recalcular rotas redundantes.
     }
-    return null;
-  }
+    return melhor;
+  }});
   // sem lugar agora: não fica parado na entrada
   function afastarDaEntrada(c) {
     if (c.ordem || c.proximo || c.transito || !zonaEntrada(c.pavimento, c.tile.x, c.tile.y)) return;
