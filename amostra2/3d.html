@@ -45,6 +45,7 @@ import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 import { criarCartaUI } from './js3d/carta-ui.js';
 import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
+import { criarControlesCaixasTeste } from './js3d/caixas-teste-ui.js';
 import { criarOperadorasFixas } from './js3d/operadoras-fixas.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
@@ -184,7 +185,7 @@ const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGA
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
-const rotinaCli = criarRotinaClientes({ clientes, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const rotinaCli = criarRotinaClientes({ clientes, bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const clientes3d = criarClientes3D({ objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
@@ -715,7 +716,7 @@ const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
 modoFunc = criarModoFuncionarios({
   raiz: document.getElementById('app'), canvas: renderer.domElement, cam,
   cameraEstado: camEstado, atualizarCamera, zoomMag,
-  funcionarios: funcLoja, representacao: func3d,
+  bonusCaixas: operadorasFixas.bonus, funcionarios: funcLoja, representacao: func3d,
   clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
   aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
   recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
@@ -726,6 +727,9 @@ modoFunc = criarModoFuncionarios({
     atualizarTransicaoPavimentos(mix);
     if (construcao.pisoAtivoNome !== pav) construcao.definirPisoAtivo(pav);
   },
+});
+criarControlesCaixasTeste(document.getElementById('app'),operadorasFixas,()=>{
+  funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
 });
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
@@ -782,9 +786,14 @@ function animar() {
   tQuadroAnterior = agora;
   rotinas.tick(dt); rotinaCli.tick(dt); movLoja.tick(dt); movCli.tick(dt);
   rotinaCli.aproximar();
+  const fixasAgora=operadorasFixas.ocupantes();
+  const fixasNaLoja=funcLoja.ocupantesRef().filter(o=>o.postoFixo);
+  if(fixasAgora.length!==fixasNaLoja.length || fixasAgora.some(o=>!fixasNaLoja.includes(o))){
+    funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
+  }
   cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
-  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt);
+  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt, rotinaCli.caixas?.atendimentos());
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {
