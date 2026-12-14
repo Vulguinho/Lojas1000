@@ -45,6 +45,7 @@ import { criarHud3D } from './js3d/hud-ponte.js';
 import { criarCatalogoUI } from './js3d/catalogo-ui.js';
 import { criarCartaUI } from './js3d/carta-ui.js';
 import { criarRecrutamentoUI } from './js3d/recrutamento-ui.js';
+import { criarGestaoCaixasUI } from './js3d/gestao-caixas-ui.js';
 import { criarControlesCaixasTeste } from './js3d/caixas-teste-ui.js';
 import { criarOperadorasFixas } from './js3d/operadoras-fixas.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
@@ -533,6 +534,7 @@ criarGestos2(renderer.domElement, {
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onInicioPinca() {
+    gestaoCaixasUI?.fechar();
     if (modoFunc?.ativo()) return;
     if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
     if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
@@ -713,6 +715,11 @@ const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   clientesUI: { resumo: () => rotinaCli.resumo(), chamar: () => rotinaCli.chamar(), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
 // [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
+const gestaoCaixasUI=criarGestaoCaixasUI({
+  raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,
+  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  aoMudar:()=>{funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();}
+});
 modoFunc = criarModoFuncionarios({
   raiz: document.getElementById('app'), canvas: renderer.domElement, cam,
   cameraEstado: camEstado, atualizarCamera, zoomMag,
@@ -720,7 +727,7 @@ modoFunc = criarModoFuncionarios({
   clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
   aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
   recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
-  bloqueado: () => !!(construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   mudarPiso: pav => {
     const mix = pav === 'terreo' ? 1 : 0;
     mixApresentacao = mix;
@@ -837,7 +844,7 @@ function animar() {
   }
   const mix = zoomMag.mix;
   for (const n in botoesPav) botoesPav[n].classList.toggle('ativo', n === construcao.pisoAtivoNome);
-  hud3d.atualizar();
+  hud3d.atualizar();gestaoCaixasUI.atualizar();
 
   atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
   if (construcao.ativo) construcao.atualizarBotoes();
