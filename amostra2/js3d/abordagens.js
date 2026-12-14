@@ -1,4 +1,5 @@
 // D-514. Executa o comportamento de entrada já escolhido; não realiza sorteios.
+import {velocidadeAtendimento} from './velocidade-atendimento.js';
 import {distanciaGrade} from './aproximacao.js';
 import {kp} from './tiles-andar.js';
 export const COMPORTAMENTOS_TESTE=['produto','aguardar','vendedor'];
@@ -32,7 +33,7 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
   function perder(c,v) {
     if(!emAbordagem(c))return false;
     movimento.parar(c.contratadoId);
-    if(v){movVendedores.parar(v.contratadoId);delete v.atendimento;v.fixo=false;
+    if(v){velocidadeAtendimento(v,false);movVendedores.parar(v.contratadoId);delete v.atendimento;v.fixo=false;
       (c.rotina.falhas??=new Set()).add(v.contratadoId);}
     delete c.rotina.vendedorId;delete c.rotina.falaAbordagem;delete c.rotina.guiaTile;
     c.rotina.tile={...c.tile};c.rotina.pav=c.pavimento;
@@ -58,15 +59,16 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     if(!emAbordagem(c))return false;
     const r=c.rotina;
     r.congelada=distanciaGrade(v,c)<=2;
-    if(c.estadoCliente==='conversa_inicial' || c.estadoCliente==='acompanhando_produto')return true;
+    if(c.estadoCliente==='conversa_inicial' || c.estadoCliente==='acompanhando_produto'){velocidadeAtendimento(v,false);return true;}
     const busca=r.comportamentoTeste==='vendedor';
     const ator=busca?c:v,alvo=busca?v:c,mov=busca?movimento:movVendedores;
     // Congela a rotina ociosa, sem trocar ou teleportar um passo em curso.
     if(!v.atendimento){movVendedores.parar(v.contratadoId);movimento.parar(c.contratadoId);}
     v.atendimento=busca?'Aguardando abordagem':'aproximando';
+    velocidadeAtendimento(v,!busca);
     if(!parado(alvo))return true;
     if(distanciaGrade(v,c)===1 && parado(ator)) {
-      c.estadoCliente='conversa_inicial';r.conversaSeg=0;
+      velocidadeAtendimento(v,false);c.estadoCliente='conversa_inicial';r.conversaSeg=0;
       v.atendimento='Orientando cliente';return true;
     }
     if(!parado(ator))return true;

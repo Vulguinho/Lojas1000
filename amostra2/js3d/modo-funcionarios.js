@@ -18,6 +18,8 @@ export function atividadeFuncionario(o, rotina) {
   if (o.estado === 'descansando' || rotina === 'descansando') return 'Descansando';
   if (o.estado === 'repondo' || rotina === 'repondo') return 'Repondo mercadorias';
   if (o.estado === 'organizando' || rotina === 'organizando') return 'Organizando produtos';
+  if(rotina==='patrulhando')return 'Patrulhando';
+  if(rotina==='pausa_patrulha')return 'Pausa na patrulha';
   if (rotina === 'no_posto' || rotina === 'ocioso' || o.estado === 'parado') return 'Disponível';
   return 'Atividade não disponível';
 }

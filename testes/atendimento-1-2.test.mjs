@@ -121,12 +121,13 @@ test('desistência cancela a ordem, sem interromper o próximo par',()=>{
   assert.equal(distanciaGrade(v,b),1);
 });
 
-test('remoção do cliente devolve o vendedor à rotina de posto',()=>{
+test('remoção do cliente devolve o vendedor à patrulha livre',()=>{
   const {v,c,u,clientes,passo,ate}=cena();
   u.reavaliar();
   ate(()=>c.estadoCliente==='sendo_atendido');
   clientes.pop(); passo();
-  ate(()=>u.estadoDe(v)==='no_posto');
+  ate(()=>['patrulhando','pausa_patrulha'].includes(u.estadoDe(v)));
+  assert.equal(u.postoDe(v.contratadoId),null);
 });
 
 test('especialista novo não toma a reserva durante o deslocamento',()=>{

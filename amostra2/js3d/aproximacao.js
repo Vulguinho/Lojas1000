@@ -1,3 +1,4 @@
+import {velocidadeAtendimento} from './velocidade-atendimento.js';
 // D-484. A reserva pertence ao cliente. O vendedor só guarda a fase da rotina.
 export function distanciaGrade(v, c) {
   if (v.transito || c.transito || v.pavimento !== c.pavimento) return Infinity;
@@ -17,6 +18,7 @@ export function criarAproximacao({ movimento, distancia, vendedores, refs, marca
   }
 
   function liberar(v) {
+    velocidadeAtendimento(v,false);
     movimento.parar(v.contratadoId);
     delete v.atendimento;
     v.fixo = false;
@@ -44,6 +46,7 @@ export function criarAproximacao({ movimento, distancia, vendedores, refs, marca
         if (c.estadoCliente === 'sendo_atendido' || marcarAtendimento(c.clienteId, v.contratadoId)) {
           if (v.ordem) movimento.parar(v.contratadoId);
           v.atendimento = 'atendendo';
+          velocidadeAtendimento(v,false);
           r.congelada = true;
           continue;
         }
@@ -67,6 +70,7 @@ export function criarAproximacao({ movimento, distancia, vendedores, refs, marca
         }
         v.atendimento = 'aproximando';
       }
+      velocidadeAtendimento(v,true);
       r.congelada = d <= 2;
     }
     for (const v of equipe) if (v.atendimento && !ocupados.has(v)) liberar(v);

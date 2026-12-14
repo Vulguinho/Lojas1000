@@ -3,14 +3,16 @@
 // a penalidade de D-237/D-247 só existe como dado). Só atribui postos ALCANÇÁVEIS (hoje: mesmo pavimento + caminho existente);
 // `caminhoAte` é o ponto de extensão para quando houver escada. Postos inalcançáveis entram em bloqueio temporário (sem tentar para sempre).
 // Funcionário no posto fica aguardando (`no_posto`) sem passear; sem posto continua ocioso e passeando.
+import { criarPatrulha } from './patrulha-vendedores.js';
 import { ROTINAS } from '../dados/rotinas-trabalho.js';
 
 import { kp } from './tiles-andar.js';
 
-export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminhoAte = null, tilesExtras = () => new Set() }) {
+export function criarRotinas({ loja, movimento, postos, config = ROTINAS, rng = Math.random, caminhoAte = null, tilesExtras = () => new Set() }) {
   const asg = new Map();   // contratadoId -> { postoId, tile, tentativas }
   const bloq = new Map();  // contratadoId -> Map(postoId -> segundos restantes)
   let acumulado = 0;
+  const patrulha=criarPatrulha({loja,movimento,postos,tilesExtras,rng});
   const refs = () => loja.ocupantesRef();
   const igual = (a, b) => a.x === b.x && a.y === b.y;
   // o ocupante está no tile do posto (no pavimento certo)
@@ -26,7 +28,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
   }
   const ocupadoPor = p => { for (const [id, a] of asg) if (a.postoId === p.postoId) return id; return null; };
 
-  const tilesReservados = () => new Set([...asg.values()].map(a => kp(a.pav, a.tile.x, a.tile.y)));
+  const tilesReservados = () => new Set([...asg.values()].map(a => kp(a.pav, a.tile.x, a.tile.y)).concat([...patrulha.tilesReservados()]));
   function escolher(o, soCompativeis) {
     const tomados = new Set([...tilesReservados(), ...tilesExtras()]); // [M5.1] tiles de espera de clientes também ficam fora
     let melhor = null;
@@ -53,6 +55,8 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
 
   // Revalida atribuições existentes e distribui postos livres. Chamada após construir/editar/remover, mudança de equipe e periodicamente.
   function reavaliar() {
+    patrulha.reavaliar();
+    for(const o of refs())if(o.funcao==='vendedor')liberar(o.contratadoId);
     const vivos = new Set(refs().map(o => o.contratadoId));
     for (const id of [...asg.keys()]) if (!vivos.has(id)) liberar(id);
     for (const id of [...bloq.keys()]) if (!vivos.has(id)) bloq.delete(id);
@@ -63,7 +67,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
       if (!p || p.pavimento !== a.pav || !p.acessos.some(t => igual(t, a.tile))) liberar(o.contratadoId);
     }
     const distribuir = soCompativeis => { for (const o of refs()) {
-      if (o.funcao === 'operadora_caixa' || o.atendimento || asg.has(o.contratadoId)) continue;
+      if (o.funcao === 'operadora_caixa' || o.funcao==='vendedor' || o.atendimento || asg.has(o.contratadoId)) continue;
       const m = escolher(o, soCompativeis);
       if (m) asg.set(o.contratadoId, { postoId: m.postoId, tile: m.tile, pav: m.pav, tentativas: 0 });
     } };
@@ -86,6 +90,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
     if (acumulado >= config.reavaliarACadaSeg) { acumulado = 0; reavaliar(); }
     for (const o of refs()) {
       if(o.funcao === 'operadora_caixa'){o.fixo=true;continue;}
+      if(o.funcao==='vendedor'){patrulha.tick(o,dt);continue;}
       const a = asg.get(o.contratadoId);
       if (o.atendimento) { o.fixo = true; continue; }
       o.fixo = !!a; // impede o passeio aleatório de quem tem posto
@@ -101,6 +106,7 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
 
   function estadoDe(o) {
     if (o.atendimento) return o.atendimento;
+    if(o.funcao==='vendedor')return patrulha.estado(o);
     const a = asg.get(o.contratadoId);
     if (!a) return 'ocioso';
     return noPosto(o, a) && !o.proximo ? 'no_posto' : 'deslocando';
@@ -112,5 +118,5 @@ export function criarRotinas({ loja, movimento, postos, config = ROTINAS, caminh
         estrutura: p ? p.estruturaId : null, foraDaEspecialidade: p ? !compat(o, p) : null };
     });
   }
-  return { reavaliar, tick, resumo, estadoDe, distancia, tilesReservados, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
+  return { patrulha, reavaliar, tick, resumo, estadoDe, distancia, tilesReservados, tileDoPosto: postoId => { for (const a of asg.values()) if (a.postoId === postoId) return { ...a.tile, pav: a.pav }; return null; }, postoDe: id => asg.get(id)?.postoId || null };
 }
