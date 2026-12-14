@@ -24,8 +24,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.add_init_script("const real=Math.random;Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
         p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
         def toque(seletor):
-            x,y = p.evaluate("s=>{const el=document.querySelector(s);el.scrollIntoView({inline:'nearest'});const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}",seletor)
-            p.touchscreen.tap(x,y)
+            p.locator(seletor).tap()
         def executar(codigo):
             return p.evaluate('()=>{const t=testeModo;'+codigo+'}')
         def capturar(nome):

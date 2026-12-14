@@ -12,7 +12,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
+export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
@@ -24,12 +24,12 @@ export function criarRecrutamentoUI({ raiz, aoFecharMes, aoMudar = null, ocupant
         <p class="rc-aviso-teste"></p>
         <div class="rc-relogio"><b class="rc-data"></b><button type="button" data-a="dia">+1 dia</button><button type="button" data-a="mes">+1 mês</button><button type="button" data-a="reset">Reiniciar</button></div>
         <div class="rc-modalidades"></div>
-        <p class="rc-msg" aria-live="polite"></p>
+        <p class="rc-financeiro"></p><p class="rc-msg" aria-live="polite"></p>
         <h3>Campanha em andamento</h3><div class="rc-andamento"></div>
         <h3>Candidatos disponíveis</h3><ul class="rc-cands"></ul>
         <h3 class="rc-h-ativa">Equipe Ativa</h3><div class="rc-mov-barra"><button type="button" data-a="passeio"></button></div><ul class="rc-ativa"></ul>
         <h3 class="rc-h-equipe">Contratados</h3><ul class="rc-equipe"></ul>
-        <h3>Pagamentos</h3><ul class="rc-livro"></ul>
+        <h3>Registros do recrutamento (incluem simulações TESTE)</h3><ul class="rc-livro"></ul>
         <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
         <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
@@ -38,13 +38,15 @@ export function criarRecrutamentoUI({ raiz, aoFecharMes, aoMudar = null, ocupant
     </div>`;
   raiz.appendChild(fundo);
   const q = s => fundo.querySelector(s);
-  let rec, cfg, cfgC, aberto = false, log = [];
+  let rec, cfg, cfgC, aberto = false, log = [], confirmacao=null;
 
-  function novo() {
+  function novo(preservar=false) {
+    const anterior=preservar && rec ? rec.estado() : null;
+    confirmacao=null;
     const teste = q('.rc-dados').value === 'teste';
     cfg = teste ? configComValoresTeste() : CONFIG_OFICIAL;
     cfgC = teste ? contratacaoComValoresTeste() : CONTRATACAO_OFICIAL;
-    rec = criarRecrutamento({ aoFecharMes, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
+    rec = criarRecrutamento({ economia, estado:anterior, aoFecharMes, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
     log = []; q('.rc-msg').textContent = '';
     q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade, pesos de raridade, taxas e salário da Lendária abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos, validade e taxas de contratação ainda "A definir"; campanhas e contratações recusam.';
     desenhar();
@@ -81,24 +83,41 @@ export function criarRecrutamentoUI({ raiz, aoFecharMes, aoMudar = null, ocupant
   }
   function desenhar() {
     const st = rec.estado();
+    if(economia) {
+      const financeiro=economia.estado();
+      const pend=financeiro.obrigacoes.filter(o=>o.estado!=='paga').concat(financeiro.folhas.filter(f=>f.estado!=='paga').map(f=>({...f,origem:'salarios-operadoras'})));
+      const saldo=brl(financeiro.saldo/100);
+      q('.rc-financeiro').textContent='Saldo real: '+saldo+
+        '. Obrigações mensais: '+(pend.map(o=>o.origem+' — '+brl(o.centavos/100)+' (mês '+o.mes+', '+o.estado+')').join('; ') || 'nenhuma')+
+        '. Lançamentos reais: '+(financeiro.livro.slice(-4).map(l=>l.origem+' '+brl(l.centavos/100)).join('; ') || 'nenhum')+'. Taxas de vendedores e custos de campanhas oficiais: A definir. A simulação TESTE não desconta esses custos. Salários cadastrados com valor oficial serão cobrados no fechamento; salário da Lendária permanece A definir.';
+    }
     if (aoMudar) aoMudar(st); // M4.6: a loja 3D acompanha a Equipe Ativa
     const pos = Object.fromEntries(ocupantes().map(o => [o.contratadoId, o]));
     q('.rc-data').textContent = `Dia ${st.dia} · Mês ${rec.mes()} (dia ${rec.diaDoMes()}/${cfg.diasPorMes})`;
     const val = (v, f) => v == null ? 'A definir' : f(v);
     q('.rc-modalidades').innerHTML = Object.entries(cfg.modalidades).map(([k, m]) =>
-      `<button type="button" data-mod="${k}"><b>${esc(m.rotulo)}</b><small>${val(m.custo, brl)} · ${val(m.diasParaRevelar, d => d + ' d')} · ${m.pagamento === 'imediato' ? 'paga ao iniciar' : 'cobrada no fechamento'}${m.limitePorMes ? ' · 1/mês' : ''}</small></button>`).join('');
+      `<button type="button" data-mod="${k}" ${!cfg.teste && m.custo==null?'disabled':''}><b>${esc(m.rotulo)}${cfg.teste?' · TESTE sem cobrança':''}</b><small>${val(m.custo, brl)} · ${val(m.diasParaRevelar, d => d + ' d')} · ${m.pagamento === 'imediato' ? 'paga ao iniciar' : 'cobrada no fechamento'}${m.limitePorMes ? ' · 1/mês' : ''}</small></button>`).join('');
+    if(confirmacao?.tipo==='campanha') {
+      const b=document.createElement('button');b.type='button';b.dataset.confirmar='campanha';
+      const m=cfg.modalidades[confirmacao.id];
+      b.textContent='Confirmar campanha por '+brl(m.custo)+(m.pagamento==='fechamento'?' no fechamento mensal':' agora');
+      q('.rc-modalidades').append(b);
+    }
     const and = st.campanhas.find(c => c.estado === 'andamento');
     q('.rc-andamento').textContent = and ? `${cfg.modalidades[and.modalidade].rotulo}: revela no dia ${and.diaRevelacao} (faltam ${and.diaRevelacao - st.dia})` : 'Nenhuma';
     q('.rc-cands').innerHTML = st.candidatos.length ? st.candidatos.map(c => {
       const d = montarExibicao(c.carta), at = d.atributos.map(a => a.nome[0] + a.valor).join(' ');
       return `<li style="--rar:${d.cor}" data-cand="${esc(c.candidatoId)}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<span>${at}</span><small>${esc(cfg.modalidades[c.modalidade].rotulo)} · revelado dia ${c.reveladoEmDia} · expira dia ${c.expiraEmDia}${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
         <small>Taxa ${val(cfgC.taxaPorRaridade[c.carta.raridade], brl)} · salário ${val(cfgC.salarioPorRaridade[c.carta.raridade], v => brl(v) + '/mês')}</small>
-        <button type="button" class="rc-contratar" data-contratar="${esc(c.candidatoId)}">Contratar</button></li>`;
+        <button type="button" class="rc-contratar" data-contratar="${esc(c.candidatoId)}"
+          ${!cfgC.teste && (cfgC.taxaPorRaridade[c.carta.raridade]==null || cfgC.salarioPorRaridade[c.carta.raridade]==null || (economia && cfgC.taxaPorRaridade[c.carta.raridade]*100>economia.saldo()))?'disabled':''}>${cfgC.teste?'Contratar · TESTE sem cobrança':'Contratar'}</button>
+        ${!cfgC.teste && economia && cfgC.taxaPorRaridade[c.carta.raridade]!=null && cfgC.taxaPorRaridade[c.carta.raridade]*100>economia.saldo()?'<small>Saldo insuficiente</small>':''}
+        ${confirmacao?.tipo==='contratar' && confirmacao.id===c.candidatoId?'<button type="button" data-confirmar="contratar">Confirmar contratação por '+brl(cfgC.taxaPorRaridade[c.carta.raridade])+'</button>':''}</li>`;
     }).join('') : '<li class="vazio">Nenhum</li>';
     q('.rc-h-equipe').textContent = `Contratados (${st.contratados.length}/${cfgC.limiteVendedores}) · lista separada da futura Equipe Ativa`;
     q('.rc-equipe').innerHTML = st.contratados.length ? st.contratados.map(h => {
       const d = montarExibicao(h.carta);
-      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Contratado no dia ${h.contratadoEmDia} · taxa paga ${brl(h.taxa)} · salário ${brl(h.salario)}/mês${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}</small>
+      return `<li style="--rar:${d.cor}"><b>${esc(d.raridadeRotulo)}</b> ${esc(d.nome)} · ${esc(d.especialidade)}<small>Contratado no dia ${h.contratadoEmDia} · taxa registrada ${brl(h.taxa)} · salário ${brl(h.salario)}/mês${d.exemplo ? ' · EXEMPLO DE TESTE' : ''}${h.financeiroTeste ? ' · contratação TESTE: taxa sem desconto real' : ''}</small>
         <button type="button" class="rc-escalar" data-escalar="${esc(h.contratadoId)}">${st.equipe.includes(h.contratadoId) ? 'Retirar da equipe' : 'Escalar'}</button>
         <button type="button" class="rc-dispensar" data-dispensar="${esc(h.contratadoId)}">Dispensar (teste)</button></li>`;
     }).join('') : '<li class="vazio">Nenhum</li>';
@@ -120,24 +139,32 @@ export function criarRecrutamentoUI({ raiz, aoFecharMes, aoMudar = null, ocupant
   fundo.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const msg = q('.rc-msg'); msg.textContent = '';
+    if(b.dataset.confirmar) {
+      const c=confirmacao;confirmacao=null;
+      try {
+        if(c?.tipo==='contratar')rec.contratar(c.id);
+        else if(c?.tipo==='campanha')rec.iniciarCampanha(c.id);
+      }catch(er){msg.textContent=er.message;}
+      desenhar();return;
+    }
     if (b.dataset.a === 'chamarcli') { if (clientesUI) { const r = clientesUI.chamar(); if (!r.ok) msg.textContent = r.motivo; } }
     else if (b.dataset.a === 'autocli') { if (clientesUI) clientesUI.definirAuto(!clientesUI.auto()); }
     else if (b.dataset.a === 'passeio') { if (movimento) movimento.passeio(!movimento.passeioLigado()); }
     else if (b.dataset.ir) { const r = movimento ? movimento.ordenarAleatorio(b.dataset.ir) : { ok: false, motivo: 'sem movimentação' }; if (!r.ok) msg.textContent = r.motivo; }
     else if (b.dataset.parar) { if (movimento) movimento.parar(b.dataset.parar); }
-    else if (b.dataset.contratar) { try { rec.contratar(b.dataset.contratar); } catch (er) { msg.textContent = er.message; } }
+    else if (b.dataset.contratar) { try { if(cfgC.teste)rec.contratar(b.dataset.contratar);else confirmacao={tipo:'contratar',id:b.dataset.contratar}; } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.escalar) { try { rec.estado().equipe.includes(b.dataset.escalar) ? rec.retirar(b.dataset.escalar) : rec.escalar(b.dataset.escalar); } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.dispensar) { try { rec.dispensar(b.dataset.dispensar); } catch (er) { msg.textContent = er.message; } }
-    else if (b.dataset.mod) { try { rec.iniciarCampanha(b.dataset.mod); } catch (er) { msg.textContent = er.message; } }
+    else if (b.dataset.mod) { try { if(cfg.teste)rec.iniciarCampanha(b.dataset.mod);else confirmacao={tipo:'campanha',id:b.dataset.mod}; } catch (er) { msg.textContent = er.message; } }
     else if (b.dataset.a === 'dia') log.push(...rec.avancarDia());
     else if (b.dataset.a === 'mes') log.push(...rec.avancarMes());
     else if (b.dataset.a === 'reset') return novo();
     desenhar();
   });
-  q('.rc-dados').addEventListener('change', novo);
+  q('.rc-dados').addEventListener('change', ()=>novo(true));
   let timer = null;
   const abrir = () => { aberto = true; clearInterval(timer); timer = setInterval(atualizarMov, 250); fundo.hidden = false; if (!rec) novo(); else desenhar(); aoMudarClasse(true); };
-  const fechar = () => { aberto = false; clearInterval(timer); fundo.hidden = true; aoMudarClasse(false); };
+  const fechar = () => { confirmacao=null;aberto = false; clearInterval(timer); fundo.hidden = true; aoMudarClasse(false); };
   const aoMudarClasse = v => fundo.classList.toggle('vis', v);
   q('.rc-fechar').addEventListener('click', fechar);
   window.addEventListener('keydown', e => { if (aberto && e.key === 'Escape') fechar(); });

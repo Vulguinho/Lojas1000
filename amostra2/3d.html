@@ -719,7 +719,7 @@ bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (t
 bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
-const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
+const recrUI = criarRecrutamentoUI({ economia, raiz: document.getElementById('app'),
   aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   clientesUI: { resumo: () => rotinaCli.resumo(), chamar: () => rotinaCli.chamar(), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
