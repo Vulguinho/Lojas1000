@@ -23,8 +23,11 @@ const arco = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function orientarPersonagens(equipe, clientes, func3d, cli3d, dt, atendimentosCaixa = []) {
   for (const v of equipe) {
-    const c = v.atendimento && clientes.find(o => o.rotina.vendedorId === v.contratadoId);
-    const perto = c && distanciaGrade(v, c) <= 2;
+    const vinculo=v.postoFixo && atendimentosCaixa.find(a=>a.operadoraId===v.contratadoId);
+    const c = vinculo ? clientes.find(o=>o.clienteId===vinculo.clienteId &&
+      o.estadoCliente==='no_caixa' && !o.proximo && !o.transito) :
+      v.atendimento && clientes.find(o => o.rotina.vendedorId === v.contratadoId);
+    const perto = c && (v.postoFixo ? c.pavimento===v.pavimento : distanciaGrade(v, c) <= 2);
     virar(func3d.objeto(v.contratadoId), v, perto && c, dt);
     if (perto && c.estadoCliente === 'sendo_atendido') {
       virar(cli3d.objeto(c.clienteId), c, v, dt);
