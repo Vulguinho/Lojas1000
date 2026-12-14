@@ -9,7 +9,7 @@ async () => {
  frames(60);
  window.tGestao={
   ponto:()=>{
-   const v=cenaLoja.grupoSuperior.localToWorld(new T.Vector3(10,4.45,3.99)).project(cam);
+   const v=cenaLoja.grupoSuperior.localToWorld(new T.Vector3(12.5,5.5,3.5)).project(cam);
    return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2];
   },
   prepararQuatro:()=>{

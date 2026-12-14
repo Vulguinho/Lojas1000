@@ -158,7 +158,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
     if (!e.isPrimary || e.button !== 0 || bloqueado()) return;
     const r = canvas.getBoundingClientRect();
     const pt = {x:2*(e.clientX-r.left)/r.width-1, y:1-2*(e.clientY-r.top)/r.height};
-    const cid = representacao.selecionarNoPonto(pt,cam,ocupantes());
+    const cid = representacao.selecionarNoPonto(pt,cam,ocupantes(),{largura:r.width,altura:r.height});
     cancelarSaida();
     if (cid != null) toque = { cid, dedo:e.pointerId, x:e.clientX, y:e.clientY, inicio:e.timeStamp };
   });

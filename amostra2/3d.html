@@ -722,6 +722,7 @@ const recrUI = criarRecrutamentoUI({ raiz: document.getElementById('app'),
 // [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
 const gestaoCaixasUI=criarGestaoCaixasUI({
   raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,
+  funcionarioNoPonto:(pt,viewport)=>func3d.selecionarNoPonto(pt,cam,funcLoja.ocupantesRef(),viewport),
   bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   aoMudar:()=>{funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();}
 });

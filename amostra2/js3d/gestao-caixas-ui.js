@@ -1,3 +1,4 @@
+import { retanguloProjetado, avaliarToque } from './selecao-tela.js';
 import * as THREE from './vendor/three.module.min.js';
 
 export function dadosGestaoCaixas(gestao){
@@ -8,7 +9,7 @@ export function dadosGestaoCaixas(gestao){
     mensal:ativos*300,mensalApos:proximo ? (ativos+1)*300 : null,bonus:gestao.bonus()};
 }
 
-export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMudar}){
+export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMudar,funcionarioNoPonto=()=>null}){
   const fundo=document.createElement('div');
   fundo.id='gestaoCaixas';fundo.hidden=true;
   fundo.style.cssText='position:fixed;inset:0;z-index:1600;background:#0006;display:grid;place-items:center;padding:12px';
@@ -17,8 +18,8 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   painel.setAttribute('role','dialog');painel.setAttribute('aria-modal','true');painel.setAttribute('aria-label','Administração dos caixas');
   painel.style.cssText='background:#f5f1e8;color:#172339;max-height:85dvh;overflow:auto;width:min(420px,100%);padding:16px;border-radius:10px;box-sizing:border-box;font:14px sans-serif';
   fundo.append(painel);raiz.append(fundo);
-  let pagina='inicio', toque=null, aberto=false;
-  const fechar=()=>{aberto=false;toque=null;fundo.hidden=true;fundo.style.display='none';};
+  let pagina='inicio', toque=null, aberto=false, gestoDeAbertura=false;
+  const fechar=()=>{gestoDeAbertura=false;aberto=false;toque=null;fundo.hidden=true;fundo.style.display='none';};
   function desenhar(){
     const d=dadosGestaoCaixas(gestao);
     painel.innerHTML='<button type="button" data-acao="fechar" style="float:right;min-width:40px;min-height:36px" aria-label="Fechar administração">×</button><h2>Lojas 1000 · Caixas</h2>';
@@ -67,6 +68,11 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
       if(p.desbloqueado)botao(p.ativo?'Desativar '+p.id:'Ativar '+p.id,p.id);
     }
   }
+  // O click de compatibilidade do toque que abriu o modal não aciona seus botões.
+  fundo.addEventListener('pointerdown',()=>{gestoDeAbertura=false;},true);
+  fundo.addEventListener('click',e=>{
+    if(gestoDeAbertura){gestoDeAbertura=false;e.preventDefault();e.stopImmediatePropagation();}
+  },true);
   painel.addEventListener('click',e=>{
     const acao=e.target.closest('[data-acao]')?.dataset.acao;if(!acao)return;
     if(acao==='fechar'){fechar();return;}
@@ -77,7 +83,7 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   fundo.addEventListener('click',e=>{if(e.target===fundo)fechar();});
   for(const ev of ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'])
     fundo.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
-  document.addEventListener('keydown',e=>{if(aberto && e.key==='Escape')fechar();});
+  document.addEventListener('keydown',e=>{gestoDeAbertura=false;if(aberto && e.key==='Escape')fechar();});
   const ray=new THREE.Raycaster();
   function atingiu(e){
     if(!grupo.visible)return false;
@@ -85,8 +91,15 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
     const r=canvas.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
     const visivel=obj=>{for(let o=obj;o;o=o.parent)if(!o.visible)return false;return true;};
+    const ndc={x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2};
     const hit=ray.intersectObjects(grupo.children,true).find(h=>visivel(h.object) && !h.object.isSprite);
-    return !!hit?.object.userData.caixaFisico;
+    if(hit?.object.userData.registradoraAdministrativa)return true;
+    // O corpo do funcionário tem prioridade sobre a margem administrativa.
+    if(funcionarioNoPonto(ndc,{largura:r.width,altura:r.height})!=null)return false;
+    if(hit?.object.userData.caixaFisico)return true;
+    const admin=grupo.getObjectByName('registradora-administrativa');
+    const area=admin && retanguloProjetado(admin,cam,r.width,r.height);
+    return !!avaliarToque(area,e.clientX-r.left,e.clientY-r.top,10,48);
   }
   canvas.addEventListener('pointerdown',e=>{
     toque=null;
@@ -98,7 +111,7 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,bloqueado,aoMu
   canvas.addEventListener('pointerup',e=>{
     const t=toque;toque=null;
     if(!t || t.id!==e.pointerId || e.timeStamp-t.inicio>450 || bloqueado())return;
-    aberto=true;pagina='inicio';desenhar();fundo.hidden=false;fundo.style.display='grid';
+    gestoDeAbertura=true;aberto=true;pagina='inicio';desenhar();fundo.hidden=false;fundo.style.display='grid';
   },true);
   fechar();
   // Atualiza o painel caso os controles temporários de TESTE mudem a operação.
