@@ -1,6 +1,7 @@
 // Lojas 1000 — M4.4: regras PURAS da contratação de vendedores (sem interface, sem relógio).
 // Operam sobre o estado de recrutamento.js. A lista `contratados` é SEPARADA da futura Equipe Ativa.
-// Sem saldo real: só lançamentos no livro-caixa de testes (não bloqueia por saldo insuficiente).
+// O controlador recrutamento.js valida e debita o saldo antes da contratação oficial.
+// Este módulo puro mantém os registros legados, também usados nas simulações TESTE.
 import { CONTRATACAO_OFICIAL } from '../dados/contratacao.js';
 
 const erro = (msg, extra = {}) => Object.assign(new Error(msg), extra);

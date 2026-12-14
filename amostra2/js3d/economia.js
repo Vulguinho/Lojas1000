@@ -4,7 +4,8 @@ export const SALARIO_OPERADORA = 30000;
 export function criarEconomia({saldoInicial = 1500000, precoOficial = () => null} = {}) {
   if (!Number.isSafeInteger(saldoInicial) || saldoInicial < 0) throw Error('Saldo inicial inválido');
   let saldo = saldoInicial;
-  const livro = new Map(), pagamentos = new Map(), folhas = new Map();
+  const livro = new Map(), pagamentos = new Map(), folhas = new Map(), obrigacoes = new Map();
+  let seqContexto = 0;
   const copia = v => structuredClone(v);
   function registrar({id, origem, centavos, tipo}) {
     if (typeof id !== 'string' || !id || typeof origem !== 'string' || !origem ||
@@ -20,6 +21,28 @@ export function criarEconomia({saldoInicial = 1500000, precoOficial = () => null
     const proximo=saldo+(tipo==='entrada'?centavos:-centavos);
     if (!Number.isSafeInteger(proximo)) throw Error('Saldo fora do limite seguro');
     saldo=proximo;livro.set(id,{id,origem,centavos,tipo});return {ok:true};
+  }
+  function programarDespesa({id, origem, centavos, mes}) {
+    if(typeof id!=='string' || !id || typeof origem!=='string' || !origem ||
+        !Number.isSafeInteger(centavos) || centavos<0 || !Number.isSafeInteger(mes) || mes<1)
+      throw Error('Obrigação inválida');
+    const anterior=obrigacoes.get(id);
+    if(anterior) {
+      if(anterior.origem!==origem || anterior.centavos!==centavos || anterior.mes!==mes)
+        throw Error('Obrigação financeira já utilizada');
+      return copia(anterior);
+    }
+    const o={id,origem,centavos,mes,estado:'programada'};
+    obrigacoes.set(id,o);return copia(o);
+  }
+  function cobrarObrigacoes(mes) {
+    const resultados=[];
+    for(const o of obrigacoes.values()) {
+      if(o.mes>mes || o.estado!=='programada')continue;
+      const r=registrar({...o,tipo:'despesa'});
+      o.estado=r.ok?'paga':'pendente_saldo';resultados.push(copia(o));
+    }
+    return resultados;
   }
   function comprarCaixa(gestao, nivel) {
     if (!Number.isInteger(nivel) || nivel<2 || nivel>4) return {ok:false,motivo:'Nível inválido'};
@@ -56,6 +79,7 @@ export function criarEconomia({saldoInicial = 1500000, precoOficial = () => null
     const folha={mes,ativos,centavos,estado:r.ok?'paga':'pendente_saldo'};
     folhas.set(mes,folha);return copia(folha);
   }
-  return {saldo:()=>saldo,registrar,comprarCaixa,registrarPagamento,fecharMes,
-    estado:()=>({saldo,livro:copia([...livro.values()]),pagamentos:copia([...pagamentos.values()]),folhas:copia([...folhas.values()])})};
+  return {saldo:()=>saldo,registrar,comprarCaixa,registrarPagamento,fecharMes,programarDespesa,cobrarObrigacoes,
+    novoContexto:(id=null)=>{if(Number.isSafeInteger(id) && id>0){seqContexto=Math.max(seqContexto,id);return id;}return ++seqContexto;},
+    estado:()=>({saldo,obrigacoes:copia([...obrigacoes.values()]),livro:copia([...livro.values()]),pagamentos:copia([...pagamentos.values()]),folhas:copia([...folhas.values()])})};
 }

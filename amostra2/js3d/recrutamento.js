@@ -18,12 +18,23 @@ const completar = e => {
   return st;
 }; // aceita estados salvos antes da M4.4
 
-export function criarRecrutamento({ aoFecharMes = () => {}, config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
+export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
   let st = estado ? completar(structuredClone(estado)) : novoEstado();
+  if(economia)st.financeiroId=economia.novoContexto(st.financeiroId);
+  const chave = id => 'recr-'+st.financeiroId+'-'+id;
+  const centavos = valor => {
+    if(!Number.isFinite(valor) || valor<0 || !Number.isSafeInteger(Math.round(valor*100)) ||
+       Math.abs(valor*100-Math.round(valor*100))>1e-6)throw erro('Valor financeiro inválido');
+    return Math.round(valor*100);
+  };
+  const pagar = (id, origem, valor) => {
+    const r=economia.registrar({id:chave(id),origem,centavos:centavos(valor),tipo:'despesa'});
+    if(!r.ok)throw erro(r.motivo);
+  };
   const dpm = config.diasPorMes;
   const mesDe = d => Math.floor((d - 1) / dpm) + 1;
   const fimDeMes = d => d % dpm === 0;
-  const geradorDe = (prefixoId, modalidade) => criarGeradorCartas({ rng, pesos, prefixoId, ...(personagens ? { personagens } : {}) });
+  const geradorDe = (prefixoId, modalidade, pesosCampanha=pesos) => criarGeradorCartas({ rng, pesos:pesosCampanha, prefixoId, ...(personagens ? { personagens } : {}) });
 
   function iniciarCampanha(modalidade) {
     const m = config.modalidades[modalidade];
@@ -37,10 +48,17 @@ export function criarRecrutamento({ aoFecharMes = () => {}, config = CONFIG_OFIC
     if (m.limitePorMes != null && st.campanhas.filter(c => c.modalidade === modalidade && mesDe(c.diaInicio) === mes).length >= m.limitePorMes)
       throw erro(`${m.rotulo}: limite de ${m.limitePorMes} por mês já atingido no mês ${mes}`);
     geradorDe('x', modalidade).validarModalidade(modalidade); // recusa se alguma probabilidade for "A definir"
-    const c = { id: ++st.seqCampanha, modalidade, diaInicio: st.dia, diaRevelacao: st.dia + m.diasParaRevelar, estado: 'andamento', custo: m.custo, pagamento: m.pagamento };
+    // Todas as validações de campanha e geração antecedem qualquer cobrança.
+    const financeiroTeste=!!config.teste;
+    const idCampanha=st.seqCampanha+1;
+    if(economia && !financeiroTeste) {
+      if(m.pagamento==='imediato')pagar('campanha-'+idCampanha,'campanha-'+modalidade,m.custo);
+      else economia.programarDespesa({id:chave('campanha-'+idCampanha),origem:'campanha-'+modalidade,centavos:centavos(m.custo),mes});
+    }
+    const c = { regrasGeracao:{pesos:structuredClone(pesos),validadeOfertaDias:config.validadeOfertaDias}, financeiroTeste, id: ++st.seqCampanha, modalidade, diaInicio: st.dia, diaRevelacao: st.dia + m.diasParaRevelar, estado: 'andamento', custo: m.custo, pagamento: m.pagamento };
     st.campanhas.push(c);
     if (m.pagamento === 'imediato') st.livro.push({ tipo: 'debito', origem: 'imediato', campanhaId: c.id, valor: m.custo, dia: st.dia, mes, descricao: `${m.rotulo} (pago ao iniciar)` });
-    else st.programadas.push({ campanhaId: c.id, valor: m.custo, mesCobranca: mes, paga: false, descricao: `${m.rotulo} (cobrada no fechamento do mês ${mes})` });
+    else st.programadas.push({ campanhaId: c.id, valor: m.custo, mesCobranca: mes, paga: false, financeiroTeste, financeiroId:chave('campanha-'+c.id), descricao: `${m.rotulo} (cobrada no fechamento do mês ${mes})` });
     return structuredClone(c);
   }
 
@@ -49,19 +67,38 @@ export function criarRecrutamento({ aoFecharMes = () => {}, config = CONFIG_OFIC
     if (fimDeMes(st.dia)) { // fechamento do mês que acaba de terminar
       const mes = mesDe(st.dia);
       for (const p of st.programadas.filter(x => !x.paga && x.mesCobranca <= mes)) {
+        if(economia && p.financeiroTeste!==true) {
+          // Dados antigos sem origem oficial comprovada não geram cobrança.
+          const origem=st.campanhas.find(c=>c.id===p.campanhaId);
+          if(origem?.financeiroTeste===false) {
+            economia.cobrarObrigacoes(mes);
+            const o=economia.estado().obrigacoes.find(o=>o.id===p.financeiroId);
+            if(o?.estado!=='paga') {p.pendenteSaldo=true;continue;}
+          } else {p.pendenteDefinicao=true;continue;}
+        }
         p.paga = true;
         st.livro.push({ tipo: 'debito', origem: 'fechamento', campanhaId: p.campanhaId, valor: p.valor, dia: st.dia, mes, descricao: p.descricao });
         ev.push({ tipo: 'cobranca', dia: st.dia, mes, campanhaId: p.campanhaId, valor: p.valor });
       }
       aoFecharMes(mes);
+      if(economia) {
+        for(const h of st.contratados.filter(h=>h.funcao!=='operadora_caixa')) {
+          // Salário cadastrado aprovado; não converte salário fictício da Lendária.
+          const oficial=CONTRATACAO_OFICIAL.salarioPorRaridade[h.raridade];
+          if(h.salario==null || oficial==null || h.salario!==oficial)continue;
+          economia.programarDespesa({id:chave('salario-'+h.contratadoId+'-mes-'+mes),
+            origem:'salario-vendedor',centavos:centavos(h.salario),mes});
+        }
+        economia.cobrarObrigacoes(mes);
+      }
       ev.push(...ctr.lancarFolha(st, mes)); // salários de quem está contratado
     }
     st.dia++;
     for (const c of st.candidatos.filter(x => x.expiraEmDia <= st.dia)) ev.push({ tipo: 'expiracao', dia: st.dia, candidatoId: c.candidatoId, campanhaId: c.campanhaId });
     st.candidatos = st.candidatos.filter(x => x.expiraEmDia > st.dia);
     for (const c of st.campanhas.filter(x => x.estado === 'andamento' && x.diaRevelacao <= st.dia)) {
-      const lote = geradorDe(`cand-c${c.id}`, c.modalidade).gerarLote(c.modalidade, config.candidatosPorCampanha);
-      for (const carta of lote) st.candidatos.push({ candidatoId: carta.cartaId, campanhaId: c.id, modalidade: c.modalidade, carta, reveladoEmDia: st.dia, expiraEmDia: st.dia + config.validadeOfertaDias });
+      const lote = geradorDe(`cand-c${c.id}`, c.modalidade,c.regrasGeracao ? c.regrasGeracao.pesos : pesos).gerarLote(c.modalidade, config.candidatosPorCampanha);
+      for (const carta of lote) st.candidatos.push({ candidatoId: carta.cartaId, campanhaId: c.id, modalidade: c.modalidade, carta, reveladoEmDia: st.dia, expiraEmDia: st.dia + (c.regrasGeracao?.validadeOfertaDias ?? config.validadeOfertaDias) });
       c.estado = 'concluida'; c.diaConcluida = st.dia;
       ev.push({ tipo: 'revelacao', dia: st.dia, campanhaId: c.id, modalidade: c.modalidade, candidatos: lote.map(x => x.cartaId) });
     }
@@ -79,7 +116,14 @@ export function criarRecrutamento({ aoFecharMes = () => {}, config = CONFIG_OFIC
   }
 
   // M4.4: contratação (a lista de contratados é separada da futura Equipe Ativa)
-  const contratar = candidatoId => ctr.contratar(st, candidatoId, contratacao, mesDe);
+  const contratar = candidatoId => {
+    const {taxa}=ctr.validarContratacao(st,candidatoId,contratacao);
+    if(economia && !contratacao.teste)pagar('contratacao-'+candidatoId,'contratacao-vendedor',taxa);
+    const h=ctr.contratar(st,candidatoId,contratacao,mesDe);
+    const registro=st.contratados.find(c=>c.contratadoId===h.contratadoId);
+    registro.financeiroTeste=!!contratacao.teste;
+    return structuredClone(registro);
+  };
   const dispensar = contratadoId => structuredClone(ctr.dispensar(st, contratadoId));
 
   // M4.5: Equipe Ativa = referências a contratados (contratar não escala automaticamente)
@@ -90,7 +134,7 @@ export function criarRecrutamento({ aoFecharMes = () => {}, config = CONFIG_OFIC
     escalar, retirar, resumoEquipe: () => eq.resumoEquipe(st),
     contratar, dispensar, contratacao: () => contratacao,
     iniciarCampanha, avancarDia, avancarDias, avancarMes, simularRetiradaIsolada,
-    estado: () => structuredClone(st), serializar: () => JSON.stringify(st), restaurar: json => { st = completar(JSON.parse(json)); },
+    estado: () => structuredClone(st), serializar: () => JSON.stringify(st), restaurar: json => { st = completar(JSON.parse(json));if(economia)st.financeiroId=economia.novoContexto(st.financeiroId); },
     mes: () => mesDe(st.dia), diaDoMes: () => ((st.dia - 1) % dpm) + 1, config: () => config,
   };
 }
