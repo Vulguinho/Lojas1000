@@ -5,6 +5,19 @@ Branch funcional [feat/ondas-clientes-2-8](https://github.com/Vulguinho/Lojas100
 
 **Atenção à origem das regras.** A cópia do GDD nesta branch termina em D-502. Consultar o [GDD oficial na main](https://github.com/Vulguinho/Lojas1000/blob/main/gdd/GDD_v1.1.md), seção 17. Na conferência, `main` estava em `7834f81090ee126e505e045f8f46b8193c1f3aa8`, até D-517. Não substituir esse documento pela cópia local. A main sozinha não reproduz a versão jogável.
 
+## Aprovação funcional da Etapa 2.8 (15/12/2026)
+
+Validada no celular pelo responsável sobre o commit `0b4a157` (prévia privada no Artifact). **Aprovada funcionalmente.**
+- Caminhada `dinamico145475` (×1,45475): aprovada, manter.
+- Paciência: parece um pouco alta; valor atual (45 s de TESTE) preservado para balanceamento futuro.
+- 25 clientes: referência de TESTE agradável, não quantidade fixa do jogo.
+- Ondas: satisfatórias, manter por ora. Expediente de 210 s, encerramento e saída física: funcionaram.
+- Patrulha de vendedores observada; exposições compartilhadas devem ser preservadas.
+- **Ideia futura (NÃO implementar):** testar breve redução de chegadas após o pico, para observar os funcionários em rotina.
+- GDD e `main` não alterados. Branch de continuidade: `feat/ondas-clientes-2-8`.
+
+**Próxima etapa: 2.9 — Rotinas Espontâneas dos Funcionários** (proposta de implementação aguardando aprovação; nada implementado).
+
 ## Mapa atual da Amostra 2 3D
 
 `amostra2/3d.html` conecta a cena, os controles e os ciclos de atualização. Configurações ficam em `amostra2/dados/`, estilos em `amostra2/css/` e os módulos abaixo em `amostra2/js3d/`. Preservar Amostra 1, SVG original, arquivos compartilhados e planta dos dois pisos.
