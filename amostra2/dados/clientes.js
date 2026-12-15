@@ -13,10 +13,13 @@ export const TIPOS_CLIENTE = {
 export const ESTADOS_CLIENTE = ['chegando', 'procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa', 'sendo_atendido', 'aguardando_abordagem', 'procurando_vendedor', 'conversa_inicial', 'acompanhando_produto', 'resultado', 'saindo', 'indo_ao_caixa', 'aguardando_caixa', 'aguardando_operadora', 'indo_ao_posto_caixa', 'no_caixa'];
 export const ESTADOS_CLIENTE_RESERVADOS = ['satisfeito', 'insatisfeito'];
 
+export const FATOR_PACIENCIA_TESTE = 0.75;
+export const pacienciaInicialTeste = baseSeg => baseSeg * FATOR_PACIENCIA_TESTE;
+
 export const CLIENTES = {
   teste: true,
   velocidadeTilesPorSegundo: 1.5,  // TESTE (o GDD não define; o VIP andará mais devagar no futuro)
-  pacienciaSeg: 60,                // TESTE: tempo total até desistir e sair, sem ser atendido
+  pacienciaSeg: pacienciaInicialTeste(60),                // TESTE: tempo total até desistir e sair, sem ser atendido
   maxSimultaneos: 8,               // TESTE
   chegadaAutomatica: { ligadaInicial: false, intervaloSeg: 8 }, // TESTE; desligada por padrão
   esperaRetentativaSeg: 1,         // intervalo entre buscas de setor / tentativas de sair

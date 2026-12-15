@@ -1,0 +1,78 @@
+import {gerarAgendaOndas} from './agendamento-ondas.js';
+import {JANELA_EXPEDIENTE as J,LABORATORIO_FLUXO_TESTE as C} from '../dados/ondas-clientes-teste.js';
+export const rngDiaTeste=semente=>()=>{semente=(Math.imul(1664525,semente)+1013904223)>>>0;return semente/4294967296;};
+// D-517: relógio TESTE; eventos adiados NÃO representam fila externa D-444.
+export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,config=C,
+ iniciarOperacao=()=>{},encerrarOperacao=()=>{},clientesRestantes=()=>0,
+ consolidar=()=>({}),aoVoltar=()=>{}}){
+ let estado='inativo',tempo=0,agenda=[],indice=0,pendentes=[],registros=[];
+ let ultimaConfig=null,anterior=null,proximaTentativa=0,admissoesEncerradas=false,seq=0;
+ let dadosInicio=null,fechamento=null;
+ const podeIniciar=()=>estado==='inativo'||estado==='organizando';
+ const podeVoltar=()=>estado==='organizando';
+ function despachar(){
+  while(indice<agenda.length&&agenda[indice].segundo<=tempo)pendentes.push({...agenda[indice++],tentativas:0});
+  if(!pendentes.length||tempo<proximaTentativa)return;
+  const e=pendentes[0],res=emitir({cenarioId:seq,eventoId:e.id,agendadoEm:e.segundo,segundo:tempo});
+  e.tentativas++;proximaTentativa=tempo+config.intervaloTentativaSeg;
+  if(res?.ok){pendentes.shift();registros.push({...e,estado:'entrou',clienteId:res.clienteId,registradoEm:tempo});}
+  else e.motivo=res?.motivo??'Entrada indisponível';
+ }
+ function iniciar({total,modo='ondas',semente=1,velocidade=1}={}){
+  if(!podeIniciar())throw Error('Finalize o turno atual após a saída dos clientes');
+  if(!Number.isSafeInteger(total)||total<0||total>config.maxEventos)throw Error('Informe um total inteiro entre 0 e '+config.maxEventos+' (TESTE)');
+  if(!['regular','ondas'].includes(modo)||velocidade!==1||!Number.isSafeInteger(semente)||semente<1)throw Error('Configuração TESTE inválida');
+  const nova=modo==='ondas'?gerarAgendaOndas(total,{rng:rngDiaTeste(semente)}):
+   Array.from({length:total},(_,i)=>Object.freeze({id:i+1,segundo:i*(J.fimChegadas-J.inicioChegadas)/total}));
+  if(anterior===null)anterior=autoLegado();
+  definirAutoLegado(false);agenda=nova;indice=0;pendentes=[];registros=[];
+  tempo=0;estado='executando';proximaTentativa=0;admissoesEncerradas=false;seq++;
+  ultimaConfig={total,modo,semente,velocidade:1};fechamento=null;
+  dadosInicio=iniciarOperacao();despachar(); // primeira tentativa no próprio toque, sem janela de preparo.
+ }
+ function encerrarAdmissoes(){
+  if(admissoesEncerradas)return;
+  admissoesEncerradas=true;
+  for(const e of pendentes)registros.push({...e,estado:'nao_entrou',motivo:e.motivo??'Fim das chegadas TESTE',registradoEm:tempo});
+  for(const e of agenda.slice(indice))registros.push({...e,estado:'nao_entrou',motivo:'Fim das chegadas TESTE',registradoEm:tempo});
+  pendentes=[];indice=agenda.length;
+ }
+ function verificarSaidas(){
+  if(estado==='encerrando'&&clientesRestantes()===0)estado='pronto_finalizar';
+ }
+ function avancar(dtReal){
+  if(!Number.isFinite(dtReal)||dtReal<0)throw Error('Delta de tempo inválido');
+  if(estado==='pausado')return 0;
+  if(estado==='encerrando'){verificarSaidas();return dtReal;}
+  if(estado!=='executando')return dtReal;
+  const dtSim=Math.min(dtReal,J.duracao-tempo);
+  tempo=Math.min(J.duracao,tempo+dtSim);if(J.duracao-tempo<1e-7)tempo=J.duracao;
+  if(tempo>=J.fimChegadas-1e-7){
+   encerrarAdmissoes();estado='encerrando';encerrarOperacao();verificarSaidas();
+  }else despachar();
+  return dtSim;
+ }
+ function finalizar(){
+  verificarSaidas();
+  if(estado!=='pronto_finalizar')throw Error('Aguarde os 210 segundos e a saída física de todos os clientes');
+  const resultados=consolidar(dadosInicio);
+  fechamento={cenarioId:seq,tempo,config:{...ultimaConfig},entraram:registros.filter(e=>e.estado==='entrou').length,
+   naoEntraram:registros.filter(e=>e.estado==='nao_entrou').length,resultados:structuredClone(resultados)};
+  estado='organizando';return structuredClone(fechamento);
+ }
+ function voltarAoLegado(){
+  if(estado==='inativo')return;
+  if(!podeVoltar())throw Error('Finalize o turno antes de voltar ao fluxo legado');
+  aoVoltar();estado='inativo';definirAutoLegado(anterior??false);anterior=null;
+ }
+ const resumo=()=>({estado,tempo,velocidade:1,config:ultimaConfig&&{...ultimaConfig},
+  previstos:agenda.length,futuros:agenda.length-indice,adiados:pendentes.length,
+  entraram:registros.filter(r=>r.estado==='entrou').length,
+  naoEntraram:registros.filter(r=>r.estado==='nao_entrou').length,cancelados:0,
+  clientesRestantes:clientesRestantes(),fechamento:fechamento&&structuredClone(fechamento),
+ });
+ function alternarPausa(){if(estado==='executando')estado='pausado';else if(estado==='pausado')estado='executando';}
+ return {iniciar,avancar,finalizar,verificarSaidas,podeIniciar,podeVoltar,alternarPausa,
+  pausado:()=>estado==='pausado',voltarAoLegado,resumo,selecionado:()=>estado!=='inativo',
+  agenda:()=>agenda.map(e=>({...e})),registros:()=>registros.map(e=>({...e}))};
+}

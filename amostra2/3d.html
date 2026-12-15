@@ -52,11 +52,13 @@ import { persistenciaMelhorias } from './js3d/melhorias-caixas.js';
 import { criarOperadorasFixas } from './js3d/operadoras-fixas.js';
 import { criarFuncionariosLoja } from './js3d/funcionarios-loja.js';
 import { criarFuncionarios3D } from './js3d/funcionarios-3d.js';
+import { criarCaminhadaTeste } from './js3d/caminhada-teste.js';
 import { criarMovimentoLoja } from './js3d/movimento-loja.js';
 import { ligacaoEscada, criarLotacaoSuperior } from './js3d/tiles-andar.js';
 import { criarPostosTrabalho } from './js3d/postos-trabalho.js';
 import { criarRotinas } from './js3d/rotinas-funcionarios.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
+import { criarCenarioFluxoTeste } from './js3d/cenario-fluxo-teste.js';
 import { criarRotinaClientes } from './js3d/rotina-clientes.js';
 import { criarClientes3D } from './js3d/clientes-3d.js';
 import { orientarPersonagens } from './js3d/orientacao.js';
@@ -189,12 +191,28 @@ const clientes = criarClientesLoja({ base: funcLoja, fila: dados.superior.fila, 
 const LIGACOES_ESCADA = ligacaoEscada(dados.terreo.escada, dados.superior.chegada); // [M5.2] pé da escada (térreo) ↔ chegada (superior)
 const lotacao = criarLotacaoSuperior(funcLoja, LIGACOES_ESCADA,
   () => [...funcLoja.ocupantesRef(), ...clientes.ocupantesRef()]);
-const movLoja = criarMovimentoLoja({ loja: funcLoja, lotacao, ligacoes: LIGACOES_ESCADA });
-const movCli = criarMovimentoLoja({ loja: clientes.loja, lotacao, ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
+const caminhadaTeste = criarCaminhadaTeste();
+const movLoja = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multiplicador, loja: funcLoja, lotacao, ligacoes: LIGACOES_ESCADA });
+const movCli = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multiplicador, loja: clientes.loja, lotacao, ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
 const rotinaCli = criarRotinaClientes({ clientes, aoPagar:economia.registrarPagamento, bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const fluxoTeste = criarCenarioFluxoTeste({
+  iniciarOperacao:()=>{
+    rotinaCli.iniciarTurnoTeste();
+    return {negociacoes:rotinaCli.resultados().map(r=>r.clienteId),pagamentos:rotinaCli.caixas?.pagamentos().map(p=>p.id)??[]};
+  },
+  encerrarOperacao:()=>rotinaCli.encerrarTurnoTeste(),clientesRestantes:()=>clientes.ocupantesRef().length,
+  consolidar:inicio=>{
+    rotinaCli.organizarTurnoTeste();
+    return {negociacoes:rotinaCli.resultados().filter(r=>!inicio.negociacoes.includes(r.clienteId)),
+      pagamentos:rotinaCli.caixas?.pagamentos().filter(p=>!inicio.pagamentos.includes(p.id))??[],
+      encerramentos:rotinaCli.encerramentos(),pendencias:['Calendário oficial','Sistema de reputação','D-443','Fila externa']};
+  },
+  aoVoltar:()=>rotinaCli.liberarTurnoTeste(),
+  emitir:()=>rotinaCli.chamar(),autoLegado:rotinaCli.automatico,definirAutoLegado:rotinaCli.definirAutomatico
+});
 const clientes3d = criarClientes3D({ atendimentosCaixa:()=>rotinaCli.caixas?.atendimentos() || [], objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
@@ -719,10 +737,10 @@ bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (t
 bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
-const recrUI = criarRecrutamentoUI({ economia, raiz: document.getElementById('app'),
+const recrUI = criarRecrutamentoUI({ caminhadaTeste, economia, raiz: document.getElementById('app'),
   aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
-  clientesUI: { resumo: () => rotinaCli.resumo(), chamar: modo => rotinaCli.chamar(modo), auto: () => rotinaCli.automatico(), definirAuto: v => rotinaCli.definirAutomatico(v) } });
+  fluxoTeste, clientesUI: { resumo: () => rotinaCli.resumo(), chamar: modo => fluxoTeste.selecionado()?{ok:false,motivo:'Use o total configurado do turno TESTE; chamadas extras estão bloqueadas.'}:rotinaCli.chamar(modo), auto: () => rotinaCli.automatico(), definirAuto: v => { if(fluxoTeste.selecionado()){if(!fluxoTeste.podeVoltar())return;fluxoTeste.voltarAoLegado();}rotinaCli.definirAutomatico(v); } } });
 // [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
 const gestaoCaixasUI=criarGestaoCaixasUI({
   raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,economia,
@@ -799,18 +817,23 @@ let tQuadroAnterior = performance.now();
 function animar() {
   requestAnimationFrame(animar);
   const agora = performance.now();
-  const dt = Math.min(0.05, (agora - tQuadroAnterior) / 1000);
+  const dtReal = Math.max(0, (agora - tQuadroAnterior) / 1000);
+  const dt = Math.min(0.05, dtReal);
   tQuadroAnterior = agora;
-  rotinas.tick(dt); rotinaCli.tick(dt); movLoja.tick(dt); movCli.tick(dt);
-  rotinaCli.aproximar();
+  const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
+  if(!fluxoTeste.pausado()){
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim);
+    rotinaCli.aproximar();
+  }
+  fluxoTeste.verificarSaidas();
   const fixasAgora=operadorasFixas.ocupantes();
   const fixasNaLoja=funcLoja.ocupantesRef().filter(o=>o.postoFixo);
   if(fixasAgora.length!==fixasNaLoja.length || fixasAgora.some(o=>!fixasNaLoja.includes(o))){
     funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
   }
-  cenaLoja.atualizarPorta(dt, funcLoja.ocupantesRef());
+  cenaLoja.atualizarPorta(dtSim, funcLoja.ocupantesRef());
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
-  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dt, rotinaCli.caixas?.atendimentos());
+  orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dtSim, rotinaCli.caixas?.atendimentos());
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {
@@ -896,6 +919,8 @@ window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
+window.__fluxoTesteRef = fluxoTeste;
+window.__caminhadaTesteRef = caminhadaTeste;
 window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;

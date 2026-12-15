@@ -21,7 +21,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         erros = []
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
-        p.add_init_script("const real=Math.random;Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
+        p.add_init_script("let seed=260514;const real=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
         p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?debug')
         print(w,h,p.evaluate(teste),flush=True)
         assert not erros, erros

@@ -10,7 +10,7 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const chave = (x, y) => x + ',' + y;
 const CUSTO_ESCADA = 4; // peso de cada troca de pavimento no planejamento (prefere caminhos sem escada quando há empate)
 
-export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.random, lotacao, ligacoes = [] }) {
+export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.random, lotacao, ligacoes = [], multiplicadorCaminhada = () => 1 }) {
   let passeioOn = !!config.passeio.ligadoInicial;
   const refs = () => loja.ocupantesRef();
   const get = id => refs().find(o => o.contratadoId === id) || null;
@@ -164,7 +164,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
 
   function avancar(o, dt, ev) {
     if (o.transito) { avancarEscada(o, dt, ev); return; }
-    const vel = config.velocidadeTilesPorSegundo * (o.fatorVelocidade || 1); // fator individual opcional (cliente observando)
+    const vel = config.velocidadeTilesPorSegundo * (o.fatorVelocidade || 1) * multiplicadorCaminhada(o); // fator individual opcional (cliente observando)
     let orcamento = vel * dt;
     for (let guarda = 0; guarda < 1000; guarda++) {
       if (!o.proximo) {

@@ -103,5 +103,13 @@ export function criarCaixas({clientes, equipe, movimento, iniciarSaida, postos, 
       break;
     }
   }
-  return {tick, atendimentos:()=>[...vinculos].map(([operadoraId,b])=>({operadoraId,clienteId:b.clienteId})),pagamentos:()=>structuredClone(pagamentos),fila:()=>fila.map(c=>c.clienteId)};
+  // Encerramento D-517: desfaz a reserva, sem concluir ou creditar compra interrompida.
+  function retirarCliente(clienteId){
+    for(let i=fila.length-1;i>=0;i--)if(fila[i].clienteId===clienteId)fila.splice(i,1);
+    for(const [id,b] of vinculos)if(b.clienteId===clienteId){
+      const v=equipe().find(v=>v.contratadoId===id);if(v)delete v.caixaAtividade;
+      vinculos.delete(id);
+    }
+  }
+  return {tick, retirarCliente, atendimentos:()=>[...vinculos].map(([operadoraId,b])=>({operadoraId,clienteId:b.clienteId})),pagamentos:()=>structuredClone(pagamentos),fila:()=>fila.map(c=>c.clienteId)};
 }

@@ -55,7 +55,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             novo=p.evaluate('__camEstado.azimute')
             assert (novo-az)*direcao>.1
             az=novo
-        p.wait_for_timeout(180)
+        # Assentar o gesto CDP antes do próximo toque nativo; não avança a simulação.
+        p.wait_for_timeout(500)
         toque('.mf-carta:nth-child(2)')
         p.wait_for_function('__modoFuncionariosRef.estado().contratadoId===2',polling=20,timeout=3000)
         executar("t.frames(40);t.foco(2)")

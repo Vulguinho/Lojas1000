@@ -1,3 +1,4 @@
+import {CLIENTES as limitesCliente} from '../amostra2/dados/clientes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarFuncionariosLoja } from '../amostra2/js3d/funcionarios-loja.js';
@@ -29,7 +30,7 @@ function cena(origem = 'terreo', destino = 'terreo') {
   function cliente(x,y=6) {
     const tile={x,y}, id='cli-'+clientes.length;
     const c={ clienteId:id, contratadoId:id, pavimento:destino, tile, estadoCliente:'aguardando_atendimento',
-      rotina:{ tile, postoId:'sofa', pav:destino, paciencia:60, circular:100, bloqueios:new Map() } };
+      rotina:{ tile, postoId:'sofa', pav:destino, paciencia:limitesCliente.pacienciaSeg, circular:100, bloqueios:new Map() } };
     clientes.push(c);
     return c;
   }
@@ -132,7 +133,7 @@ test('remoção do cliente devolve o vendedor à patrulha livre',()=>{
 
 test('especialista novo não toma a reserva durante o deslocamento',()=>{
   const {v,c,vendedor,passo,ate}=cena();
-  c.rotina.paciencia=29;
+  c.rotina.paciencia=limitesCliente.pacienciaSeg/2-1;
   v.especialidade='portatil';
   passo();
   vendedor(8);

@@ -1,3 +1,4 @@
+import {CLIENTES as limitesCliente} from '../amostra2/dados/clientes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { iniciarNegociacao, avancarNegociacao } from '../amostra2/js3d/negociacao.js';
@@ -60,7 +61,7 @@ function cena(pavimento, sortearVenda = () => 0.5) {
     const tile = {x:3,y:4};
     const c = { tipo:'premium', clienteId:id, contratadoId:id, tile, pavimento,
       estadoCliente:'aguardando_atendimento', rotina:{ tile, postoId:'sofa', pav:pavimento,
-        paciencia:29, circular:100, bloqueios:new Map() } };
+        paciencia:limitesCliente.pacienciaSeg/2-1, circular:100, bloqueios:new Map() } };
     lista.push(c);
     return c;
   }
@@ -128,7 +129,7 @@ for (const piso of ['terreo', 'superior']) {
     assert.equal(c.rotina.negociacao.fala, null);
     r.tick(11.95);
     assert.equal(c.rotina.vendedorId, 1);
-    assert.equal(c.rotina.paciencia, 29);
+    assert.equal(c.rotina.paciencia, limitesCliente.pacienciaSeg/2-1);
     assert.equal(v.atendimento, 'atendendo');
     assert.equal(lista.length, 1);
     assert.deepEqual(r.resultados(), []);

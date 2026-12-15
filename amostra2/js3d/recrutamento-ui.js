@@ -1,5 +1,8 @@
 // Lojas 1000 — M4.3–M4.7: tela de TESTES das campanhas, contratação, Equipe Ativa, presença e movimentação na loja (separada do HUD oficial).
 // Só exibe e aciona js3d/recrutamento.js. A lista de contratados é separada da futura Equipe Ativa.
+import { fluxoDiarioTeste, sementeDadoTeste } from './fluxo-diario-teste.js';
+import { rngDiaTeste } from './cenario-fluxo-teste.js';
+import { LABORATORIO_FLUXO_TESTE as LAB } from '../dados/ondas-clientes-teste.js';
 import { criarRecrutamento } from './recrutamento.js';
 import { montarExibicao } from './cartas-funcionarios.js';
 import { CONFIG_OFICIAL } from '../dados/campanhas-recrutamento.js';
@@ -12,7 +15,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
+export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, fluxoTeste = null, economia = null, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
@@ -32,7 +35,29 @@ export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMuda
         <h3>Registros do recrutamento (incluem simulações TESTE)</h3><ul class="rc-livro"></ul>
         <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
+        <label class="rc-caminhada-label">Caminhada · TESTE <select class="rc-caminhada"><option value="normal">Original · ×1,00</option><option value="dinamico">Dinâmico anterior · ×1,15</option><option value="dinamico13225">Dinâmico · ×1,3225</option><option value="dinamico145475">Novo · ×1,45475</option></select></label>
         <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><label>Abordagem · TESTE <select class="rc-abordagem"><option value="automatico">Comportamento: Automático (TESTE)</option><option value="produto">A — Procurar produto</option><option value="aguardar">B — Aguardar abordagem</option><option value="vendedor">C — Procurar vendedor</option></select></label><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
+        <fieldset class="rc-ondas"><legend>Fluxo por expediente · TESTE isolado</legend>
+          <p>D-443 com dados manuais, sem calendário ou fila externa. O fluxo legado de 8 s permanece no botão acima.</p>
+          <label>Comparação <select class="rc-ondas-modo"><option value="ondas">Ondas (TESTE)</option><option value="regular">Regular normalizado (TESTE)</option></select></label>
+          <p>Regular distribui o mesmo total desde 0:00 até 3:30; não substitui a configuração do fluxo legado.</p>
+          <label>Total de clientes · TESTE <select class="rc-ondas-total">${LAB.cenariosEarlyGame.map(n=>`<option value="${n}"${n===LAB.totalInicial?' selected':''}>${n} clientes</option>`).join('')}<option value="variavel">Variável · D-443</option></select></label>
+          <div class="rc-d443" hidden>
+            <p>Simulação isolada. Informe os dados do cenário. O total será arredondado ao inteiro mais próximo (TESTE).</p>
+            ${Object.entries({coracoes:'Corações completos',diferentes:'Produtos diferentes',comuns:'Tipos comuns',premium:'Tipos premium'}).map(([id,t])=>`<label>${t} <input type="number" min="0" step="1" class="rc-${id}"></label>`).join('')}
+            <label>Estágio <select class="rc-estagio"><option value="">Escolha</option><option>1</option><option>2</option><option>3</option></select></label>
+            <label><input type="checkbox" class="rc-evento"> Dia de evento</label>
+          </div>
+          <p class="rc-sorteio"></p>
+          <label>Dia/semente de TESTE <input class="rc-ondas-dia" type="number" min="1" step="1" value="${LAB.sementeInicial}"></label>
+          <p>D-517 · 3min30s · velocidade única e pausa. Cenários de TESTE. Cada semente reproduz o mesmo dia.</p>
+          <p>Sem avançar o calendário. Clientes presentes continuam suas rotinas. Eventos adiados não representam pessoas na fila externa.</p>
+          <button type="button" data-a="ondas-iniciar">Iniciar turno · TESTE</button>
+          <button type="button" data-a="ondas-pausa">Pausar cenário</button>
+          <button type="button" data-a="ondas-finalizar">Finalizar turno · TESTE</button>
+          <button type="button" data-a="ondas-voltar">Voltar ao fluxo legado</button>
+          <p class="rc-ondas-status" aria-live="polite"></p><div class="rc-ondas-grafico" aria-label="Agenda de chegadas do cenário"></div>
+        </fieldset>
         <h3>Acontecimentos</h3><ul class="rc-log"></ul>
       </div>
     </div>`;
@@ -67,11 +92,46 @@ export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMuda
   function atualizarClientes() {
     const el = q('.rc-clientes'); if (!el || !clientesUI) return;
     const l = clientesUI.resumo(), a = q('[data-a="autocli"]');
+    q('[data-a="chamarcli"]').disabled=!!fluxoTeste?.selecionado();
     if (a) a.textContent = 'Chegada automática (teste): ' + (clientesUI.auto() ? 'LIGADA' : 'desligada');
     const html = l.length ? l.map(c => `<li><b>${esc(c.clienteId)}</b> (${esc(c.tipo)}) · ${esc(c.estado)}${c.postoId ? ' · ' + esc(c.postoId) : ''} · paciência ${c.paciencia}s</li>`).join('') : '<li>Nenhum cliente na loja.</li>';
     if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   }
+  let agendaDesenhada='';
+  function atualizarFluxo(){
+    if(!fluxoTeste){q('.rc-ondas').hidden=true;return;}
+    const r=fluxoTeste.resumo(),s=Math.floor(r.tempo+1e-7);
+    q('.rc-ondas-status').textContent='Relógio TESTE '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+
+      ' / 03:30 · '+r.estado+' · '+r.velocidade+'x · Previstos '+r.previstos+
+      ' · Futuros '+r.futuros+' · Entraram '+r.entraram+' · Adiados '+r.adiados+
+      ' · Não entraram '+r.naoEntraram+' · Cancelados '+r.cancelados+
+      ' · Clientes restantes '+r.clientesRestantes+
+      '. Novas entradas cessam em 3:30. Finalize após a saída física. Reputação e calendário pendentes.'+
+      (r.fechamento?' Fechamento TESTE consolidado; organização livre.':'');
+    if(r.fechamento){const f=r.fechamento.resultados;
+      q('.rc-ondas-status').textContent+=' Negociações registradas: '+(f.negociacoes?.length??0)+
+        ' · Pagamentos concluídos: '+(f.pagamentos?.length??0)+' · Encerramentos: '+(f.encerramentos?.length??0)+'.';}
+    q('[data-a="ondas-iniciar"]').disabled=!fluxoTeste.podeIniciar();
+    q('[data-a="ondas-pausa"]').disabled=!['executando','pausado'].includes(r.estado);
+    q('[data-a="ondas-pausa"]').textContent=r.estado==='pausado'?'Retomar cenário':'Pausar cenário';
+    q('[data-a="ondas-voltar"]').disabled=!fluxoTeste.podeVoltar();
+    q('[data-a="ondas-finalizar"]').disabled=r.estado!=='pronto_finalizar';
+    const assinatura=JSON.stringify(r.config);
+    if(assinatura===agendaDesenhada)return;
+    agendaDesenhada=assinatura;
+    const a=fluxoTeste.agenda(),faixas=Array(7).fill(0);
+    for(const e of a)faixas[Math.floor(e.segundo/30)]++;
+    const max=Math.max(1,...faixas),g=q('.rc-ondas-grafico');
+    g.replaceChildren();g.style.cssText='display:flex;align-items:end;gap:2px;height:55px;margin:8px 0';
+    faixas.forEach((n,i)=>{const b=document.createElement('span');
+      b.style.cssText='flex:1;background:#3f7fd1;min-height:1px;height:'+Math.round(n/max*50)+'px';
+      b.title=(i*30)+'–'+((i+1)*30)+' s: '+n+' chegadas previstas';g.append(b);
+    });
+  }
   function atualizarMov() {
+    q('.rc-caminhada-label').hidden=!caminhadaTeste;
+    if(caminhadaTeste)q('.rc-caminhada').value=caminhadaTeste.estado().modo;
+    atualizarFluxo();
     atualizarObras(); atualizarRotinas(); atualizarClientes();
     if (!movimento) return;
     const pass = q('[data-a="passeio"]'); if (pass) pass.textContent = 'Passeio aleatório (teste): ' + (movimento.passeioLigado() ? 'LIGADO' : 'desligado');
@@ -139,6 +199,31 @@ export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMuda
   fundo.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const msg = q('.rc-msg'); msg.textContent = '';
+    if(b.dataset.a==='ondas-iniciar'){
+      try{
+        if(!fluxoTeste)throw Error('Laboratório indisponível');
+        if(q('.rc-ondas-total').value.trim()==='')throw Error('Informe explicitamente o total do cenário de TESTE.');
+        const semente=Number(q('.rc-ondas-dia').value);
+        let total=Number(q('.rc-ondas-total').value),resultado='';
+        if(q('.rc-ondas-total').value==='variavel'){
+          const dados={evento:q('.rc-evento').checked,estagio:Number(q('.rc-estagio').value)};
+          for(const campo of ['coracoes','diferentes','comuns','premium'])dados[campo]=q('.rc-'+campo).valueAsNumber;
+          // Sorteio isolado da IA e dos horários. Espalha sementes consecutivas.
+          const d=fluxoDiarioTeste(dados,rngDiaTeste(sementeDadoTeste(semente)));
+          total=d.total;
+          resultado='Dia '+semente+' · Dados ajustados: '+d.dados.join(' + ')+' · ×'+d.fator+' · Bônus '+d.bonus+'% · '+total+' previstos';
+        }
+        fluxoTeste.iniciar({total,modo:q('.rc-ondas-modo').value,
+          velocidade:1,semente});
+        q('.rc-sorteio').textContent=resultado;
+        q('.rc-ondas-dia').value=String(semente+1);
+        msg.textContent='Cenário iniciado. Fluxo legado suspenso; calendário preservado.';
+      }catch(er){msg.textContent=er.message;}
+      atualizarMov();return;
+    }
+    if(b.dataset.a==='ondas-pausa'){fluxoTeste?.alternarPausa();atualizarFluxo();return;}
+    if(b.dataset.a==='ondas-finalizar'){try{fluxoTeste?.finalizar();msg.textContent='Turno TESTE finalizado. Organização livre; calendário não avançou.';}catch(er){msg.textContent=er.message;}atualizarFluxo();return;}
+    if(b.dataset.a==='ondas-voltar'){fluxoTeste?.voltarAoLegado();atualizarMov();return;}
     if(b.dataset.confirmar) {
       const c=confirmacao;confirmacao=null;
       try {
@@ -161,6 +246,8 @@ export function criarRecrutamentoUI({ raiz, economia = null, aoFecharMes, aoMuda
     else if (b.dataset.a === 'reset') return novo();
     desenhar();
   });
+  q('.rc-ondas-total').addEventListener('change',e=>{q('.rc-d443').hidden=e.target.value!=='variavel';});
+  q('.rc-caminhada').addEventListener('change',e=>{caminhadaTeste?.definir(e.target.value);q('.rc-msg').textContent='Caminhada TESTE: '+({normal:'×1,00',dinamico:'×1,15',dinamico13225:'×1,3225',dinamico145475:'×1,45475'}[e.target.value])+'. Relógio e tempos comerciais preservados.';});
   q('.rc-dados').addEventListener('change', ()=>novo(true));
   let timer = null;
   const abrir = () => { aberto = true; clearInterval(timer); timer = setInterval(atualizarMov, 250); fundo.hidden = false; if (!rec) novo(); else desenhar(); aoMudarClasse(true); };
