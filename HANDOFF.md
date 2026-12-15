@@ -5,6 +5,19 @@ Branch funcional [feat/ondas-clientes-2-8](https://github.com/Vulguinho/Lojas100
 
 **Atenção à origem das regras.** A cópia do GDD nesta branch termina em D-502. Consultar o [GDD oficial na main](https://github.com/Vulguinho/Lojas1000/blob/main/gdd/GDD_v1.1.md), seção 17. Na conferência, `main` estava em `7834f81090ee126e505e045f8f46b8193c1f3aa8`, até D-517. Não substituir esse documento pela cópia local. A main sozinha não reproduz a versão jogável.
 
+## Etapa 3.0 — Refeitório e descanso dos vendedores (15/12/2026) — implementada, aguardando validação no celular
+
+Branch `feat/refeitorio-3-0`, criada a partir de `d3734b2` (Etapa 2.9 aprovada). Sem merge, GDD intacto.
+- **Só visual**: sem estamina, humor ou produtividade. A compra do refeitório (D-393, R$ 3.000) fica FORA; para testes ele é considerado disponível.
+- Atividades: **beber água** (💧, no bebedouro), **usar o micro-ondas** (🍽️, em (-2,6) ou (-3,7)) e **pausa ao lado da mesa** (💭). Sentar nas cadeiras NÃO foi implementado.
+- Sorteio **à parte** da 2.9: só ocorre quando a rotina da 2.9 não iniciou. Chances/pesos/recarga da 2.9 inalterados (`dados/rotinas-espontaneas-teste.js` e `rotinas-espontaneas.js` não foram tocados).
+- **Restrição temporária de TESTE:** só vendedores que estão no piso superior vão ao refeitório. A versão definitiva deve incluir o térreo pela escada (NÃO implementado). Como a patrulha também visita o térreo, vendedores lá embaixo não vão.
+- Pontos derivados dos móveis de `dados.superior.refeitorioMoveis`; nunca na porta nem a 2 tiles dela (circulação); pontos reservados; máx. 2 vendedores simultâneos (2 lugares, D-393); rota de até 45 passos (TESTE).
+- Atendimento interrompe na hora. Valores de TESTE em `dados/refeitorio-teste.js` (chance 0,12; recarga 45–90 s; durações 4–9 s). Interruptor em Campanhas → "Idas ao refeitório · TESTE".
+- Arquivos: novos `dados/refeitorio-teste.js`, `js3d/rotinas-refeitorio.js`, `testes/refeitorio-3-0.{test.mjs,js,py}`; alterados `3d.html`, `js3d/patrulha-vendedores.js`, `rotinas-funcionarios.js`, `modo-funcionarios.js`, `recrutamento-ui.js`.
+- Testes: Node 181/181; Chromium nas sete resoluções: novo `refeitorio-3-0.py` + 18 suítes de regressão (inclui `espontaneas-2-9`) com `exit=0`; `git diff --check` limpo.
+- Observação: a probabilidade por decisão da 2.9 não mudou, mas o vendedor passa tempo no refeitório; no teste lógico (3 vendedores, 2000 s) as rotinas 2.9 caíram de 141 para 114 por esse tempo ausente. Android físico não verificado. Geladeira sem acesso (coluna x=-1 é parede).
+
 ## Etapa 2.9 — Rotinas espontâneas dos vendedores (15/12/2026) — APROVADA funcionalmente (15/12/2026)
 
 **Aprovação (15/12/2026):** Etapa 2.9 **aprovada funcionalmente** pelo responsável após teste no celular. Observados: patrulha, observação de produtos, pausas e conversas, em especial antes e depois do expediente, e algumas durante o expediente. **Manter exatamente a frequência atual** (chance 0,35; pesos 3/2/2; recarga 15–30 s): não aumentar nem diminuir. Dançar e sentar continuam não implementados. GDD e `main` intactos; sem merge.

@@ -1,0 +1,111 @@
+// Etapa 3.0 — vendedor livre vai ocasionalmente ao refeitório: beber água, usar o micro-ondas ou pausar ao lado da mesa.
+// Só visual. Chamado pela patrulha; atendimento ou qualquer ordem alheia interrompe na hora.
+import { REFEITORIO_TESTE } from '../dados/refeitorio-teste.js';
+import { kp } from './tiles-andar.js';
+
+const PAV = 'superior';
+export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedores, balao = () => {}, rng = Math.random, config = REFEITORIO_TESTE }) {
+  const est = new Map();      // contratadoId -> { tipo, ponto, fase, resta, idaResta }
+  const reservas = new Map(); // id do ponto -> contratadoId
+  const recargas = new Map();
+  let ativa = config.ativa;
+  const sorteia = ([a, b]) => a + rng() * (b - a);
+  const vivos = () => vendedores();
+  const porId = id => vivos().find(o => o.contratadoId === id);
+  const parado = o => !o.ordem && !o.proximo && !o.transito;
+  const livreDeServico = o => !o.atendimento && !o.carga && !o.transportando && !/repon|transport|organiz|descans/i.test(o.estado ?? '');
+  const porta = refeitorio.porta;
+  const interior = (x, y) => x >= refeitorio.x && x < refeitorio.x + refeitorio.w && y >= refeitorio.y && y < refeitorio.y + refeitorio.h;
+  const andavel = (x, y) => loja.andavelEstatico(PAV, x, y);
+  // tiles da porta e o tile interno logo à frente nunca são pontos: a circulação fica livre
+  const proibidoParar = (x, y) => x === porta.x || (x >= porta.x - 2 && Math.abs(y - porta.y) <= 1);
+  const centro = m => ({ x: m.x + (m.w - 1) / 2, y: m.y + (m.h - 1) / 2 });
+
+  // pontos derivados dos móveis do próprio dado da planta
+  function pontos() {
+    const lista = [], ocupadosPorMovel = new Set();
+    for (const m of moveis) for (let i = 0; i < m.w; i++) for (let j = 0; j < m.h; j++) ocupadosPorMovel.add(m.x + i + ',' + (m.y + j));
+    const vizinhos = m => {
+      const v = [];
+      for (let i = 0; i < m.w; i++) v.push({ x: m.x + i, y: m.y - 1 }, { x: m.x + i, y: m.y + m.h });
+      for (let j = 0; j < m.h; j++) v.push({ x: m.x - 1, y: m.y + j }, { x: m.x + m.w, y: m.y + j });
+      return v.filter(t => interior(t.x, t.y) && !ocupadosPorMovel.has(t.x + ',' + t.y) && andavel(t.x, t.y) && !proibidoParar(t.x, t.y));
+    };
+    for (const m of moveis) {
+      const tipo = m.t === 'bebedouro' ? 'beber' : m.t === 'micro' ? 'micro' : m.t === 'mesa' ? 'mesa' : null;
+      if (!tipo) continue;
+      for (const t of vizinhos(m)) lista.push({ id: tipo + ':' + t.x + ',' + t.y, tipo, tile: t, alvo: centro(m) });
+    }
+    return lista;
+  }
+  const olhar = (o, de, para) => {
+    const dx = para.x - de.x, dy = para.y - de.y;
+    if (!dx && !dy) return;
+    o.direcao = Math.abs(dx) >= Math.abs(dy) ? { dx: Math.sign(dx), dy: 0 } : { dx: 0, dy: Math.sign(dy) };
+  };
+  function liberar(id) {
+    const s = est.get(id); if (!s) return;
+    reservas.delete(s.ponto.id); est.delete(id); balao(id, null);
+    recargas.set(id, sorteia(config.recargaSeg));
+  }
+  function cancelar(o) {
+    const s = est.get(o.contratadoId); if (!s) return;
+    if (s.fase === 'indo' && o.ordem && !o.atendimento) movimento.parar(o.contratadoId);
+    liberar(o.contratadoId);
+  }
+  const ocupadoPorOutro = (t, o) => vivos().some(v => v !== o && v.pavimento === PAV &&
+    ((v.tile.x === t.x && v.tile.y === t.y) || (v.proximo && v.proximo.x === t.x && v.proximo.y === t.y)));
+
+  function tentar(o) {
+    if (!ativa || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
+    if (config.somentePisoSuperior && o.pavimento !== PAV) return false;
+    if ((recargas.get(o.contratadoId) ?? 0) > 0 || est.size >= config.maxSimultaneos || rng() >= config.chance) return false;
+    const livres = pontos().filter(p => !reservas.has(p.id) && !ocupadoPorOutro(p.tile, o));
+    const tipos = Object.keys(config.pesos).filter(t => livres.some(p => p.tipo === t));
+    const total = tipos.reduce((s, t) => s + config.pesos[t], 0);
+    if (!total) return false;
+    let n = rng() * total, tipo = tipos.at(-1);
+    for (const t of tipos) { n -= config.pesos[t]; if (n <= 0) { tipo = t; break; } }
+    const cand = livres.filter(p => p.tipo === tipo).sort(() => rng() - 0.5);
+    for (const p of cand) {
+      const mesmo = p.tile.x === o.tile.x && p.tile.y === o.tile.y;
+      if (!mesmo) {
+        const rota = movimento.planejarRota(PAV, o.tile, PAV, p.tile, o);
+        if (!rota || rota.length > config.maxPassos) continue;
+        if (!movimento.ordenar(o.contratadoId, { ...p.tile, pav: PAV }).ok) continue;
+      }
+      reservas.set(p.id, o.contratadoId);
+      est.set(o.contratadoId, { tipo, ponto: p, fase: mesmo ? 'ativa' : 'indo', resta: sorteia(config.duracaoSeg[tipo]), idaResta: config.maxIdaSeg });
+      if (mesmo) { olhar(o, o.tile, p.alvo); balao(o.contratadoId, config.simbolos[tipo]); }
+      return true;
+    }
+    return false;
+  }
+  // true enquanto a atividade mantém o vendedor (a patrulha não deve agir)
+  function tick(o, dt) {
+    const id = o.contratadoId;
+    if (recargas.has(id)) { const r = recargas.get(id) - dt; if (r <= 0) recargas.delete(id); else recargas.set(id, r); }
+    const s = est.get(id); if (!s) return false;
+    if (!ativa || o.atendimento || !livreDeServico(o) || o.transito || o.pavimento !== PAV) { cancelar(o); return false; }
+    if (s.fase === 'indo') {
+      if ((s.idaResta -= dt) <= 0) { cancelar(o); return false; }
+      if (o.ordem || o.proximo) return true;
+      if (o.tile.x !== s.ponto.tile.x || o.tile.y !== s.ponto.tile.y) { cancelar(o); return false; }
+      s.fase = 'ativa'; olhar(o, o.tile, s.ponto.alvo); balao(id, config.simbolos[s.tipo]);
+    } else if (o.ordem || o.proximo) { cancelar(o); return false; }
+    olhar(o, o.tile, s.ponto.alvo);
+    if ((s.resta -= dt) <= 0) { liberar(id); return false; }
+    return true;
+  }
+  return {
+    tentar, tick, cancelar,
+    ativo: o => est.has(o.contratadoId),
+    tipo: id => est.get(id)?.tipo ?? null,
+    fase: id => est.get(id)?.fase ?? null,
+    ponto: id => est.get(id)?.ponto ?? null,
+    pontos, quantidade: () => est.size,
+    reservados: () => new Set(reservas.keys()),
+    definirAtiva: v => { ativa = !!v; if (!ativa) for (const id of [...est.keys()]) { const o = porId(id); if (o) cancelar(o); else liberar(id); } },
+    estaAtiva: () => ativa,
+  };
+}
