@@ -5,6 +5,22 @@ Branch funcional [feat/ondas-clientes-2-8](https://github.com/Vulguinho/Lojas100
 
 **Atenção à origem das regras.** A cópia do GDD nesta branch termina em D-502. Consultar o [GDD oficial na main](https://github.com/Vulguinho/Lojas1000/blob/main/gdd/GDD_v1.1.md), seção 17. Na conferência, `main` estava em `7834f81090ee126e505e045f8f46b8193c1f3aa8`, até D-517. Não substituir esse documento pela cópia local. A main sozinha não reproduz a versão jogável.
 
+## Etapa 2.9 — Rotinas espontâneas dos vendedores (15/12/2026) — APROVADA funcionalmente (15/12/2026)
+
+**Aprovação (15/12/2026):** Etapa 2.9 **aprovada funcionalmente** pelo responsável após teste no celular. Observados: patrulha, observação de produtos, pausas e conversas, em especial antes e depois do expediente, e algumas durante o expediente. **Manter exatamente a frequência atual** (chance 0,35; pesos 3/2/2; recarga 15–30 s): não aumentar nem diminuir. Dançar e sentar continuam não implementados. GDD e `main` intactos; sem merge.
+
+Branch `feat/rotinas-espontaneas-2-9`, criada a partir de `fff05ba` (ponta de `feat/ondas-clientes-2-8`). **Código commitado na branch; sem merge; GDD intacto.**
+- Só **visual**: sem bônus de humor/estamina e sem efeito em economia, paciência, fila, negociação ou movimento.
+- Atividades: **observar produto** (👀, olha para a exposição vizinha), **pausa natural** (💭) e **conversa breve** entre dois colegas (💬 alternado, frente a frente, um ao lado do outro).
+- Entram só quando o vendedor está livre e a pausa da patrulha termina (`patrulha-vendedores.js` chama `espontaneas.tentar`). A observação ocorre no ponto de patrulha (especialidade na maior parte; outras exposições pela incursão da D-515).
+- Interrupção imediata (defasagem de um quadro) por atendimento, reposição/serviço, ordem alheia, trânsito de escada, perda do colega ou tile reservado por cliente.
+- Não ocupam tiles reservados de clientes (`tilesEsperando`), exigem local aberto (≥5 de 8 vizinhos andáveis) e usam só tiles livres.
+- Sem repetir o mesmo tipo ao mesmo tempo; no máximo 2 vendedores em rotina (conversa conta 2); recarga por vendedor.
+- Valores de TESTE (chance 0,35; pesos 3/2/2; durações 3–6/3–6/4–7 s; recarga 15–30 s) em `dados/rotinas-espontaneas-teste.js`. Interruptor em Campanhas → "Rotinas espontâneas · TESTE".
+- Arquivos: novos `dados/rotinas-espontaneas-teste.js`, `js3d/rotinas-espontaneas.js`, `testes/espontaneas-2-9.{test.mjs,js,py}`; alterados `3d.html`, `js3d/patrulha-vendedores.js`, `rotinas-funcionarios.js`, `funcionarios-3d.js` (balão), `modo-funcionarios.js` (rótulos), `recrutamento-ui.js`.
+- Testes: Node 174/174 (8 novos); Chromium nas sete resoluções do AGENTS: novo `espontaneas-2-9.py` e 17 suítes de regressão (patrulha/exposições, A/B/C, abordagens, Modo Funcionários, usabilidade, colisões, caixas, pós-negociação, balões, gestão, ativação, melhorias, economia, recrutamento, troca, ondas/D-517, caminhada) com `exit=0`. `git diff --check` limpo.
+- Limites: dançar e sentar NÃO implementados. Android físico não verificado.
+
 ## Aprovação funcional da Etapa 2.8 (15/12/2026)
 
 Validada no celular pelo responsável sobre o commit `0b4a157` (prévia privada no Artifact). **Aprovada funcionalmente.**

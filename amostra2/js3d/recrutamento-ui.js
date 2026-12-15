@@ -15,7 +15,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const brl = v => 'R$ ' + v.toLocaleString('pt-BR');
 const ROT_EV = { revelacao: 'Revelação', expiracao: 'Expirou', cobranca: 'Cobrança no fechamento', salario: 'Salário pago' };
 
-export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, fluxoTeste = null, economia = null, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
+export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas = null, fluxoTeste = null, economia = null, aoFecharMes, aoMudar = null, ocupantes = () => [], movimento = null, construidos = () => [], rotinas = () => [], clientesUI = null }) {
   const fundo = document.createElement('div');
   fundo.id = 'recr3d'; fundo.hidden = true;
   fundo.innerHTML = `
@@ -36,6 +36,7 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, fluxoTeste = 
         <h3 class="rc-h-obras">Loja construída</h3><ul class="rc-obras"></ul>
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
         <label class="rc-caminhada-label">Caminhada · TESTE <select class="rc-caminhada"><option value="normal">Original · ×1,00</option><option value="dinamico">Dinâmico anterior · ×1,15</option><option value="dinamico13225">Dinâmico · ×1,3225</option><option value="dinamico145475">Novo · ×1,45475</option></select></label>
+        <label class="rc-espont-label"><input type="checkbox" class="rc-espont" checked> Rotinas espontâneas · TESTE</label>
         <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><label>Abordagem · TESTE <select class="rc-abordagem"><option value="automatico">Comportamento: Automático (TESTE)</option><option value="produto">A — Procurar produto</option><option value="aguardar">B — Aguardar abordagem</option><option value="vendedor">C — Procurar vendedor</option></select></label><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
         <fieldset class="rc-ondas"><legend>Fluxo por expediente · TESTE isolado</legend>
           <p>D-443 com dados manuais, sem calendário ou fila externa. O fluxo legado de 8 s permanece no botão acima.</p>
@@ -247,6 +248,8 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, fluxoTeste = 
     desenhar();
   });
   q('.rc-ondas-total').addEventListener('change',e=>{q('.rc-d443').hidden=e.target.value!=='variavel';});
+  q('.rc-espont-label').hidden=!espontaneas;
+  q('.rc-espont').addEventListener('change',e=>{espontaneas?.definirAtiva(e.target.checked);q('.rc-msg').textContent='Rotinas espontâneas TESTE: '+(e.target.checked?'ligadas':'desligadas')+'.';});
   q('.rc-caminhada').addEventListener('change',e=>{caminhadaTeste?.definir(e.target.value);q('.rc-msg').textContent='Caminhada TESTE: '+({normal:'×1,00',dinamico:'×1,15',dinamico13225:'×1,3225',dinamico145475:'×1,45475'}[e.target.value])+'. Relógio e tempos comerciais preservados.';});
   q('.rc-dados').addEventListener('change', ()=>novo(true));
   let timer = null;

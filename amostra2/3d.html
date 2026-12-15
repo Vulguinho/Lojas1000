@@ -57,6 +57,7 @@ import { criarMovimentoLoja } from './js3d/movimento-loja.js';
 import { ligacaoEscada, criarLotacaoSuperior } from './js3d/tiles-andar.js';
 import { criarPostosTrabalho } from './js3d/postos-trabalho.js';
 import { criarRotinas } from './js3d/rotinas-funcionarios.js';
+import { criarEspontaneas } from './js3d/rotinas-espontaneas.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
 import { criarCenarioFluxoTeste } from './js3d/cenario-fluxo-teste.js';
 import { criarRotinaClientes } from './js3d/rotina-clientes.js';
@@ -196,7 +197,8 @@ const movLoja = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multi
 const movCli = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multiplicador, loja: clientes.loja, lotacao, ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
-const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando() });
+const espontaneas = criarEspontaneas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s) });
+const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas });
 const rotinaCli = criarRotinaClientes({ clientes, aoPagar:economia.registrarPagamento, bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const fluxoTeste = criarCenarioFluxoTeste({
   iniciarOperacao:()=>{
@@ -737,7 +739,7 @@ bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (t
 bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
-const recrUI = criarRecrutamentoUI({ caminhadaTeste, economia, raiz: document.getElementById('app'),
+const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, economia, raiz: document.getElementById('app'),
   aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   fluxoTeste, clientesUI: { resumo: () => rotinaCli.resumo(), chamar: modo => fluxoTeste.selecionado()?{ok:false,motivo:'Use o total configurado do turno TESTE; chamadas extras estão bloqueadas.'}:rotinaCli.chamar(modo), auto: () => rotinaCli.automatico(), definirAuto: v => { if(fluxoTeste.selecionado()){if(!fluxoTeste.podeVoltar())return;fluxoTeste.voltarAoLegado();}rotinaCli.definirAutomatico(v); } } });
@@ -921,7 +923,7 @@ window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
 window.__caminhadaTesteRef = caminhadaTeste;
-window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
+window.__espontaneasRef = espontaneas; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

@@ -1,6 +1,6 @@
 import {PATRULHA_TESTE} from '../dados/patrulha-teste.js';
 import {kp} from './tiles-andar.js';
-export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random,config=PATRULHA_TESTE}){
+export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random,config=PATRULHA_TESTE,espontaneas=null}){
  const estados=new Map();let ativa=true;
  const refs=()=>loja.ocupantesRef();
  const mesmoDestino=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y&&a.pav===b.pav;
@@ -38,8 +38,10 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
   let s=estados.get(o.contratadoId);
   if(!s){s={pausa:pausa(),ultimos:[],ultimosPostos:[],destino:null,postoId:null,voltar:false};estados.set(o.contratadoId,s);}
   if(o.atendimento){
+   espontaneas?.cancelar(o);
    s.destino=null;s.postoId=null;s.ocupado=true;return;
   }
+  if(espontaneas&&espontaneas.tick(o,dt)){o.fixo=true;return;}
   if(s.ocupado){s.ocupado=false;s.destino=null;s.postoId=null;s.pausa=pausa();}
   if(!ativa)return;
   if(/repon|transport|organiz|descans/i.test(o.estado??'')||o.carga||o.transportando){
@@ -50,6 +52,7 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
   if(o.ordem||o.proximo||o.transito)return;
   if(s.destino){s.destino=null;s.postoId=null;s.pausa=pausa();}
   if((s.pausa-=dt)>0)return;
+  if(espontaneas&&espontaneas.tentar(o)){s.pausa=pausa();return;}
   const c=escolher(o,s);
   if(!c){s.pausa=pausa();return;}
   if(movimento.ordenar(o.contratadoId,c.t).ok){
@@ -73,7 +76,7 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
  return {tick,reavaliar,tilesReservados:()=>new Set(refs().filter(o=>!o.atendimento).flatMap(o=>{
   const t=estados.get(o.contratadoId)?.destino;return t?[kp(t.pav,t.x,t.y)]:[];
  })), 
-  estado:o=>{if(!ativa)return 'ocioso';const s=estados.get(o.contratadoId);return s?.destino?'patrulhando':s?'pausa_patrulha':'ocioso';},
+  estado:o=>{if(!ativa)return 'ocioso';if(espontaneas?.ativo(o))return {observar:'observando_produto',pausa:'pausa_natural',conversa:'conversando_colega'}[espontaneas.tipo(o.contratadoId)];const s=estados.get(o.contratadoId);return s?.destino?'patrulhando':s?'pausa_patrulha':'ocioso';},
   destino:id=>estados.get(id)?.destino??null,
   definirAtiva:v=>{ativa=!!v;if(!ativa)for(const o of refs()){const s=estados.get(o.contratadoId);if(s?.destino&&!o.atendimento)movimento.parar(o.contratadoId);estados.delete(o.contratadoId);}},
  };

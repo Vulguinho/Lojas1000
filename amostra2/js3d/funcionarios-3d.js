@@ -69,6 +69,24 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
     }
     return melhor?.id ?? null;
   }
-  return { aplicar, atualizarPoses, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
+  // Etapa 2.9: balão curto (emoji) sobre o vendedor; null remove
+  const texFala = new Map();
+  function texturaFala(simbolo) {
+    if (texFala.has(simbolo)) return texFala.get(simbolo);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d'); g.font = '44px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(simbolo, 32, 36);
+    const t = new THREE.CanvasTexture(cv); texFala.set(simbolo, t); return t;
+  }
+  function balao(id, simbolo) {
+    const obj = (bonecos.get(id) || {}).obj; if (!obj) return;
+    let sp = obj.userData.fala;
+    if (!simbolo) { if (sp) sp.visible = false; return; }
+    if (!sp) {
+      sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, depthWrite: false })); sp.position.y = 1.55; sp.scale.set(0.8, 0.8, 1); sp.renderOrder = 902;
+      obj.add(sp); obj.userData.fala = sp;
+    }
+    sp.material.map = texturaFala(simbolo); sp.material.needsUpdate = true; sp.visible = true; sp.userData.simbolo = simbolo;
+  }
+  return { aplicar, atualizarPoses, balao, falaDe: id => { const sp = (bonecos.get(id) || {}).obj?.userData.fala; return sp && sp.visible ? sp.userData.simbolo : null; }, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
     andarDe: id => { const g = (bonecos.get(id) || {}).obj; if (!g) return null; return Object.keys(sub).find(p => sub[p] === g.parent) || null; } };
 }
