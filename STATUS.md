@@ -614,3 +614,15 @@ Documentação de handoff (novos): `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `STAT
 - Funcionando (validado em Node): movimento A* por andar, ligação pela escada na lógica, rotinas de funcionários, clientes com circulação e paciência.
 - Incompleto: visibilidade por andar (falha no `cl_ui`: 12 verificações); testes de navegador da escada não escritos; regressão nas sete telas não concluída.
 - Não mesclar na `main` antes da validação.
+
+## Etapa 3.0 — feedback e Etapa 3.2 Estamina (15/12/2026)
+- 3.0: validada pelo responsável ("funcionários utilizando corretamente o refeitório e respeitando seu limite de ocupação").
+- 3.2 (branch `feat/estamina-3-2`, a partir de `feat/refeitorio-3-0`): estamina individual dos vendedores. Valores de TESTE em `amostra2/dados/estamina-teste.js` (máx. 100; início 100; −8 por atendimento concluído; −4 por reposição, gancho sem uso pois não há sistema de reposição; −0,03/s só em expediente; descanso prioritário < 40; capacidade 2; cliente crítico ≤ 50% de paciência adia o descanso).
+- Vendedores dos dois andares descansam (pela escada); atendimento/negociação em curso nunca é abandonado e chama o funcionário de volta mesmo durante a viagem; atividades do refeitório recuperam estamina; configuração da 2.9 inalterada.
+- Fora do escopo (não implementado): lentidão, exaustão, demissão, botão de bloqueio, cafeteira, efeitos econômicos.
+- Testes: `testes/estamina-3-2.test.mjs`, `testes/estamina-3-2.{js,py}` (sete resoluções); `modo-funcionarios.py` atualizado (estamina agora disponível).
+
+### Revisão da 3.2 (15/12/2026, 22:48): recuperação completa
+- CANCELADA a recuperação gradual (+1/s) e o retorno em 80. Nova regra: uma única atividade de descanso (5–7 s) restaura a estamina a 100% somente ao ser concluída; interrompida, não restaura. Vale de qualquer valor inicial (inclusive 0).
+- Viagem de descanso com +20% de caminhada (×1,45475 × 1,2 = 1,7457), só no vendedor (`o.bonusVelocidade`, aplicado em `movimento-loja.js`, inclusive na escada); removido ao chegar, ao concluir e em qualquer cancelamento. Não altera a velocidade global nem tempos de negociação.
+- Visitas espontâneas da 3.0 (sem motivo de estamina) não restauram estamina. Estamina cheia não inicia novo ciclo (limite < 40).

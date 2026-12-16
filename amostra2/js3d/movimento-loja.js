@@ -122,7 +122,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
   // A saída é validada no próprio quadro do desembarque.
   function avancarEscada(o, dt, ev) {
     const tr = o.transito, a = o.tile, b = tr.destino;
-    const passo = dt / config.escadaSegundos;
+    const passo = dt * (o.bonusVelocidade || 1) / config.escadaSegundos;
     let f = tr.voltando ? Math.max(0, tr.progresso - passo) : Math.min(1, tr.progresso + passo);
     const pav = tr.voltando ? o.pavimento : tr.para;
     const saida = tr.voltando ? a : b;
@@ -164,7 +164,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
 
   function avancar(o, dt, ev) {
     if (o.transito) { avancarEscada(o, dt, ev); return; }
-    const vel = config.velocidadeTilesPorSegundo * (o.fatorVelocidade || 1) * multiplicadorCaminhada(o); // fator individual opcional (cliente observando)
+    const vel = config.velocidadeTilesPorSegundo * (o.fatorVelocidade || 1) * multiplicadorCaminhada(o) * (o.bonusVelocidade || 1); // fator individual opcional (cliente observando)
     let orcamento = vel * dt;
     for (let guarda = 0; guarda < 1000; guarda++) {
       if (!o.proximo) {

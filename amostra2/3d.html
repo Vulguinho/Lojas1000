@@ -59,6 +59,7 @@ import { criarPostosTrabalho } from './js3d/postos-trabalho.js';
 import { criarRotinas } from './js3d/rotinas-funcionarios.js';
 import { criarEspontaneas } from './js3d/rotinas-espontaneas.js';
 import { criarRefeitorio } from './js3d/rotinas-refeitorio.js';
+import { criarEstamina } from './js3d/estamina.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
 import { criarCenarioFluxoTeste } from './js3d/cenario-fluxo-teste.js';
 import { criarRotinaClientes } from './js3d/rotina-clientes.js';
@@ -199,12 +200,14 @@ const movCli = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multip
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
 const espontaneas = criarEspontaneas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s) });
-const refeitorioRotina = criarRefeitorio({ loja: funcLoja, movimento: movLoja, refeitorio: dados.superior.refeitorio, moveis: dados.superior.refeitorioMoveis, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s) });
+const estamina = criarEstamina({ vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), expedienteAtivo: () => ['executando', 'encerrando'].includes(fluxoTeste.resumo().estado) });
+const refeitorioRotina = criarRefeitorio({ loja: funcLoja, movimento: movLoja, refeitorio: dados.superior.refeitorio, moveis: dados.superior.refeitorioMoveis, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), estamina, criticos: () => clientes.ocupantesRef().some(c => ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente) && rotinaCli.indicador(c) <= estamina.config.clienteCritico) });
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina });
-const rotinaCli = criarRotinaClientes({ clientes, aoPagar:economia.registrarPagamento, bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const rotinaCli = criarRotinaClientes({ clientes, aoPagar:economia.registrarPagamento, aoAtendimentoConcluido: id => estamina.registrarAtendimento(id), bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const fluxoTeste = criarCenarioFluxoTeste({
   iniciarOperacao:()=>{
     rotinaCli.iniciarTurnoTeste();
+    estamina.iniciarExpediente();
     return {negociacoes:rotinaCli.resultados().map(r=>r.clienteId),pagamentos:rotinaCli.caixas?.pagamentos().map(p=>p.id)??[]};
   },
   encerrarOperacao:()=>rotinaCli.encerrarTurnoTeste(),clientesRestantes:()=>clientes.ocupantesRef().length,
@@ -741,7 +744,7 @@ bCarta.id = 'btnCartas'; bCarta.type = 'button'; bCarta.textContent = 'Cartas (t
 bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
-const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, refeitorio: refeitorioRotina, economia, raiz: document.getElementById('app'),
+const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, refeitorio: refeitorioRotina, estamina, economia, raiz: document.getElementById('app'),
   aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   fluxoTeste, clientesUI: { resumo: () => rotinaCli.resumo(), chamar: modo => fluxoTeste.selecionado()?{ok:false,motivo:'Use o total configurado do turno TESTE; chamadas extras estão bloqueadas.'}:rotinaCli.chamar(modo), auto: () => rotinaCli.automatico(), definirAuto: v => { if(fluxoTeste.selecionado()){if(!fluxoTeste.podeVoltar())return;fluxoTeste.voltarAoLegado();}rotinaCli.definirAutomatico(v); } } });
@@ -826,7 +829,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
-    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim);
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); estamina.tick(dtSim);
     rotinaCli.aproximar();
   }
   fluxoTeste.verificarSaidas();
@@ -925,7 +928,7 @@ window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
 window.__caminhadaTesteRef = caminhadaTeste;
-window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
+window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

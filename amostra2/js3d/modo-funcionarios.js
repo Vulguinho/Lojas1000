@@ -20,6 +20,7 @@ export function atividadeFuncionario(o, rotina) {
   if (o.estado === 'organizando' || rotina === 'organizando') return 'Organizando produtos';
   if(rotina==='patrulhando')return 'Patrulhando';
   if(rotina==='pausa_patrulha')return 'Pausa na patrulha';
+  if(rotina==='indo_refeitorio')return 'Indo ao refeitório';
   if(rotina==='bebendo_agua')return 'Bebendo água';
   if(rotina==='usando_micro')return 'Usando o micro-ondas';
   if(rotina==='pausa_refeitorio')return 'Pausa no refeitório';

@@ -558,3 +558,6 @@ amostra2/js3d/funcionarios-3d.js
 amostra2/js3d/recrutamento-ui.js
 docs/REFERENCIA_VISUAL_LAYOUT_FINAL.md
 ```
+
+## Etapa 3.2 — Estamina (15/12/2026)
+Ver seção "Etapa 3.2" em STATUS.md. Código: js3d/estamina.js, js3d/rotinas-refeitorio.js (tentarDescanso), dados/estamina-teste.js. Valores de TESTE; aguardando validação no celular.

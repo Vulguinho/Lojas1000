@@ -12,7 +12,7 @@ import { criarAbordagens, esperaAbordagem, emAbordagem } from './abordagens.js';
 import { definirComportamentoEntrada, MODOS_ENTRADA_TESTE } from './comportamento-entrada.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido = () => {}, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random }) {
   const historico = [];
   let turnoTeste=null,encerramentos=[];
   const caixas = postosCaixa.length ? criarCaixas({clientes, aoPagar, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
@@ -223,6 +223,7 @@ export function criarRotinaClientes({ clientes, aoPagar, postosCaixa = [], bonus
         if (!resultado) continue;
         r.resultado = { ...resultado, clienteId: c.clienteId, vendedorId: r.vendedorId, postoId: r.postoId, pavimento: c.pavimento };
         historico.push(r.resultado);
+        aoAtendimentoConcluido(r.vendedorId);
         if (historico.length > 50) historico.shift();
         liberarPosto(c);
         em(c, 'resultado');

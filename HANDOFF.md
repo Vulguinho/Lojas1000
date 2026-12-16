@@ -564,3 +564,6 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 - Penalidade de funcionário fora da especialidade: 0.2 como dado (D-237/D-247), sem efeito em jogo.
 - Escada: planta mantida; ligação por coluna pé ↔ chegada; corpo da escada é obstáculo (não andável).
 - Balão "?" e anel: representação provisória, não é a interface final.
+
+## Etapa 3.2 — Estamina (15/12/2026)
+Ver seção "Etapa 3.2" em STATUS.md. Código: js3d/estamina.js, js3d/rotinas-refeitorio.js (tentarDescanso), dados/estamina-teste.js. Valores de TESTE; aguardando validação no celular.

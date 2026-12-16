@@ -8,6 +8,10 @@ export const REFEITORIO_TESTE = Object.freeze({
   maxSimultaneos: 2,            // base do GDD (D-393): 2 lugares
   maxPassos: 45,                // rota máxima até o ponto
   maxIdaSeg: 30,
+  maxPassosDescanso: 80,        // Etapa 3.2: rota máxima (inclui a escada) para o descanso por estamina
+  maxIdaDescansoSeg: 90,
+  duracaoDescansoSeg: [5, 7],   // 3.2: uma única atividade de descanso restaura 100% ao ser concluída
+  bonusVelocidadeDescanso: 1.2, // 3.2: +20% de caminhada (×1,45475 → ×1,7457) só na ida ao descanso
   pesos: { beber: 3, micro: 2, mesa: 2 },
   duracaoSeg: { beber: [4, 7], micro: [5, 8], mesa: [5, 9] },
   simbolos: { beber: '💧', micro: '🍽️', mesa: '💭' },

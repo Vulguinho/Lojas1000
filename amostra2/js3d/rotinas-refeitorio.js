@@ -4,7 +4,7 @@ import { REFEITORIO_TESTE } from '../dados/refeitorio-teste.js';
 import { kp } from './tiles-andar.js';
 
 const PAV = 'superior';
-export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedores, balao = () => {}, rng = Math.random, config = REFEITORIO_TESTE }) {
+export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedores, balao = () => {}, rng = Math.random, config = REFEITORIO_TESTE, estamina = null, criticos = () => false }) {
   const est = new Map();      // contratadoId -> { tipo, ponto, fase, resta, idaResta }
   const reservas = new Map(); // id do ponto -> contratadoId
   const recargas = new Map();
@@ -46,6 +46,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
   function liberar(id) {
     const s = est.get(id); if (!s) return;
     reservas.delete(s.ponto.id); est.delete(id); balao(id, null);
+    const o = vivos().find(v => v.contratadoId === id); if (o) delete o.bonusVelocidade; // remove o bônus em qualquer saída (conclusão ou cancelamento)
     recargas.set(id, sorteia(config.recargaSeg));
   }
   function cancelar(o) {
@@ -81,28 +82,55 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
     }
     return false;
   }
+  // Etapa 3.2: vendedor com estamina baixa e livre prioriza o refeitório, de qualquer andar (pela escada).
+  // Nunca abandona atendimento; cliente crítico (paciência ≤ limite) adia o descanso. Capacidade e reservas compartilhadas.
+  function tentarDescanso(o) {
+    if (!ativa || !estamina || !estamina.precisaDescansar(o) || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
+    if (est.size >= config.maxSimultaneos || criticos()) return false;
+    const livres = pontos().filter(p => !reservas.has(p.id) && !ocupadoPorOutro(p.tile, o)).sort(() => rng() - 0.5);
+    for (const p of livres) {
+      const mesmo = o.pavimento === PAV && p.tile.x === o.tile.x && p.tile.y === o.tile.y;
+      if (!mesmo) {
+        const rota = movimento.planejarRota(o.pavimento, o.tile, PAV, p.tile, o);
+        if (!rota || rota.length > config.maxPassosDescanso) continue;
+        if (!movimento.ordenar(o.contratadoId, { ...p.tile, pav: PAV }).ok) continue;
+      }
+      reservas.set(p.id, o.contratadoId);
+      est.set(o.contratadoId, { tipo: p.tipo, ponto: p, fase: mesmo ? 'ativa' : 'indo', resta: sorteia(config.duracaoDescansoSeg), idaResta: config.maxIdaDescansoSeg, descanso: true });
+      if (!mesmo) o.bonusVelocidade = config.bonusVelocidadeDescanso; // +20% só durante a viagem de descanso
+      if (mesmo) { olhar(o, o.tile, p.alvo); balao(o.contratadoId, config.simbolos[p.tipo]); }
+      return true;
+    }
+    return false;
+  }
   // true enquanto a atividade mantém o vendedor (a patrulha não deve agir)
   function tick(o, dt) {
     const id = o.contratadoId;
     if (recargas.has(id)) { const r = recargas.get(id) - dt; if (r <= 0) recargas.delete(id); else recargas.set(id, r); }
-    const s = est.get(id); if (!s) return false;
-    if (!ativa || o.atendimento || !livreDeServico(o) || o.transito || o.pavimento !== PAV) { cancelar(o); return false; }
+    const s = est.get(id); if (!s) { if (o.bonusVelocidade) delete o.bonusVelocidade; return false; }
+    const viagem = s.descanso && s.fase === 'indo'; // a viagem de descanso atravessa andares e a escada
+    if (!ativa || o.atendimento || !livreDeServico(o) || (o.transito && !viagem) || (o.pavimento !== PAV && !viagem)) { cancelar(o); return false; }
     if (s.fase === 'indo') {
       if ((s.idaResta -= dt) <= 0) { cancelar(o); return false; }
-      if (o.ordem || o.proximo) return true;
+      if (o.ordem || o.proximo || o.transito) return true;
+      if (o.pavimento !== PAV) { cancelar(o); return false; }
       if (o.tile.x !== s.ponto.tile.x || o.tile.y !== s.ponto.tile.y) { cancelar(o); return false; }
-      s.fase = 'ativa'; olhar(o, o.tile, s.ponto.alvo); balao(id, config.simbolos[s.tipo]);
+      s.fase = 'ativa'; delete o.bonusVelocidade; olhar(o, o.tile, s.ponto.alvo); balao(id, config.simbolos[s.tipo]);
     } else if (o.ordem || o.proximo) { cancelar(o); return false; }
     olhar(o, o.tile, s.ponto.alvo);
-    if ((s.resta -= dt) <= 0) { liberar(id); return false; }
+    if ((s.resta -= dt) <= 0) {
+      if (s.descanso) estamina?.restaurar(o); // só a atividade concluída restaura 100%
+      liberar(id); return false;
+    }
     return true;
   }
   return {
-    tentar, tick, cancelar,
+    tentar, tentarDescanso, tick, cancelar,
     ativo: o => est.has(o.contratadoId),
     tipo: id => est.get(id)?.tipo ?? null,
     fase: id => est.get(id)?.fase ?? null,
     ponto: id => est.get(id)?.ponto ?? null,
+    descansando: id => !!est.get(id)?.descanso,
     pontos, quantidade: () => est.size,
     reservados: () => new Set(reservas.keys()),
     definirAtiva: v => { ativa = !!v; if (!ativa) for (const id of [...est.keys()]) { const o = porId(id); if (o) cancelar(o); else liberar(id); } },

@@ -53,6 +53,7 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
   if(o.ordem||o.proximo||o.transito)return;
   if(s.destino){s.destino=null;s.postoId=null;s.pausa=pausa();}
   if((s.pausa-=dt)>0)return;
+  if(refeitorio&&refeitorio.tentarDescanso(o)){s.pausa=pausa();return;} // 3.2: estamina baixa tem prioridade sobre as rotinas espontâneas
   if(espontaneas&&espontaneas.tentar(o)){s.pausa=pausa();return;}
   if(refeitorio&&refeitorio.tentar(o)){s.pausa=pausa();return;} // 3.0: sorteio à parte, só quando a 2.9 não iniciou
   const c=escolher(o,s);
@@ -78,7 +79,7 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
  return {tick,reavaliar,tilesReservados:()=>new Set(refs().filter(o=>!o.atendimento).flatMap(o=>{
   const t=estados.get(o.contratadoId)?.destino;return t?[kp(t.pav,t.x,t.y)]:[];
  })), 
-  estado:o=>{if(!ativa)return 'ocioso';if(refeitorio?.ativo(o))return {beber:'bebendo_agua',micro:'usando_micro',mesa:'pausa_refeitorio'}[refeitorio.tipo(o.contratadoId)];if(espontaneas?.ativo(o))return {observar:'observando_produto',pausa:'pausa_natural',conversa:'conversando_colega'}[espontaneas.tipo(o.contratadoId)];const s=estados.get(o.contratadoId);return s?.destino?'patrulhando':s?'pausa_patrulha':'ocioso';},
+  estado:o=>{if(!ativa)return 'ocioso';if(refeitorio?.ativo(o)&&refeitorio.fase(o.contratadoId)==='indo')return 'indo_refeitorio';if(refeitorio?.ativo(o))return {beber:'bebendo_agua',micro:'usando_micro',mesa:'pausa_refeitorio'}[refeitorio.tipo(o.contratadoId)];if(espontaneas?.ativo(o))return {observar:'observando_produto',pausa:'pausa_natural',conversa:'conversando_colega'}[espontaneas.tipo(o.contratadoId)];const s=estados.get(o.contratadoId);return s?.destino?'patrulhando':s?'pausa_patrulha':'ocioso';},
   destino:id=>estados.get(id)?.destino??null,
   definirAtiva:v=>{ativa=!!v;if(!ativa)for(const o of refs()){const s=estados.get(o.contratadoId);if(s?.destino&&!o.atendimento)movimento.parar(o.contratadoId);estados.delete(o.contratadoId);}},
  };
