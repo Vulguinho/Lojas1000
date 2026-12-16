@@ -146,6 +146,12 @@ Esta versão **consolida as respostas do responsável** aos comentários de linh
 
 ---
 
+### Complemento aprovado em 16/12/2026 — Desbloqueios permanentes e reputação contínua por fabricante (D-540 a D-541)
+
+- **Desbloqueio permanente:** uma vez obtido o desbloqueio de um produto/linha/raridade por missões, marcos, reputação exigida para a liberação e/ou pagamento, a conquista **não é apagada** ao cancelar, não renovar, suspender ou perder o contrato daquela marca. O direito de **vender** o produto, porém, depende de contrato comercial válido, ausência de bloqueio e reputação atual suficiente quando exigida (D-540).
+- **Reputação de manutenção, própria de cada fabricante e linha:** produtos **Premium** exigem reputação mínima contínua para permanecer à venda; cada fabricante define seus patamares. Algumas fabricantes também impõem mínimos aos produtos **Comuns**, mas outras **não** impõem limite contínuo de reputação para Comum. Não aplicar automaticamente uma regra universal a toda a categoria Comum. Se a reputação cai abaixo do mínimo de um produto, sua venda fica indisponível enquanto a reputação estiver insuficiente; ao recuperar o requisito, o produto já desbloqueado pode voltar a ser vendido, desde que contrato e demais permissões estejam válidos (D-541).
+- **Sem destruição de progresso:** queda de reputação não elimina desbloqueios conquistados nem demole os móveis/expositores construídos. A destinação de unidades de estoque temporariamente indisponíveis e o impacto das restrições nas metas de um contrato ainda ativo serão definidos posteriormente; não presumir venda, liquidação ou multa automática sem nova decisão.
+
 ## Como usar este documento
 
 Este GDD registra **somente decisões confirmadas** pelo responsável pelo projeto. Sugestões, ideias e hipóteses **não** são decisões e ficam em "Em aberto" (❓) ou como propostas (💡) até serem confirmadas.
@@ -1954,7 +1960,12 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 
 ## 10. Popularidade e reputação
 
-### Regra vigente — acesso a contratos e linhas (D-527, D-528)
+### Regra vigente — acesso e permanência de desbloqueios (D-527, D-528, D-540, D-541)
+- **Desbloqueio de produto é conquista permanente** (D-540), inclusive após cancelamento ou suspensão de contrato. Ter desbloqueado **não equivale a ter licença para vender**: precisa de contrato ativo, não bloqueado, e reputação atual suficiente para o produto quando a marca exigir.
+- **Reputação como condição contínua:** Premium exige patamar mínimo variável por fabricante/produto; algumas fabricantes exigem também para Comum e outras permitem Comum sem essa trava contínua. A regra não deve ser generalizada a todas as marcas (D-541).
+- Quando a reputação cai abaixo do patamar de um item, sua oferta comercial fica temporariamente indisponível; ao recuperar a reputação, o desbloqueio continua conquistado e a oferta pode retornar se as demais condições comerciais estiverem válidas. Não destruir o expositor nem apagar marcos já cumpridos.
+- Estoque já existente e metas enquanto a reputação impede vendas ainda exigem decisão específica, sem mudança automática no contrato.
+
 - A reputação da loja é um dos possíveis requisitos para a fabricante liberar uma **marca, linha de produto ou raridade** Simples/Comum/Premium.
 - Produtos e níveis bloqueados permanecem visíveis em cinza no catálogo MARCAS, com motivo e requisitos de liberação.
 - Podem existir outros requisitos combinados: marcos da marca, marcos anteriores de raridade e pagamento específico. Os limiares serão definidos individualmente para não impedir uma loja inteiramente Premium no late game.
@@ -2004,7 +2015,12 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 
 ## 11. Contratos com fabricantes fictícios
 
-### REGRA VIGENTE — sistema comercial de marcas (D-518 a D-533)
+### Complemento vigente — desbloqueio permanente e exigências de reputação (D-540 e D-541)
+- Desbloqueios por produto/linha/raridade são **permanentes** na progressão do jogador. Cancelar ou perder um contrato retira temporariamente a autorização de venda daquela marca, **não** os desbloqueios adquiridos.
+- A autorização prática de vender Premium exige reputação mínima contínua, específica da fabricante e/ou do item. A linha Comum pode ter exigência de manutenção de reputação em certas marcas, mas **não em todas**. A queda e o retorno da reputação suspendem e restabelecem a oferta elegível sem refazer pagamentos ou missões.
+- Exibir no catálogo MARCAS a diferença entre **desbloqueado** e **disponível para venda**, informando bloqueio por contrato, penalidade ou reputação insuficiente sem apagar o progresso anterior.
+- A consequência sobre estoque remanescente e cálculo de metas mensais sob bloqueio por reputação ainda não foi determinada.
+
 - **Tela MARCAS no início do mês:** exibe fabricantes disponíveis e contratos atuais pré-selecionados para renovar; permite manter, cancelar sem multa, elevar ou reduzir a categoria máxima e conhecer novas marcas. A cobrança mensal ocorre uma única vez. Sem dinheiro, o contrato fica suspenso, sem punição automática de meta; as metas do mês encerrado são aferidas antes das escolhas do novo mês.
 - **Uma assinatura por fabricante:** Simples, Comum ou Premium, com mensalidade crescente; Premium inclui Comum e Simples, mas cada linha de produtos pode ter seu desbloqueio específico. É permitido contratar **várias fabricantes ao mesmo tempo**.
 - **Catálogo por fabricante:** selecionar KING, Samzurb etc. mostra seus tipos de produto, mesmo que bloqueados (cinza). As abas Simples/Comum/Premium preservam os tipos mostrados e trocam skin funcional, acesso e teto diário. Cada marca escolhe suas condições de liberação: reputação, marcos comerciais, pagamento, isolados ou combinados; raridades superiores podem exigir marcos da anterior.
@@ -2290,7 +2306,10 @@ Uma fabricante fictícia oferece uma **campanha de exposição exclusiva** que e
 - ❓ Lista completa de marcas fictícias, portfólio por tipo de item/raridade, valores de contrato, custo unitário e preço final.
 - ❓ Quantidades de abastecimento por fabricante e raridade, capacidades por expositor e balanceamento do capital inicial.
 - ❓ Limiares de reputação, marcos, missões e pagamentos de desbloqueio por fabricante/linha/raridade.
-- ❓ Permanência de desbloqueios já conquistados após cancelamento, suspensão ou bloqueio (a última pergunta ficou sem resposta).
+- ✅ **Resolvido por D-540:** desbloqueios conquistados de itens e raridades são permanentes; cancelar, não renovar ou suspender contrato não apaga a conquista.
+- ✅ **Resolvido em princípio por D-541:** Premium exige reputação mínima contínua definida por cada fabricante; Comum pode ou não exigir, dependendo da marca. Os valores mínimos individuais ainda serão balanceados.
+- ❓ Com contrato ativo, como lidar com **metas mensais** e eventuais penalidades quando uma queda de reputação impede a venda de itens Comuns/Premium?
+- ❓ Como manter e reativar **unidades existentes em estoque** quando o produto é temporariamente indisponível por reputação?
 - ❓ Regras técnicas da reserva/distribuição de estoque por expositor, sobras em evolução e compatibilidade entre abastecimento diário e liquidação, inclusive estoque da categoria antiga no mês seguinte.
 - ❓ Processo físico de reexposição/reposição, distinguindo o abastecimento automático do fabricante da circulação de funcionários; o responsável ainda descreverá quais móveis exigem reexposição.
 - ❓ Combinação/ordem de bônus Premium de +15%, campanhas (+10 pp na chance) e liquidações (20%–70%), e valor do aumento de procura.
@@ -2927,6 +2946,9 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-537 | 16/12/2026 | **Evolução do expositor com esgotamento do saldo antigo:** Ao solicitar evolução funcional de um expositor, ele entra em liquidação da raridade atual e deixa de receber reposição dessa categoria. Vende o saldo antigo vinculado à sua exposição até zerar; os outros expositores antigos seguem normalmente. Quando esse saldo termina, ocorre animação de substituição e o móvel passa a usar a raridade nova contratada. | 4, 5, 8, 9 | 🔄 Concilia D-216/D-240 com o novo abastecimento diário. A distribuição exata de saldo de marcas entre exposições e o tratamento de sobras do mês anterior precisam de especificação técnica posterior, sem reabastecer o expositor em evolução. |
 | D-538 | 16/12/2026 | **Sinalização visual da liquidação de evolução:** Enquanto liquida produtos antigos, o expositor mostra faixa com desconto e bexigas decorativas para chamar atenção. Preservar os descontos progressivos já aprovados: começam em 20%, sobem 10 pontos percentuais ao dia, até o teto de 70%; após esgotar o saldo, retirar decoração de liquidação e aplicar a transformação visual. | 4, 5, 9 | Preserva D-240/D-254/D-256 para esta liquidação; não confundir com campanha comercial de marca. |
 | D-539 | 16/12/2026 | **Desdobramentos não decididos nesta atualização:** Ficam para decisões posteriores a lista completa de fabricantes e itens, mensalidades e custos, metas quantitativas, reputação por raridade, permanência de desbloqueios após cancelamento/suspensão, efeitos precisos de falta de dinheiro, regras detalhadas de reexposição/reposição física, ocupação e partilha de saldo entre expositores, exceções de liquidação e combinação de descontos. | 5, 8, 9, 10, 11, 14 | Registro de pendências, NÃO aprovação de soluções específicas. Atualização documental não autoriza alterar código, protótipo, main ou implementar automaticamente. |
+
+| D-540 | 16/12/2026 | **Desbloqueio de produtos permanente:** A liberação conquistada de cada produto, linha ou raridade por marcos, missões, requisitos de acesso e/ou pagamento é permanente, mesmo que o jogador cancele, deixe de renovar, perca ou tenha suspenso o contrato da marca. Sem contrato comercial válido ou sob bloqueio, o item não pode ser vendido nem exibido como disponível, mas não precisa ser desbloqueado novamente quando as condições comerciais voltarem. | 5, 10, 11, 14 | 🔄 Resolve a pendência de D-539 sobre permanência dos desbloqueios. Separar conquista permanente de direito temporário de comercialização. Não remover móveis/expositores físicos. |
+| D-541 | 16/12/2026 | **Reputação mínima contínua por marca e linha:** Para permanecer à venda, produtos Premium exigem patamar mínimo de reputação atual, definido individualmente por fabricante e produto/linha. Fabricantes também podem exigir reputação mínima contínua para produtos Comuns, mas não são todas: outras permitem venda Comum sem essa restrição. Quando a reputação cai abaixo do patamar de um item, sua comercialização fica suspensa até a recuperação da reputação, sem apagar seu desbloqueio permanente; para retomar é necessário também contrato ativo e sem bloqueio. | 5, 8, 10, 11 | Complementa D-527/D-528 e especifica a situação de D-218/D-320/D-350. Os valores mínimos são variáveis e não definidos agora. Estoque remanescente e obrigações mensais durante a indisponibilidade ainda em aberto; não presumir penalidade ou liquidação. |
 
 ---
 
