@@ -36,6 +36,7 @@
 .ca-txt b{font-size:3.9cqw}
 .ca-txt small{font-size:max(2.5cqw,8px);color:#4a4332;font-weight:600;white-space:normal}
 .ca-val{font-size:6.4cqw;font-weight:900;line-height:1;text-align:right;min-width:7cqw}
+.ca-humor{display:flex;flex-direction:column;align-items:center;gap:.3cqw;font-size:3.6cqw;line-height:1}.ca-humor .ca-emoji{font-style:normal;font-size:5cqw;line-height:1}
 .ca-pips{grid-column:2/4;display:grid;grid-template-columns:repeat(10,1fr);gap:.5cqw}
 .ca-pips i{display:block;height:1.3cqw;background:#bdb293;border:.2cqw solid #1b1b1b}
 .ca-pips i.on{background:var(--rar)}

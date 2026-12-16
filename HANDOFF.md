@@ -567,3 +567,6 @@ Ao final de cada ciclo de clientes, `rotina-clientes.js` consulta a equipe ativa
 
 ## Etapa 3.2 — Estamina (15/12/2026)
 Ver seção "Etapa 3.2" em STATUS.md. Código: js3d/estamina.js, js3d/rotinas-refeitorio.js (tentarDescanso), dados/estamina-teste.js. Valores de TESTE; aguardando validação no celular.
+
+## Etapa 3.3 — Estamina × Humor × Raridade (15/12/2026)
+Ver "Etapa 3.3" em STATUS.md e docs/SIMULACAO_ESTAMINA_HUMOR_3-3.md. Código: js3d/estamina.js, dados/estamina-teste.js, rotinas-refeitorio.js. Valores de TESTE; aguardando validação no celular.

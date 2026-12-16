@@ -46,7 +46,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
   function liberar(id) {
     const s = est.get(id); if (!s) return;
     reservas.delete(s.ponto.id); est.delete(id); balao(id, null);
-    const o = vivos().find(v => v.contratadoId === id); if (o) delete o.bonusVelocidade; // remove o bônus em qualquer saída (conclusão ou cancelamento)
+    const o = vivos().find(v => v.contratadoId === id); if (o) { delete o.bonusVelocidade; o.recuperando = false; } // remove o bônus em qualquer saída (conclusão ou cancelamento)
     recargas.set(id, sorteia(config.recargaSeg));
   }
   function cancelar(o) {
@@ -86,7 +86,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
   // Nunca abandona atendimento; cliente crítico (paciência ≤ limite) adia o descanso. Capacidade e reservas compartilhadas.
   function tentarDescanso(o) {
     if (!ativa || !estamina || !estamina.precisaDescansar(o) || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
-    if (est.size >= config.maxSimultaneos || criticos()) return false;
+    if (est.size >= config.maxSimultaneos || criticos(o)) return false;
     const livres = pontos().filter(p => !reservas.has(p.id) && !ocupadoPorOutro(p.tile, o)).sort(() => rng() - 0.5);
     for (const p of livres) {
       const mesmo = o.pavimento === PAV && p.tile.x === o.tile.x && p.tile.y === o.tile.y;
@@ -98,7 +98,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
       reservas.set(p.id, o.contratadoId);
       est.set(o.contratadoId, { tipo: p.tipo, ponto: p, fase: mesmo ? 'ativa' : 'indo', resta: sorteia(config.duracaoDescansoSeg), idaResta: config.maxIdaDescansoSeg, descanso: true });
       if (!mesmo) o.bonusVelocidade = config.bonusVelocidadeDescanso; // +20% só durante a viagem de descanso
-      if (mesmo) { olhar(o, o.tile, p.alvo); balao(o.contratadoId, config.simbolos[p.tipo]); }
+      if (mesmo) { o.recuperando = true; olhar(o, o.tile, p.alvo); balao(o.contratadoId, config.simbolos[p.tipo]); }
       return true;
     }
     return false;
@@ -107,7 +107,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
   function tick(o, dt) {
     const id = o.contratadoId;
     if (recargas.has(id)) { const r = recargas.get(id) - dt; if (r <= 0) recargas.delete(id); else recargas.set(id, r); }
-    const s = est.get(id); if (!s) { if (o.bonusVelocidade) delete o.bonusVelocidade; return false; }
+    const s = est.get(id); if (!s) { if (o.bonusVelocidade) delete o.bonusVelocidade; if (o.recuperando) o.recuperando = false; return false; }
     const viagem = s.descanso && s.fase === 'indo'; // a viagem de descanso atravessa andares e a escada
     if (!ativa || o.atendimento || !livreDeServico(o) || (o.transito && !viagem) || (o.pavimento !== PAV && !viagem)) { cancelar(o); return false; }
     if (s.fase === 'indo') {
@@ -115,7 +115,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
       if (o.ordem || o.proximo || o.transito) return true;
       if (o.pavimento !== PAV) { cancelar(o); return false; }
       if (o.tile.x !== s.ponto.tile.x || o.tile.y !== s.ponto.tile.y) { cancelar(o); return false; }
-      s.fase = 'ativa'; delete o.bonusVelocidade; olhar(o, o.tile, s.ponto.alvo); balao(id, config.simbolos[s.tipo]);
+      s.fase = 'ativa'; o.recuperando = true; delete o.bonusVelocidade; olhar(o, o.tile, s.ponto.alvo); balao(id, config.simbolos[s.tipo]);
     } else if (o.ordem || o.proximo) { cancelar(o); return false; }
     olhar(o, o.tile, s.ponto.alvo);
     if ((s.resta -= dt) <= 0) {

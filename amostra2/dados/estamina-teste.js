@@ -1,14 +1,27 @@
-// Etapa 3.2 — estamina dos vendedores. TODOS os valores são provisórios de TESTE (aprovados só para avaliação).
-// Ponto de partida: P-19 do GDD (proposta 💡, não aprovada), escalado para o expediente de 210 s.
-// Descanso: uma única atividade no refeitório (5–7 s, ver refeitorio-teste.js) restaura 100% ao ser concluída.
-// Sem lentidão por estamina baixa, sem exaustão, sem demissão e sem efeito econômico nesta etapa.
+// Etapas 3.2/3.3 — estamina e humor momentâneo dos vendedores. TODOS os valores são provisórios de TESTE.
+// Raridades oficiais no código e no GDD (D-381/D-472): simples, comum, epica, lendaria (não existe "incomum"/"rara" separada).
+// Tudo em números inteiros: o desgaste natural usa contador de tempo (1 ponto a cada N segundos), sem arredondar acumulado.
 export const ESTAMINA_TESTE = Object.freeze({
   ativa: true,
   maximo: 100,
   inicial: 100,            // no início de cada expediente
-  porAtendimento: 8,       // por atendimento concluído (P-19: 4, dobrado para 210 s)
-  porReposicao: 4,         // por reposição (P-19: 2, dobrado). Reposição ainda não existe no jogo: gancho sem uso
-  passivoPorSeg: 0.03,     // só durante o expediente (não no período livre de organização)
-  limiteDescanso: 40,      // abaixo disto o vendedor livre prioriza o refeitório (P-19)
+  // Desgaste natural: 1 ponto a cada N segundos de expediente (não no período de organização nem durante a atividade de descanso).
+  // Proposta inicial do responsável (mapeada às 4 raridades reais): 2 / 3 / 5 / 6. Valor simulado e ajustado: ver STATUS.md.
+  intervaloSeg: Object.freeze({ simples: 4, comum: 5, epica: 7, lendaria: 9 }),
+  // Custo por atendimento concluído conforme o estado emocional no INÍCIO do atendimento.
+  custoPorEstado: Object.freeze({ euforico: 4, feliz: 5, desanimado: 7, irritado: 10, muito_irritado: 12 }),
+  porReposicao: 4,         // gancho para a reposição futura (ainda sem sistema de reposição)
+  limiteDescanso: 40,      // abaixo disto o vendedor livre prioriza o refeitório
   clienteCritico: 0.5,     // fração de paciência (≤) considerada crítica: o descanso espera
+  // Humor momentâneo (0–100 base; buffs somam por cima, sem teto)
+  humorInicial: 100,
+  perdaHumorBase: 15,      // perda por atendimento = 15 − atributo Humor da carta (1–10), nunca < 0
+  faixas: Object.freeze([  // limites inferiores do humor efetivo (ordem decrescente)
+    { id: 'euforico',       minimo: 101, emoji: '🥰', rotulo: 'Eufórico' },
+    { id: 'feliz',          minimo: 70,  emoji: '☺️', rotulo: 'Feliz' },
+    { id: 'desanimado',     minimo: 40,  emoji: '🫩', rotulo: 'Desanimado' },
+    { id: 'irritado',       minimo: 30,  emoji: '😤', rotulo: 'Irritado' },
+    { id: 'muito_irritado', minimo: 0,   emoji: '😡', rotulo: 'Muito irritado' },
+  ]),
+  duracaoEmojiSeg: 2,      // tempo do emoji acima do personagem ao mudar de estado
 });

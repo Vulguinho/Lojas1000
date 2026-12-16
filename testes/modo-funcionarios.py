@@ -36,7 +36,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.touchscreen.tap(*p.evaluate(teste))
         executar("t.frames(40);t.foco(1);t.conferir(t.atividade()==='Disponível','parado')")
         assert p.locator('#modoFuncionarioPainel .mf-estamina').get_attribute('aria-valuenow')!=''  # 3.2: estamina agora disponível
-        assert p.locator('.mf-atributos b').all_text_contents()==['3','1','2','2']
+        assert p.locator('.mf-atributos li:not(.mf-hum) b').all_text_contents()==['3','1','2']
+        assert p.locator('.mf-atributos .mf-hum .mf-humor i').inner_text()=='☺️' and p.locator('.mf-atributos .mf-hum em').inner_text()=='2/10'
         cdp=p.context.new_cdp_session(p)
         for i in range(6):
             cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',

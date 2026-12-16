@@ -29,7 +29,7 @@ function htmlCarta(d) {
     <li class="ca-attr" data-attr="${a.id}">
       <span class="ca-ico">${pix(BITMAPS[a.id], '#fff')}</span>
       <span class="ca-txt"><b>${esc(a.nome)}</b><small>${esc(a.frase)}</small></span>
-      <span class="ca-val" aria-label="${a.valor}">${a.valor}</span>
+      ${a.id === 'humor' ? `<span class="ca-val ca-humor" aria-label="Humor ${a.valor} de 10"><i class="ca-emoji" aria-hidden="true">${d.humorEmoji || '☺️'}</i><span>${a.valor}/10</span></span>` : `<span class="ca-val" aria-label="${a.valor}">${a.valor}</span>`}
       <span class="ca-pips" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < a.valor ? 'on' : ''}"></i>`).join('')}</span>
     </li>`).join('');
   return `

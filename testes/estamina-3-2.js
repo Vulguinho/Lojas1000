@@ -66,6 +66,19 @@ async()=>{
   return {total,atendimentos:neg,estaminaMin:est.min.map(x=>+x.toFixed(1)),estaminaFim:antesOrg.map(x=>+x.toFixed(1)),descansos:est.descansos,quadrosDescansando:est.ausenteQuadros,max2:est.max2};
  };
  out.dias=[dia(8,3),dia(12,5),dia(25,7)];
+ // humor: emoji muda com o estado, aparece brevemente acima do personagem e some; buff acima de 100 → 🥰; atributo da carta intacto
+ {
+  const v=vs[1];pos(v,'terreo',9,19);v.estamina=100;v.humorBase=100;v.humorBuffs=[];frames(5);func3d.balao(v.contratadoId,null);
+  const humorCarta=v.atributos.humor,emojis=[];
+  for(const [h,e] of [[60,'🫩'],[35,'😤'],[10,'😡'],[100,'☺️']]){
+   v.humorBase=h;frames(3);ck(v.humorEmoji===e,'emoji '+h+' → '+v.humorEmoji);emojis.push(e);
+   if(func3d.falaDe(v.contratadoId)!==e&&h!==100)out.balaoAusente=(out.balaoAusente||[]).concat(h);
+   frames(60);ck(func3d.falaDe(v.contratadoId)!==e,'emoji persistiu');
+  }
+  S.aplicarBuff(v.contratadoId,'t',20);frames(3);ck(v.humorEmoji==='🥰','buff →🥰');S.removerBuff(v.contratadoId,'t');frames(3);ck(v.humorEmoji==='☺️','sem buff →☺️');
+  ck(v.atributos.humor===humorCarta,'atributo da carta mudou');
+  out.humorEmojis=emojis;
+ }
  FT.voltarAoLegado?.();
  return out;
 }

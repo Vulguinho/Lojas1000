@@ -123,7 +123,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
     const max = Number.isFinite(o.estaminaMax) && o.estaminaMax > 0 ? o.estaminaMax : null;
     const pct = max !== null && stamina !== null ? Math.max(0,Math.min(100,stamina/max*100)) : null;
     const cargo = o.funcao === 'vendedor' ? 'Vendedor' : (o.funcao === 'operadora_caixa' ? 'Operador(a) de caixa' : (o.funcao || 'A definir').replaceAll('_',' '));
-    const atributos = d?.atributos?.length ? d.atributos.map(a => '<li><span>'+esc(a.nome)+'</span><b>'+esc(a.valor ?? 'A definir')+'</b></li>').join('') : '<li>Atributos não disponíveis</li>';
+    const atributos = d?.atributos?.length ? d.atributos.map(a => (a.id === 'humor' || String(a.nome).toLowerCase() === 'humor') && a.valor != null ? '<li class="mf-hum"><span>'+esc(a.nome)+'</span><b class="mf-humor"><i aria-hidden="true">'+esc(o.humorEmoji || '☺️')+'</i><em>'+esc(a.valor)+'/10</em></b></li>' : '<li><span>'+esc(a.nome)+'</span><b>'+esc(a.valor ?? 'A definir')+'</b></li>').join('') : '<li>Atributos não disponíveis</li>';
     const bonus=o.postoFixo ? bonusCaixas() : null;
     const coletivos=bonus ? '<div class="mf-titulo">BÔNUS COLETIVOS ATIVOS</div><ul class="mf-bonus"><li>Agilidade <b>'+Math.round(bonus.agilidade*100)+'%</b></li><li>Organização <b>'+Math.round(bonus.organizacao*100)+'%</b></li></ul>' : '';
     const html = '<div class="mf-identidade">'+retrato(d,o)+'<div><strong>'+esc(d?.nome || o.nome || 'Nome não disponível')+'</strong><small>'+esc(cargo)+'</small><small>'+esc(d?.raridadeRotulo || (o.raridade || 'Raridade não disponível'))+' · '+esc(d?.especialidade || o.especialidade || 'Especialidade não disponível')+'</small></div></div>'+

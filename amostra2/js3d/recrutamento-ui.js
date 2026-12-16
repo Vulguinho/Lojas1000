@@ -37,6 +37,7 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
         <label class="rc-caminhada-label">Caminhada · TESTE <select class="rc-caminhada"><option value="normal">Original · ×1,00</option><option value="dinamico">Dinâmico anterior · ×1,15</option><option value="dinamico13225">Dinâmico · ×1,3225</option><option value="dinamico145475">Novo · ×1,45475</option></select></label>
         <label class="rc-estam-label"><input type="checkbox" class="rc-estam" checked> Estamina · TESTE</label>
+        <label class="rc-buff-label"><input type="checkbox" class="rc-buff"> Buff de humor +20 · TESTE</label>
         <label class="rc-refe-label"><input type="checkbox" class="rc-refe" checked> Idas ao refeitório · TESTE</label>
         <label class="rc-espont-label"><input type="checkbox" class="rc-espont" checked> Rotinas espontâneas · TESTE</label>
         <h3>Clientes (teste M5.1)</h3><div class="rc-mov-barra"><label>Abordagem · TESTE <select class="rc-abordagem"><option value="automatico">Comportamento: Automático (TESTE)</option><option value="produto">A — Procurar produto</option><option value="aguardar">B — Aguardar abordagem</option><option value="vendedor">C — Procurar vendedor</option></select></label><button type="button" data-a="chamarcli">Chamar cliente</button><button type="button" data-a="autocli"></button></div><ul class="rc-clientes"></ul>
@@ -250,7 +251,8 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
     desenhar();
   });
   q('.rc-ondas-total').addEventListener('change',e=>{q('.rc-d443').hidden=e.target.value!=='variavel';});
-  q('.rc-estam-label').hidden=!estamina;
+  q('.rc-estam-label').hidden=!estamina;q('.rc-buff-label').hidden=!estamina;
+  q('.rc-buff').addEventListener('change',e=>{for(const o of ocupantes().filter(x=>x.funcao==='vendedor'))e.target.checked?estamina?.aplicarBuff(o.contratadoId,'teste-evento',20):estamina?.removerBuff(o.contratadoId,'teste-evento');q('.rc-msg').textContent='Buff de humor +20 (TESTE): '+(e.target.checked?'ativo':'removido')+'.';});
   q('.rc-estam').addEventListener('change',e=>{estamina?.definirAtiva(e.target.checked);q('.rc-msg').textContent='Estamina TESTE: '+(e.target.checked?'ligada':'desligada')+'.';});
   q('.rc-refe-label').hidden=!refeitorio;
   q('.rc-refe').addEventListener('change',e=>{refeitorio?.definirAtiva(e.target.checked);q('.rc-msg').textContent='Idas ao refeitório TESTE: '+(e.target.checked?'ligadas':'desligadas')+'.';});
