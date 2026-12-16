@@ -36,6 +36,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.touchscreen.tap(*p.evaluate(teste))
         executar("t.frames(40);t.foco(1);t.conferir(t.atividade()==='Disponível','parado')")
         assert p.locator('#modoFuncionarioPainel .mf-estamina').get_attribute('aria-valuenow')!=''  # 3.2: estamina agora disponível
+        # 3.8: sem número de estamina; barra = fração da capacidade individual (Humor 2 → máximo 80)
+        assert p.evaluate("__amostra2_3d.funcLoja.ocupantesRef().find(o=>o.contratadoId===1).estaminaMax")==80
+        for est,pct in ((80,100),(40,50),(20,25)):
+            p.evaluate(f"__amostra2_3d.funcLoja.ocupantesRef().find(o=>o.contratadoId===1).estamina={est}")
+            executar("t.frames(6)")
+            assert p.locator('#modoFuncionarioPainel .mf-estamina').get_attribute('aria-valuenow')==str(pct), (est,pct)
+            assert p.locator('#modoFuncionarioPainel .mf-estamina').get_attribute('aria-valuetext')==f'{pct}% da capacidade'
+            assert p.locator('#modoFuncionarioPainel .mf-estamina i').evaluate('e=>e.style.width')==f'{pct}%'
+            assert p.locator('#modoFuncionarioPainel .mf-estamina + small').count()==0
+            assert f'{est} / 80' not in p.locator('#modoFuncionarioPainel').inner_text() and f'{est}/80' not in p.locator('#modoFuncionarioPainel').inner_text()
+        p.evaluate("__amostra2_3d.funcLoja.ocupantesRef().find(o=>o.contratadoId===1).estamina=80")
         assert p.locator('.mf-atributos li:not(.mf-hum) b').all_text_contents()==['3','1','2']
         assert p.locator('.mf-atributos .mf-hum .mf-humor i').inner_text()=='☺️' and p.locator('.mf-atributos .mf-hum em').inner_text()=='2/10'
         cdp=p.context.new_cdp_session(p)

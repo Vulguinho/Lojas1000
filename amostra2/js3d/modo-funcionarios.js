@@ -128,7 +128,7 @@ export function criarModoFuncionarios({ bonusCaixas = () => null, raiz, canvas, 
     const coletivos=bonus ? '<div class="mf-titulo">BÔNUS COLETIVOS ATIVOS</div><ul class="mf-bonus"><li>Agilidade <b>'+Math.round(bonus.agilidade*100)+'%</b></li><li>Organização <b>'+Math.round(bonus.organizacao*100)+'%</b></li></ul>' : '';
     const html = '<div class="mf-identidade">'+retrato(d,o)+'<div><strong>'+esc(d?.nome || o.nome || 'Nome não disponível')+'</strong><small>'+esc(cargo)+'</small><small>'+esc(d?.raridadeRotulo || (o.raridade || 'Raridade não disponível'))+' · '+esc(d?.especialidade || o.especialidade || 'Especialidade não disponível')+'</small></div></div>'+
       (o.postoFixo ? coletivos : '<div class="mf-titulo">ATRIBUTOS</div><ul class="mf-atributos">'+atributos+'</ul>')+
-      '<div class="mf-titulo">ESTAMINA</div><div class="mf-estamina" role="progressbar" aria-label="Estamina" aria-valuenow="'+(pct ?? '')+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+(pct ?? 0)+'%"></i></div><small>'+(pct === null ? 'Não disponível' : esc(stamina)+' / '+esc(max))+'</small>'+
+      '<div class="mf-titulo">ESTAMINA</div><div class="mf-estamina" role="progressbar" aria-label="Estamina" aria-valuenow="'+(pct === null ? '' : Math.round(pct))+'" aria-valuetext="'+(pct === null ? 'Não disponível' : Math.round(pct)+'% da capacidade')+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+(pct ?? 0)+'%"></i></div>'+(pct === null ? '<small>Não disponível</small>' : '')+
       '<div class="mf-titulo">ATIVIDADE</div><div class="mf-atividade">'+esc(atividade)+'</div>'+
       '<small>'+desempenho+'</small>';
     if (html !== anterior) { painel.innerHTML = html; anterior = html; }

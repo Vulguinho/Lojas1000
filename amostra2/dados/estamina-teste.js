@@ -3,8 +3,10 @@
 // Tudo em números inteiros: o desgaste natural usa contador de tempo (1 ponto a cada N segundos), sem arredondar acumulado.
 export const ESTAMINA_TESTE = Object.freeze({
   ativa: true,
-  maximo: 100,
-  inicial: 100,            // no início de cada expediente
+  maximo: 100,             // teto absoluto do sistema (Humor 8–10)
+  // 3.8 (TESTE): estamina máxima individual pelo atributo Humor da carta (1–10), NÃO pelo humor momentâneo nem por buffs.
+  maximoPorHumor: Object.freeze([{ ate: 3, maximo: 80 }, { ate: 7, maximo: 90 }, { ate: 10, maximo: 100 }]),
+  inicial: 100,            // no início de cada expediente a estamina vai à capacidade individual (3.8)
   // 3.6/3.7 (TESTE): desgaste natural único, igual para todas as raridades (3.6: 1/s; 3.7: 1 ponto a cada 1,5 s com humor normal).
   // O humor momentâneo acrescenta desgaste (3.7): 🫩 +1 a cada 6 s, 😤 +1 a cada 3 s, 😡 +1 a cada 1,5 s (dobro). 0 = sem acréscimo.
   desgaste: Object.freeze({ intervaloBaseSeg: 1.5, extraPorEstadoSeg: Object.freeze({ euforico: 0, feliz: 0, desanimado: 6, irritado: 3, muito_irritado: 1.5 }) }), // 3.7 (TESTE): 1 a cada 1,5 s; acréscimos por humor escalados ×1,5 (era 1 s e 4/2/1 s na 3.6)

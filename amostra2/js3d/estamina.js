@@ -4,12 +4,15 @@
 import { ESTAMINA_TESTE } from '../dados/estamina-teste.js';
 
 export function criarEstamina({ vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, pausado = () => false, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
-  const config = { ...configBase, desgaste: { ...configBase.desgaste, extraPorEstadoSeg: { ...configBase.desgaste.extraPorEstadoSeg } }, custoPorEstado: { ...configBase.custoPorEstado }, modificadorVenda: { ...configBase.modificadorVenda }, recuperacaoHumor: { ...configBase.recuperacaoHumor } }; // cópia ajustável (simulações de TESTE)
+  const config = { ...configBase, maximoPorHumor: configBase.maximoPorHumor.map(x => ({ ...x })), desgaste: { ...configBase.desgaste, extraPorEstadoSeg: { ...configBase.desgaste.extraPorEstadoSeg } }, custoPorEstado: { ...configBase.custoPorEstado }, modificadorVenda: { ...configBase.modificadorVenda }, recuperacaoHumor: { ...configBase.recuperacaoHumor } }; // cópia ajustável (simulações de TESTE)
   let ativa = config.ativa;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // 3.8: capacidade individual pelo atributo Humor da carta (1–3 → 80, 4–7 → 90, 8–10 → 100); recalculada a cada uso, sem depender de buffs
+  const maximoDe = o => { const h = clamp(Math.round(Number(o.atributos?.humor) || 1), 1, 10); const f = config.maximoPorHumor.find(x => h <= x.ate) ?? config.maximoPorHumor.at(-1); return Math.min(config.maximo, f.maximo); };
   const garantir = o => {
-    o.estaminaMax = config.maximo;
-    if (!Number.isInteger(o.estamina)) o.estamina = clamp(Math.round(Number.isFinite(o.estamina) ? o.estamina : config.inicial), 0, config.maximo);
+    const max = maximoDe(o); o.estaminaMax = max;
+    if (!Number.isInteger(o.estamina)) o.estamina = clamp(Math.round(Number.isFinite(o.estamina) ? o.estamina : max), 0, max);
+    else if (o.estamina > max) o.estamina = max; // nunca acima da capacidade individual
     if (!Number.isFinite(o.humorBase)) o.humorBase = config.humorInicial;
     if (!Array.isArray(o.humorBuffs)) o.humorBuffs = [];
     if (!Number.isFinite(o._contDesgaste)) o._contDesgaste = 0;
@@ -27,7 +30,7 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     }
   }
   return {
-    iniciarExpediente() { for (const o of vendedores()) { garantir(o); o.estamina = config.inicial; o.humorBase = config.humorInicial; o._contDesgaste = 0; o._contExtra = 0; delete o._estadoAtend; o._contHumor = 0; notar(o); } },
+    iniciarExpediente() { for (const o of vendedores()) { garantir(o); o.estamina = o.estaminaMax; o.humorBase = config.humorInicial; o._contDesgaste = 0; o._contExtra = 0; delete o._estadoAtend; o._contHumor = 0; notar(o); } },
     tick(dt) {
       for (const o of vendedores()) {
         garantir(o);
@@ -61,7 +64,7 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     registrarReposicao(id) { const o = porId(id); if (o && ativa) { garantir(o); o.estamina = Math.max(0, o.estamina - config.porReposicao); } }, // gancho: reposição futura
     // 3.5: estamina volta a 100; o humor base recebe 20 + 5 × Humor da carta (teto 100). Buffs ativos permanecem (separados).
     restaurar(o) {
-      if (!ativa) return; garantir(o); o.estamina = config.maximo;
+      if (!ativa) return; garantir(o); o.estamina = o.estaminaMax;
       const r = config.recuperacaoHumor;
       o.humorBase = r.parcial ? Math.min(config.humorInicial, o.humorBase + r.base + r.porPonto * humorCarta(o)) : config.humorInicial;
       if (config.pisoPosDescanso > 0) o.humorBase = Math.max(o.humorBase, Math.min(config.humorInicial, config.pisoPosDescanso));
@@ -78,6 +81,7 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     // buffs temporários (estrutura para eventos futuros; nenhum evento é implementado)
     aplicarBuff(id, buffId, valor) { const o = porId(id); if (!o) return false; garantir(o); const b = o.humorBuffs.find(x => x.id === buffId); if (b) b.valor = valor; else o.humorBuffs.push({ id: buffId, valor }); notar(o); return true; },
     removerBuff(id, buffId) { const o = porId(id); if (!o) return false; garantir(o); o.humorBuffs = o.humorBuffs.filter(x => x.id !== buffId); notar(o); return true; },
+    maximo: o => maximoDe(o),
     humorEfetivo: o => efetivo(o), estado: o => faixa(o), emoji: o => faixa(o).emoji,
     ajustar(patch) { Object.assign(config, patch); },
     definirAtiva(v) { ativa = !!v; }, estaAtiva: () => ativa,

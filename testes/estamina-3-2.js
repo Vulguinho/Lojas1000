@@ -24,7 +24,7 @@ async()=>{
  R.definirAutomatico(false);
  // 1) Demonstração no jogo real: vendedor do térreo, estamina 30, sobe a escada, descansa até 80 e volta
  pos(vs[0],'terreo',4,19);pos(vs[1],'terreo',9,19);pos(vs[2],'superior',6,12);func3d.aplicar(F.ocupantes());
- vs[0].estamina=30;vs[1].estamina=100;vs[2].estamina=100;
+ vs[0].estamina=30;vs[1].estamina=vs[1].estaminaMax;vs[2].estamina=vs[2].estaminaMax;
  const d={subiu:false,noRefeitorio:false,saiuCom:null,voltou:false,ocupantesMax:0,desceu:false};
  for(let i=0;i<14000&&!d.voltou;i++){
   passo();const v=vs[0];
@@ -37,12 +37,12 @@ async()=>{
   d.ocupantesMax=Math.max(d.ocupantesMax,vs.filter(x=>Q.ativo(x)).length);
  }
  ck(d.subiu&&d.noRefeitorio&&d.voltou,'viagem completa '+JSON.stringify(d));
- ck(d.saiuCom===100,'saiu com '+d.saiuCom);ck(!d.bonusResidual,'bônus residual');out.viagem=d;
+ ck(d.saiuCom===vs[0].estaminaMax,'saiu com '+d.saiuCom);ck(!d.bonusResidual,'bônus residual');out.viagem=d;
  // 2) Expedientes de 210 s com estamina real
  const dia=(total,semente)=>{
   pos(vs[0],'terreo',4,19);pos(vs[1],'terreo',9,19);pos(vs[2],'superior',6,12);
   frames(10);FT.iniciar({total,modo:'ondas',semente});
-  ck(vs.every(v=>v.estamina===100),'estamina inicial 100');
+  ck(vs.every(v=>v.estamina===v.estaminaMax),'estamina inicial = capacidade individual');
   const est={min:[100,100,100],descansos:[0,0,0],ausenteQuadros:[0,0,0],max2:0,emAtend:0,violacoes:0};
   const antes=new Map(),aten=new Map();
   for(let i=0;i<9000&&!['pronto_finalizar'].includes(FT.resumo().estado);i++){
