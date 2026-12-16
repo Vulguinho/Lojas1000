@@ -1961,6 +1961,7 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 ## 10. Popularidade e reputação
 
 ### Regra vigente — acesso e permanência de desbloqueios (D-527, D-528, D-540, D-541)
+- **Metas mesmo com reputação insuficiente (D-542):** enquanto o contrato comercial estiver ativo, a queda de reputação que impede vender Comum/Premium **não suspende a contagem do mês, não reduz metas e não afasta a penalidade se forem descumpridas**. O retorno da reputação restabelece a autorização comercial se as demais condições estiverem satisfeitas.
 - **Desbloqueio de produto é conquista permanente** (D-540), inclusive após cancelamento ou suspensão de contrato. Ter desbloqueado **não equivale a ter licença para vender**: precisa de contrato ativo, não bloqueado, e reputação atual suficiente para o produto quando a marca exigir.
 - **Reputação como condição contínua:** Premium exige patamar mínimo variável por fabricante/produto; algumas fabricantes exigem também para Comum e outras permitem Comum sem essa trava contínua. A regra não deve ser generalizada a todas as marcas (D-541).
 - Quando a reputação cai abaixo do patamar de um item, sua oferta comercial fica temporariamente indisponível; ao recuperar a reputação, o desbloqueio continua conquistado e a oferta pode retornar se as demais condições comerciais estiverem válidas. Não destruir o expositor nem apagar marcos já cumpridos.
@@ -2016,6 +2017,7 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 ## 11. Contratos com fabricantes fictícios
 
 ### Complemento vigente — desbloqueio permanente e exigências de reputação (D-540 e D-541)
+- **Responsabilidade por metas (D-542):** o contrato continua exigindo as metas mensais contratadas mesmo que a reputação caia e temporariamente bloqueie uma linha. O jogador deve recuperar sua reputação ou alcançar metas pelas demais linhas elegíveis; se falhar, aplicam-se as penalidades normais do contrato, sem isenção automática.
 - Desbloqueios por produto/linha/raridade são **permanentes** na progressão do jogador. Cancelar ou perder um contrato retira temporariamente a autorização de venda daquela marca, **não** os desbloqueios adquiridos.
 - A autorização prática de vender Premium exige reputação mínima contínua, específica da fabricante e/ou do item. A linha Comum pode ter exigência de manutenção de reputação em certas marcas, mas **não em todas**. A queda e o retorno da reputação suspendem e restabelecem a oferta elegível sem refazer pagamentos ou missões.
 - Exibir no catálogo MARCAS a diferença entre **desbloqueado** e **disponível para venda**, informando bloqueio por contrato, penalidade ou reputação insuficiente sem apagar o progresso anterior.
@@ -2308,7 +2310,7 @@ Uma fabricante fictícia oferece uma **campanha de exposição exclusiva** que e
 - ❓ Limiares de reputação, marcos, missões e pagamentos de desbloqueio por fabricante/linha/raridade.
 - ✅ **Resolvido por D-540:** desbloqueios conquistados de itens e raridades são permanentes; cancelar, não renovar ou suspender contrato não apaga a conquista.
 - ✅ **Resolvido em princípio por D-541:** Premium exige reputação mínima contínua definida por cada fabricante; Comum pode ou não exigir, dependendo da marca. Os valores mínimos individuais ainda serão balanceados.
-- ❓ Com contrato ativo, como lidar com **metas mensais** e eventuais penalidades quando uma queda de reputação impede a venda de itens Comuns/Premium?
+- ✅ **Resolvido por D-542:** a meta mensal do contrato ativo permanece integralmente exigível mesmo durante bloqueio temporário da venda por reputação; eventual falha continua sujeita à penalidade contratual normal.
 - ❓ Como manter e reativar **unidades existentes em estoque** quando o produto é temporariamente indisponível por reputação?
 - ❓ Regras técnicas da reserva/distribuição de estoque por expositor, sobras em evolução e compatibilidade entre abastecimento diário e liquidação, inclusive estoque da categoria antiga no mês seguinte.
 - ❓ Processo físico de reexposição/reposição, distinguindo o abastecimento automático do fabricante da circulação de funcionários; o responsável ainda descreverá quais móveis exigem reexposição.
@@ -2949,6 +2951,8 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 
 | D-540 | 16/12/2026 | **Desbloqueio de produtos permanente:** A liberação conquistada de cada produto, linha ou raridade por marcos, missões, requisitos de acesso e/ou pagamento é permanente, mesmo que o jogador cancele, deixe de renovar, perca ou tenha suspenso o contrato da marca. Sem contrato comercial válido ou sob bloqueio, o item não pode ser vendido nem exibido como disponível, mas não precisa ser desbloqueado novamente quando as condições comerciais voltarem. | 5, 10, 11, 14 | 🔄 Resolve a pendência de D-539 sobre permanência dos desbloqueios. Separar conquista permanente de direito temporário de comercialização. Não remover móveis/expositores físicos. |
 | D-541 | 16/12/2026 | **Reputação mínima contínua por marca e linha:** Para permanecer à venda, produtos Premium exigem patamar mínimo de reputação atual, definido individualmente por fabricante e produto/linha. Fabricantes também podem exigir reputação mínima contínua para produtos Comuns, mas não são todas: outras permitem venda Comum sem essa restrição. Quando a reputação cai abaixo do patamar de um item, sua comercialização fica suspensa até a recuperação da reputação, sem apagar seu desbloqueio permanente; para retomar é necessário também contrato ativo e sem bloqueio. | 5, 8, 10, 11 | Complementa D-527/D-528 e especifica a situação de D-218/D-320/D-350. Os valores mínimos são variáveis e não definidos agora. Estoque remanescente e obrigações mensais durante a indisponibilidade ainda em aberto; não presumir penalidade ou liquidação. |
+
+| D-542 | 16/12/2026 | **Meta contratual permanece válida durante queda de reputação:** Se a reputação da loja cair abaixo do patamar exigido para uma linha Comum ou Premium, a venda dessa linha fica temporariamente indisponível, mas **as obrigações e metas mensais do contrato comercial ativo permanecem vigentes**. A perda de autorização para vender por reputação não pausa nem reduz automaticamente a meta, não amplia o prazo e não isenta de penalidade por meta não cumprida no fechamento do mês. Recuperada a reputação, a venda pode voltar enquanto o contrato estiver ativo e sem bloqueio, preservados os desbloqueios permanentes. | 9, 10, 11, 14 | Complementa D-529/D-530/D-540/D-541. Não inventar regras para estoque remanescente indisponível nem novas penalidades além daquelas já aprovadas. |
 
 ---
 
