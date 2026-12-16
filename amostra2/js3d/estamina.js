@@ -53,12 +53,14 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     },
     // custo e perda de humor por atendimento: o estado usado é o do INÍCIO do atendimento concluído
     iniciarAtendimento(id) { const o = porId(id); if (o && ativa) { garantir(o); o._estadoAtend = faixa(o).id; } },
-    registrarAtendimento(id, sucesso = true) {
+    registrarAtendimento(id, sucesso = true, acompanhado = false) {
       const o = porId(id); if (!o || !ativa) return; garantir(o);
       const est = o._estadoAtend ?? faixa(o).id; delete o._estadoAtend;
-      o.estamina = Math.max(0, o.estamina - (config.custoPorEstado[est] ?? config.custoPorEstado.feliz));
+      // 3.8: grupo acompanhado = +15% (aritmética inteira, arredonda para cima; uma vez por atendimento resolvido)
+      const grupo = v => acompanhado ? Math.ceil(v * (100 + config.acrescimoGrupoPct) / 100) : v;
+      o.estamina = Math.max(0, o.estamina - grupo(config.custoPorEstado[est] ?? config.custoPorEstado.feliz));
       // ordem: (1) custo pelo estado do início, (2) perda de humor do resultado (fracasso substitui a normal), (3) emoji
-      o.humorBase = Math.max(0, o.humorBase - Math.max(0, (sucesso ? config.perdaHumorBase : config.perdaHumorFracasso) - humorCarta(o)));
+      o.humorBase = Math.max(0, o.humorBase - grupo(Math.max(0, (sucesso ? config.perdaHumorBase : config.perdaHumorFracasso) - humorCarta(o))));
       notar(o);
     },
     registrarReposicao(id) { const o = porId(id); if (o && ativa) { garantir(o); o.estamina = Math.max(0, o.estamina - config.porReposicao); } }, // gancho: reposição futura

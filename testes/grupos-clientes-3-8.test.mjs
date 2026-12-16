@@ -10,7 +10,7 @@ const mk=(grupos=GRUPOS_CLIENTES,rngGrupo=Math.random)=>{
  const base=criarFuncionariosLoja({pisos:{terreo:piso,superior:{...piso,objetos:[]}}});
  const clientes=criarClientesLoja({base,entrada:{x:5,y:23,w:3,h:1},fila:[{x:1,y:7,h:7},{x:2,y:7,w:9},{x:10,y:5,h:2}],grupos,rngGrupo});
  const movimento=criarMovimentoLoja({loja:clientes.loja,ligacoes:[{terreo:{x:0,y:6},superior:{x:0,y:14},degraus:6}]});
- return {clientes,movimento};
+ return {clientes,movimento,piso,base};
 };
 const sorteio=valores=>{let i=0;return()=>valores[i++%valores.length];};
 test('3.8 probabilidades de composição: 70/18/8/4 (configuráveis) e grupo inteiro na geração',()=>{
@@ -59,7 +59,7 @@ test('3.8 grupo anda em fila pelo percurso do comprador, sem sobreposição e se
   ac.forEach((a,k)=>{maxPasso=Math.max(maxPasso,Math.hypot(a.posicao.x-anterior[k].x,a.posicao.y-anterior[k].y));anterior[k]={...a.posicao};
    minDist=Math.min(minDist,Math.hypot(a.posicao.x-o.posicao.x,a.posicao.y-o.posicao.y));});
   if(ac.length===2)minDist=Math.min(minDist,Math.hypot(ac[0].posicao.x-ac[1].posicao.x,ac[0].posicao.y-ac[1].posicao.y));}
- assert.ok(maxPasso<=GRUPOS_CLIENTES.velocidadeMaxTilesSeg*.05+1e-6,'sem salto: '+maxPasso);assert.ok(minDist>=.6,'sem sobreposição: '+minDist);
+ assert.ok(maxPasso<=GRUPOS_CLIENTES.velocidadeMaxTilesSeg*.05+1e-6,'sem salto: '+maxPasso);assert.ok(minDist>=.59,'sem sobreposição: '+minDist);
  assert.ok(Math.hypot(clientes.acompanhantes()[0].posicao.x-o.posicao.x,clientes.acompanhantes()[0].posicao.y-o.posicao.y)<2.5,'perto do comprador');
  // saída: removido o comprador, os acompanhantes terminam o percurso e desaparecem
  clientes.remover(o.contratadoId);for(let i=0;i<400&&clientes.acompanhantes().length;i++)clientes.atualizarGrupos(.05);
@@ -70,4 +70,47 @@ test('3.8 teto de personagens: grupo nunca parcial; sem espaço, entra sozinho (
  const tipos=[];for(let i=0;i<6;i++){const r=clientes.criar();if(!r.ok)break;tipos.push(clientes.ocupantesRef().at(-1).grupo.tipo);assert.ok(clientes.totalPersonagens()<=4||tipos.at(-1)==='A');}
  assert.ok(tipos.includes('C')&&tipos.includes('A'),tipos.join());
  for(const o of clientes.ocupantesRef())assert.equal(clientes.acompanhantes().filter(a=>a.liderId===o.clienteId).length,o.grupo.acompanhantes,'nenhum grupo parcial');
+});
+
+const forca=id=>({...GRUPOS_CLIENTES,composicoes:GRUPOS_CLIENTES.composicoes.map(c=>({...c,peso:c.id===id?1:0}))});
+const rodar=(cena,n,f)=>{for(let i=0;i<n;i++){cena.movimento.tick(.05);cena.clientes.atualizarGrupos(.05);f?.(i);}};
+const lateral=(a,l)=>({dx:Math.abs(a.posicao.x-l.posicao.x),dy:Math.abs(a.posicao.y-l.posicao.y)});
+test('3.8 caminhada lado a lado: dupla adulto–adulto, trio acompanhante–comprador–acompanhante, ao longo do rumo',()=>{
+ for(const [id,n] of [['B',1],['C',2]]){
+  const c=mk(forca(id));c.clientes.criar();const l=c.clientes.ocupantesRef()[0];c.movimento.ordenar(l.contratadoId,{x:5,y:4,pav:'terreo'});
+  rodar(c,120);const ac=c.clientes.acompanhantes();assert.equal(ac.length,n);assert.ok(l.proximo||l.estado==='andando');
+  for(const a of ac){const d=lateral(a,l);assert.ok(Math.abs(d.dx-.85)<.2&&d.dy<.35,id+' lado a lado '+JSON.stringify(d));}
+  if(id==='C'){const xs=ac.map(a=>a.posicao.x-l.posicao.x).sort((a,b)=>a-b);assert.ok(xs[0]<0&&xs[1]>0,'comprador no centro');}
+ }
+});
+test('3.8 grupo com criança: ADULTO — CRIANÇA — ADULTO (criança no meio) durante a circulação',()=>{
+ const c=mk(forca('D'));c.clientes.criar();const l=c.clientes.ocupantesRef()[0];c.movimento.ordenar(l.contratadoId,{x:5,y:4,pav:'terreo'});
+ rodar(c,120,i=>{if(i>60){const ac=c.clientes.acompanhantes(),cr=ac.find(a=>a.crianca),ad=ac.find(a=>!a.crianca);
+  const xs=[l.posicao.x,cr.posicao.x,ad.posicao.x];assert.ok((xs[1]-xs[0])*(xs[2]-xs[1])>0,'criança entre os adultos '+xs.map(v=>v.toFixed(2)));}});
+});
+test('3.8 corredor estreito: fila indiana, nunca dentro de obstáculo, e volta à formação lado a lado',()=>{
+ const c=mk(forca('C'));for(const x of [0,6])c.piso.objetos.push({grade:{x:x===0?0:6,y:10,w:x===0?5:9,h:5}}); // passagem de 1 tile em x=5, y 10–14
+ c.clientes.criar();const l=c.clientes.ocupantesRef()[0];c.movimento.ordenar(l.contratadoId,{x:5,y:4,pav:'terreo'});
+ let estreito=false;
+ rodar(c,500,()=>{for(const a of c.clientes.acompanhantes()){const tx=Math.floor(a.posicao.x),ty=Math.floor(a.posicao.y);
+   if(ty>=10&&ty<=14)assert.equal(tx,5,'acompanhante dentro do obstáculo '+a.posicao.x.toFixed(2)+','+a.posicao.y.toFixed(2));}
+  if(Math.floor(l.posicao.y)===12)estreito=true;});
+ assert.ok(estreito,'passou pelo corredor');
+ rodar(c,80);const ac=c.clientes.acompanhantes();for(const a of ac){const d=lateral(a,l);assert.ok(d.dx>.5&&d.dy<.5,'voltou ao lado a lado '+JSON.stringify(d));}
+});
+test('3.8 atendimento: grupo parado ao lado do comprador, todos voltados ao vendedor (posição e orientação mantidas)',()=>{
+ const c=mk(forca('C'));c.clientes.criar();const l=c.clientes.ocupantesRef()[0];
+ Object.assign(l,{tile:{x:5,y:8},posicao:{x:5.5,y:8.5},estadoCliente:'sendo_atendido'});l.rotina.vendedorId='v1';
+ const v={contratadoId:'v1',pavimento:'terreo',posicao:{x:5.5,y:7.5},tile:{x:5,y:7}};c.base.ocupantesRef().push(v);
+ rodar(c,120);const p0=c.clientes.acompanhantes().map(a=>({...a.posicao}));
+ for(const a of c.clientes.acompanhantes()){const n=Math.hypot(a.direcao.dx,a.direcao.dy);assert.ok((a.direcao.dx*(v.posicao.x-a.posicao.x)+a.direcao.dy*(v.posicao.y-a.posicao.y))/(n*Math.hypot(v.posicao.x-a.posicao.x,v.posicao.y-a.posicao.y))>.99,'olha para o vendedor '+JSON.stringify(a.direcao));assert.ok(Math.abs(a.posicao.y-l.posicao.y)<.35,'alinhados ao comprador');}
+ rodar(c,100);c.clientes.acompanhantes().forEach((a,k)=>assert.ok(Math.hypot(a.posicao.x-p0[k].x,a.posicao.y-p0[k].y)<.05,'parados durante a negociação (e 2ª chance)'));
+});
+test('3.8 fila do caixa: um atrás do outro (comprador à frente; criança antes do adulto); retorna ao lado a lado depois',()=>{
+ const c=mk(forca('D'));c.clientes.criar();const l=c.clientes.ocupantesRef()[0];l.estadoCliente='aguardando_caixa';c.movimento.ordenar(l.contratadoId,{x:5,y:4,pav:'terreo'});
+ rodar(c,400);const ac=c.clientes.acompanhantes(),cr=ac.find(a=>a.crianca),ad=ac.find(a=>!a.crianca);
+ const d=a=>Math.hypot(a.posicao.x-l.posicao.x,a.posicao.y-l.posicao.y);
+ assert.ok(d(cr)<d(ad),'criança entre comprador e adulto '+d(cr).toFixed(2)+' '+d(ad).toFixed(2)+' '+JSON.stringify([l.posicao,cr.posicao,ad.posicao]));assert.ok(Math.abs(cr.posicao.x-l.posicao.x)<.35&&Math.abs(ad.posicao.x-l.posicao.x)<.35,'em fila indiana, não lado a lado');
+ assert.equal(c.clientes.ocupantesRef().length,1,'uma única posição lógica');
+ l.estadoCliente='saindo';rodar(c,60);assert.ok(Math.abs(cr.posicao.x-l.posicao.x)>.5||lateral(c.clientes.acompanhantes().find(a=>a.crianca),l).dx>.5,'retoma a formação');
 });

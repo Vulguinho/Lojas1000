@@ -311,3 +311,27 @@ test('3.8 salvar/carregar: o máximo vem da carta; estado antigo (máx 100) ou s
   assert.equal(v.estaminaMax,mx);
  }
 });
+test('3.8 grupo acompanhado: custo de estamina +15% (teto), uma vez, sobre o custo do humor momentâneo; solo inalterado',()=>{
+ const casos=[[100,4,5],[75,6,7],[50,10,12],[30,15,18],[5,20,23]]; // [humorBase, custo normal, custo com grupo]; 🥰 ☺️ 🫩 😤 😡 pelo humor base inicial
+ for(const [hb,normal,grupo] of casos){
+  for(const [acomp,esperado] of [[false,normal],[true,grupo]]){
+   const t=cena({n:1,rar:'simples'});const v=t.vs[0],E=t.estamina;v.humorBase=hb;if(hb===100)v.humorBuffs=[{id:'b',valor:20}];E.iniciarAtendimento(1);const m=v.estamina;E.registrarAtendimento(1,true,acomp);
+   assert.equal(m-v.estamina,esperado,'humor '+hb+(acomp?' grupo':' solo'));
+  }
+ }
+});
+test('3.8 grupo acompanhado: perda de humor +15% (teto) — Humor 5: venda 10→12, fracasso 40→46; solo inalterado; piso 0',()=>{
+ for(const [h,ok,normal,grupo] of [[5,true,10,12],[5,false,40,46],[3,true,12,14],[8,false,37,43],[10,true,5,6]]){
+  for(const [acomp,perda] of [[false,normal],[true,grupo]]){
+   const t=cena({n:1,rar:'simples',humor:Math.min(10,h)});const v=t.vs[0],E=t.estamina;v.humorBase=100;
+   E.iniciarAtendimento(1);E.registrarAtendimento(1,ok,acomp);
+   assert.equal(100-v.humorBase,perda,'H'+h+(ok?' venda':' fracasso')+(acomp?' grupo':' solo'));
+  }
+ }
+});
+test('3.8 grupo: mesmo custo para 1 ou 2 acompanhantes ou criança (só um acréscimo); sem cobrança extra por balões',()=>{
+ const t=cena({n:1,rar:'simples'});const v=t.vs[0],E=t.estamina;v.humorBase=75;E.iniciarAtendimento(1);const e0=v.estamina;
+ E.registrarAtendimento(1,true,true);assert.equal(e0-v.estamina,7);
+ E.registrarAtendimento(1,true,true);// sem iniciar de novo: não há negociação pendente a cobrar em dobro por balões; cada registro é um atendimento resolvido
+ assert.ok(v.estamina>=0);
+});

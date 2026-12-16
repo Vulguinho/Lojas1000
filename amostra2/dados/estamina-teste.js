@@ -23,6 +23,8 @@ export const ESTAMINA_TESTE = Object.freeze({
   limiteHumorDescanso: 0,   // humor base abaixo do qual o vendedor livre também procura o refeitório (0 = desligado)
   regeneracaoHumorSeg: 0,   // +1 de humor base a cada N s de expediente fora do descanso (0 = desligada)
   porReposicao: 4,         // gancho para a reposição futura (ainda sem sistema de reposição)
+  // 3.8 (TESTE): negociação resolvida COM acompanhantes custa +15% de estamina e +15% na perda de humor (teto inteiro, uma vez, independente do nº de acompanhantes)
+  acrescimoGrupoPct: 15,
   limiteDescanso: 40,      // com cliente esperando no andar: abaixo disto o vendedor livre vai ao refeitório
   limiteDescansoLivre: 40, // 3.6 (TESTE): igual ao limite geral (a 3.4/3.5 usava 50 sem cliente esperando)
   limiteUrgente: 20,       // 3.6 (TESTE): ≤20 = descanso urgente: não aceita novos atendimentos e ignora cliente crítico; 0 = não inicia negociação

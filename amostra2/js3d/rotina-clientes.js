@@ -223,7 +223,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
         if (!resultado) continue;
         r.resultado = { ...resultado, clienteId: c.clienteId, vendedorId: r.vendedorId, postoId: r.postoId, pavimento: c.pavimento };
         historico.push(r.resultado);
-        aoAtendimentoConcluido(r.vendedorId, r.resultado.sucesso);
+        aoAtendimentoConcluido(r.vendedorId, r.resultado.sucesso, (c.grupo?.acompanhantes ?? 0) > 0);
         if (historico.length > 50) historico.shift();
         liberarPosto(c);
         em(c, 'resultado');
