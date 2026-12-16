@@ -344,7 +344,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
     movimento.parar(c.contratadoId);
     em(c, 'sendo_atendido');
     c.rotina.tileVendedor={...v.tile,pav:v.pavimento};
-    c.rotina.negociacao = iniciarNegociacao(c.tipo ?? 'simples', v.atributos, v.especialidade !== posto.categoria, c.rotina.chanceSegunda, c.rotina.chanceSegunda == null ? modificadorVenda(v.contratadoId) : 0);
+    c.rotina.negociacao = iniciarNegociacao(c.tipo ?? 'simples', v.atributos, v.especialidade !== posto.categoria, c.rotina.chanceSegunda, c.rotina.chanceSegunda == null ? modificadorVenda(v.contratadoId) : 0, c.rotina.chanceSegunda == null ? (c.grupo?.influencia ?? 0) : 0);
     aoAtendimentoIniciado(v.contratadoId);
     return true;
   }

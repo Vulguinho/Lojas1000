@@ -4,8 +4,9 @@
 import { CLIENTES, TIPOS_CLIENTE } from '../dados/clientes.js';
 import { kp, reservasDe } from './tiles-andar.js';
 
-export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipos = TIPOS_CLIENTE, rng = Math.random }) {
-  let seq = 0;
+export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipos = TIPOS_CLIENTE, rng = Math.random, grupos = null, rngGrupo = Math.random }) {
+  let seq = 0, seqAc = 0;
+  const gruposCfg = grupos?.ativo ? grupos : null; // 3.8: sem configuração, só compradores individuais (comportamento anterior)
   const ocupantes = [];
   // "loja" para o movimento: clientes + critérios de andabilidade da loja (os mesmos dos funcionários)
   // A faixa entre as fitas é reservada na planta e não admite construção.
@@ -60,10 +61,100 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
       pavimento: 'terreo', tile: { x: t.x, y: t.y }, posicao: { x: t.x + 0.5, y: t.y + 0.5 }, destino: null, estado: 'parado', estadoCliente: 'chegando',
       proximo: null, progresso: 0, transito: null, caminho: [], ordem: null, motivoFalha: null, espera: 0, replanejamentos: 0, pausaPasseio: null, direcao: { dx: 0, dy: -1 }, fixo: true,
       rotina: { postoId: null, tile: null, pav: null, bloqueios: new Map(), tentativas: 0, retentar: 0, paciencia: config.pacienciaSeg } };
+    if (gruposCfg) montarGrupo(o);
     ocupantes.push(o);
     return { ok: true, clienteId: id };
   }
-  function remover(id) { const i = ocupantes.findIndex(o => o.contratadoId === id); if (i < 0) return false; ocupantes.splice(i, 1); return true; }
+  // ---------- 3.8: clientes acompanhados ----------
+  // O grupo é uma unidade lógica: o comprador (líder) decide tudo; os acompanhantes seguem a TRILHA do líder (mesmo percurso,
+  // inclusive escadas), sem A* próprio, sem pedir atendimento e sem teletransporte. Nunca nasce grupo parcial: sem espaço no teto
+  // de personagens, o comprador entra sozinho (composição A).
+  const acomp = [];                 // todos os acompanhantes presentes (qualquer grupo)
+  const gruposAtivos = [];          // { lider|null, trilha, s, sFinal, membros }
+  const totalPersonagens = () => ocupantes.length + acomp.length;
+  function sortearComposicao() {
+    const lista = gruposCfg.composicoes, soma = lista.reduce((t, c) => t + c.peso, 0);
+    let r = rngGrupo() * soma;
+    for (const c of lista) { if ((r -= c.peso) < 0) return c; }
+    return lista[0];
+  }
+  function montarGrupo(o) {
+    let comp = sortearComposicao();
+    const n = comp.adultos + comp.criancas;
+    if (n && totalPersonagens() + 1 + n > gruposCfg.maxPersonagens) comp = gruposCfg.composicoes.find(c => !c.adultos && !c.criancas) ?? comp;
+    const total = comp.adultos + comp.criancas;
+    o.grupo = { tipo: comp.id, acompanhantes: total, influencia: 0 };
+    if (!total) return;
+    o.grupo.influencia = rngGrupo() * 100 < gruposCfg.influencia.chancePositivaPct ? gruposCfg.influencia.pontos : -gruposCfg.influencia.pontos; // sorteada uma vez por visita
+    const esp = gruposCfg.espacamentoTiles, trilha = [];
+    const px = o.posicao.x, py = o.posicao.y;
+    for (let k = Math.ceil(total * esp / 0.3) + 2; k >= 0; k--) trilha.push({ s: -k * 0.3, pav: 'terreo', x: px, y: py + k * 0.3, dx: 0, dy: -1, transito: null }); // "atrás" da porta: entram andando
+    const g = { lider: o, trilha, s: 0, ultimo: { pav: o.pavimento, x: px, y: py, prog: null }, sFinal: null, membros: [] };
+    for (let i = 0; i < total; i++) {
+      const crianca = i >= comp.adultos;
+      const m = { clienteId: 'ac-' + (++seqAc), liderId: o.clienteId, crianca, cor: crianca ? gruposCfg.corCrianca : gruposCfg.coresAdultos[(seqAc) % gruposCfg.coresAdultos.length],
+        lag: (i + 1) * esp, s: -(i + 1) * esp, pavimento: 'terreo', posicao: { x: px, y: py + (i + 1) * esp }, direcao: { dx: 0, dy: -1 }, transito: null, grupo: g };
+      g.membros.push(m); acomp.push(m);
+    }
+    gruposAtivos.push(g); Object.defineProperty(o.grupo, 'ref', { value: g, enumerable: false }); // não enumerável: evita referência circular em serialização
+  }
+  const amostrar = (g, s) => {
+    const t = g.trilha; let i = t.length - 1;
+    while (i > 0 && t[i].s > s) i--;
+    const a = t[i], b = t[i + 1];
+    if (!b || b.s === a.s || a.pav !== b.pav || !!a.transito !== !!b.transito) return a;
+    const f = Math.min(1, Math.max(0, (s - a.s) / (b.s - a.s)));
+    return { ...a, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f,
+      transito: a.transito && b.transito && a.transito.para === b.transito.para ? { para: a.transito.para, progresso: a.transito.progresso + (b.transito.progresso - a.transito.progresso) * f } : a.transito };
+  };
+  function atualizarGrupos(dt) {
+    if (!gruposCfg) return;
+    for (let gi = gruposAtivos.length - 1; gi >= 0; gi--) {
+      const g = gruposAtivos[gi], o = g.lider;
+      if (o) { // registra o percurso do comprador
+        const u = g.ultimo, tr = o.transito;
+        const mudouAndar = o.pavimento !== u.pav, prog = tr ? tr.progresso : null;
+        let d = Math.hypot(o.posicao.x - u.x, o.posicao.y - u.y);
+        if (mudouAndar || tr || u.prog != null) d = (tr && u.prog != null) ? Math.abs(prog - u.prog) * 3 : 0.3;
+        if (d > 0.02) {
+          g.s += d;
+          g.trilha.push({ s: g.s, pav: o.pavimento, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy, transito: tr ? { para: tr.para, progresso: tr.progresso } : null });
+          g.ultimo = { pav: o.pavimento, x: o.posicao.x, y: o.posicao.y, prog };
+        }
+      }
+      const vmax = gruposCfg.velocidadeMaxTilesSeg;
+      for (let mi = g.membros.length - 1; mi >= 0; mi--) {
+        const m = g.membros[mi];
+        const alvo = o ? g.s - m.lag : g.sFinal;
+        m.s = Math.min(alvo, m.s + vmax * dt);
+        const a = amostrar(g, m.s);
+        if (a.dx || a.dy) m.direcao = { dx: a.dx, dy: a.dy };
+        m.pavimento = a.pav; m.posicao = { x: a.x, y: a.y }; m.transito = a.transito;
+        // separação visual mínima (comprador e demais integrantes): ao cruzar o próprio percurso numa volta, o acompanhante abre espaço de lado
+        if (!m.transito) {
+          const refs = [...g.membros.slice(0, mi).filter(n => n.pavimento === m.pavimento && !n.transito).map(n => n.posicao), ...(o && o.pavimento === m.pavimento && !o.transito ? [o.posicao] : [])];
+          for (const r of [...refs, ...refs]) { // duas passadas: o comprador (último) tem prioridade
+            let ex = m.posicao.x - r.x, ey = m.posicao.y - r.y, dd = Math.hypot(ex, ey);
+            if (dd >= gruposCfg.separacaoMinTiles) continue;
+            if (dd < 1e-3) { ex = -m.direcao.dy || 1; ey = m.direcao.dx; dd = Math.hypot(ex, ey) || 1; }
+            const k = gruposCfg.separacaoMinTiles / dd; m.posicao = { x: r.x + ex * k, y: r.y + ey * k };
+          }
+        }
+        if (!o && m.s >= g.sFinal - 0.02) { g.membros.splice(mi, 1); acomp.splice(acomp.indexOf(m), 1); } // chegou à saída: sai com o comprador
+      }
+      const livre = g.trilha.findIndex(p => p.s >= Math.min(...g.membros.map(m => m.s), g.s) - 2);
+      if (livre > 1) g.trilha.splice(0, livre - 1);
+      if (!g.membros.length) gruposAtivos.splice(gi, 1);
+    }
+  }
+  function remover(id) {
+    const i = ocupantes.findIndex(o => o.contratadoId === id); if (i < 0) return false;
+    const [o] = ocupantes.splice(i, 1);
+    const g = o.grupo?.ref;
+    if (g) { g.lider = null; g.sFinal = g.s; } // o grupo termina o percurso até a saída e desaparece junto
+    return true;
+  }
+  const posesAcompanhantes = () => acomp.map(m => ({ clienteId: m.clienteId, liderId: m.liderId, crianca: m.crianca, cor: m.cor, pavimento: m.pavimento, transito: m.transito, posicao: m.posicao, direcao: m.direcao }));
 
   // Depois de construir/editar/remover: cliente sobre tile que virou obstáculo é realocado perto (no mesmo andar). No superior, preserva o cliente mesmo sem vaga.
   function revalidar() {
@@ -90,5 +181,5 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
     return { realocados: mov, removidos: rem };
   }
   const poses = () => ocupantes.map(o => ({ clienteId: o.clienteId, pavimento: o.pavimento, transito: o.transito || null, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
-  return { criar, remover, revalidar, loja, acesso, percurso, ocupantesRef: () => ocupantes, poses, tilesEntrada, naEntrada, reservados, config: () => config };
+  return { criar, remover, revalidar, atualizarGrupos, acompanhantes: posesAcompanhantes, totalPersonagens, grupoDe: id => ocupantes.find(o => o.contratadoId === id)?.grupo ?? null, loja, acesso, percurso, ocupantesRef: () => ocupantes, poses, tilesEntrada, naEntrada, reservados, config: () => config };
 }

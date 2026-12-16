@@ -301,3 +301,13 @@ test('3.8 refeitório: Humor 2 sai com 80/80, Humor 6 com 90/90, Humor 9 com 100
   assert.equal(v.estamina,mx,'H'+h);assert.equal(v.estaminaMax,mx);
  }
 });
+test('3.8 salvar/carregar: o máximo vem da carta; estado antigo (máx 100) ou serializado é corrigido ao carregar, sem alterar o Humor da carta',()=>{
+ for(const [h,mx] of [[1,80],[5,90],[9,100]]){
+  const t=cena({n:1,humor:h});const v=t.vs[0];
+  const salvo=JSON.parse(JSON.stringify({atributos:v.atributos,estamina:100,estaminaMax:100}));// formato antigo: 100/100
+  Object.assign(v,salvo);t.estamina.tick(.05);
+  assert.equal(v.estaminaMax,mx);assert.ok(v.estamina<=mx);assert.equal(v.atributos.humor,h,'Humor da carta intacto');
+  const salvo2=JSON.parse(JSON.stringify({estamina:v.estamina,estaminaMax:v.estaminaMax}));Object.assign(v,salvo2);t.estamina.tick(.05);
+  assert.equal(v.estaminaMax,mx);
+ }
+});

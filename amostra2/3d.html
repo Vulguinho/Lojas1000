@@ -66,6 +66,7 @@ import { criarRotinaClientes } from './js3d/rotina-clientes.js';
 import { criarClientes3D } from './js3d/clientes-3d.js';
 import { orientarPersonagens } from './js3d/orientacao.js';
 import { CLIENTES } from './dados/clientes.js';
+import { GRUPOS_CLIENTES } from './dados/grupos-clientes-teste.js';
 import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
 import { criarModoFuncionarios } from './js3d/modo-funcionarios.js';
@@ -190,7 +191,7 @@ const persistenciaCaixas=persistenciaMelhorias(operadorasFixas.melhorias,armazen
 persistenciaCaixas.carregar();
 const funcLoja = criarFuncionariosLoja({ fixos: operadorasFixas.ocupantes, pisos, outros: () => clientes.ocupantesRef(), livreBase: (pav, x, y) => grafo.livre(pav, x, y) }); // mesmo critério de tile andável da navegação
 const lojaConstruida = criarLojaConstruida(); // [M4.8] registro dos objetos construídos
-const clientes = criarClientesLoja({ base: funcLoja, fila: dados.superior.fila, entrada: dados.terreo.entrada }); // [M5.1] clientes (só térreo)
+const clientes = criarClientesLoja({ base: funcLoja, fila: dados.superior.fila, entrada: dados.terreo.entrada, grupos: GRUPOS_CLIENTES }); // [M5.1] clientes (só térreo)
 const LIGACOES_ESCADA = ligacaoEscada(dados.terreo.escada, dados.superior.chegada); // [M5.2] pé da escada (térreo) ↔ chegada (superior)
 const lotacao = criarLotacaoSuperior(funcLoja, LIGACOES_ESCADA,
   () => [...funcLoja.ocupantesRef(), ...clientes.ocupantesRef()]);
@@ -831,7 +832,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
-    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); estamina.tick(dtSim);
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim);
     rotinaCli.aproximar();
   }
   fluxoTeste.verificarSaidas();
@@ -841,7 +842,7 @@ function animar() {
     funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
   }
   cenaLoja.atualizarPorta(dtSim, funcLoja.ocupantesRef());
-  clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
+  clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo(), clientes.acompanhantes()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
   orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dtSim, rotinaCli.caixas?.atendimentos());
 
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
@@ -930,7 +931,7 @@ window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
 window.__caminhadaTesteRef = caminhadaTeste;
-window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
+window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

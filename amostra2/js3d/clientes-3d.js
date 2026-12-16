@@ -6,11 +6,13 @@ import { visualAndar } from './tiles-andar.js';
 import { criarInteracaoCaixa } from './interacao-caixa.js';
 import { ALTURA_PAV } from './dados-loja-3d.js';
 
-export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimentosCaixa = () => [], alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia }) {
+export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimentosCaixa = () => [], alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia, escalaCrianca = 0.68, sortearVisual = Math.random }) {
   // um subgrupo por pavimento: acompanha a transição de câmera e a ocultação do andar (o boneco herda do grupo)
   const sub = {};
   for (const [pav, g] of Object.entries(grupos)) { sub[pav] = new THREE.Group(); sub[pav].name = 'clientes'; g.add(sub[pav]); }
   const bonecos = new Map();
+  const bonecosAc = new Map(); // 3.8: acompanhantes (só visual; não são compradores)
+  const falantes = new WeakMap(); // fala → id de quem fala (sorteado uma vez por fala; não altera a quantidade de balões)
   const interacaoCaixa = criarInteracaoCaixa();
   const texInterrog = {};
   function interrogTex(urgente) {
@@ -56,11 +58,25 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
     texturas.set(simbolo, tex);
     return tex;
   }
-  function conversa(b, o, acompanhando, falaCaixa) {
+  function escolherFalante(b, o, fala, membros) {
+    if (!fala || fala.vendedor || fala.operadora || !membros.length) return b;
+    let id = falantes.get(fala);
+    if (id === undefined) {
+      const d = b.userData, cont = d.falasPorMembro ??= new Map();
+      const lider = [o.clienteId, b], viaveis = [lider, ...membros.map(m => [m.clienteId, m.boneco])];
+      const min = Math.min(...viaveis.map(([k]) => cont.get(k) || 0));
+      const menos = viaveis.filter(([k]) => (cont.get(k) || 0) === min);
+      id = menos[Math.floor(sortearVisual() * menos.length)][0];
+      cont.set(id, (cont.get(id) || 0) + 1); falantes.set(fala, id);
+    }
+    if (id === o.clienteId) return b;
+    return membros.find(m => m.clienteId === id)?.boneco || b; // falante já saiu/ficou longe: o comprador fala
+  }
+  function conversa(b, o, acompanhando, falaCaixa, membros = []) {
     const d = b.userData;
     const fala = falaCaixa || o.rotina.falaAbordagem || (o.estadoCliente === 'sendo_atendido' && o.rotina.negociacao?.fala);
     const simbolo = (o.rotina.encerramento?.reacao==='triste'?'😞':null) || fala?.simbolo || (o.estadoCliente === 'resultado' && o.rotina.resultado.emoji);
-    const alvo = fala?.operadora ? objetoVendedor(fala.operadoraId) : fala?.vendedor ? objetoVendedor(o.rotina.vendedorId) : b;
+    const alvo = fala?.operadora ? objetoVendedor(fala.operadoraId) : fala?.vendedor ? objetoVendedor(o.rotina.vendedorId) : (o.estadoCliente === 'sendo_atendido' && fala === o.rotina.negociacao?.fala ? escolherFalante(b, o, fala, membros) : b);
     if (!simbolo || !alvo) {
       d.fala?.removeFromParent();
       return;
@@ -71,7 +87,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
       d.fala.position.y = 1.88;
       d.fala.renderOrder = 902;
     }
-    const tamanho = 1.2 * (acompanhando ? 0.65 : 0.83);
+    const tamanho = 1.2 * (acompanhando ? 0.65 : 0.83) / (alvo.scale?.x || 1);
     d.fala.scale.set(tamanho, tamanho, 1);
     d.fala.userData.simbolo=simbolo;
     d.fala.userData.interacaoCaixa=!!falaCaixa;
@@ -80,7 +96,8 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
   }
   function criar(o) {
     const g = new THREE.Group(), geos = [], mats = [];
-    const cor = (TIPOS_CLIENTE[o.tipo] || {}).cor || '#888';
+    const cor = o.cor || (TIPOS_CLIENTE[o.tipo] || {}).cor || '#888';
+    if (o.crianca) g.scale.setScalar(escalaCrianca);
     const parte = (w, h, d, c, y) => { const geo = new THREE.BoxGeometry(w, h, d), mat = new THREE.MeshLambertMaterial({ color: c, flatShading: true }); const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); geos.push(geo); mats.push(mat); return m; };
     parte(0.46, 0.7, 0.3, cor, 0.35);
     parte(0.32, 0.32, 0.32, '#e8c9a8', 0.86);
@@ -96,8 +113,26 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
       dispose: () => { g.userData.fala?.removeFromParent().material.dispose(); geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); anel.material.dispose(); interrog.material.dispose(); texAnel.dispose(); } };
     return g;
   }
+  // acompanhantes elegíveis a falar: mesmo andar do comprador, a até 3 tiles, fora de escada (nunca distantes/invisíveis)
+  const membrosPerto = (o, lista) => lista.filter(m => m.liderId === o.clienteId && !m.transito && !o.transito && m.pavimento === o.pavimento &&
+    Math.hypot(m.posicao.x - o.posicao.x, m.posicao.y - o.posicao.y) <= 3).map(m => ({ clienteId: m.clienteId, boneco: bonecosAc.get(m.clienteId) })).filter(m => m.boneco);
+  function aplicarAcompanhantes(ocupantes, lista) {
+    const ids = new Set(lista.map(m => m.clienteId));
+    for (const [id, b] of bonecosAc) if (!ids.has(id)) { b.userData.dispose(); b.parent && b.parent.remove(b); bonecosAc.delete(id); }
+    for (const m of lista) {
+      let b = bonecosAc.get(m.clienteId);
+      const v = visualAndar(m, alturaPav);
+      if (!b) { b = criar({ cor: m.cor, crianca: m.crianca }); b.userData.balao.visible = false; b.userData.acompanhante = true; b.rotation.y = Math.atan2(m.direcao.dx, m.direcao.dy); bonecosAc.set(m.clienteId, b); sub[v.pav].add(b); }
+      else if (b.parent !== sub[v.pav]) sub[v.pav].add(b);
+      b.userData.andar = v.pav;
+      b.position.set(m.posicao.x, v.y, m.posicao.y);
+      const alvo = Math.atan2(m.direcao.dx, m.direcao.dy);
+      if (m.direcao.dx || m.direcao.dy) b.rotation.y += Math.atan2(Math.sin(alvo - b.rotation.y), Math.cos(alvo - b.rotation.y)) * 0.25;
+    }
+  }
   // `indicador(o)` → null (sem balão) | { fracao, ultima }. `t` = segundos (para piscar/tremer).
-  function aplicar(ocupantes, indicador = () => null, t = 0, acompanhando = false) {
+  function aplicar(ocupantes, indicador = () => null, t = 0, acompanhando = false, acompanhantes = []) {
+    aplicarAcompanhantes(ocupantes, acompanhantes);
     const falasCaixa=interacaoCaixa.atualizar(ocupantes,atendimentosCaixa(),t);
     const ids = new Set(ocupantes.map(o => o.clienteId));
     for (const [id, b] of bonecos) if (!ids.has(id)) { b.parent && b.parent.remove(b); b.userData.dispose(); bonecos.delete(id); }
@@ -110,7 +145,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
       b.position.set(o.posicao.x, v.y, o.posicao.y);
       const d = b.userData, ind = indicador(o);
       d.balao.visible = !!ind; d.ind = ind;
-      conversa(b, o, acompanhando, falasCaixa.get(o.clienteId));
+      conversa(b, o, acompanhando, falasCaixa.get(o.clienteId), membrosPerto(o, acompanhantes));
       if (!ind) continue;
       desenharAnel(b, ind.fracao);
       const pisca = ind.ultima || corDe(ind.fracao).pisca;
@@ -120,5 +155,5 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
     }
   }
   const info = id => { const b = bonecos.get(id); if (!b) return null; const d = b.userData; return { andar: d.andar, balao: d.balao.visible, cor: d.cor, passo: d.passo, anelVisivel: d.anel.visible, urgente: d.urgente, tremorX: d.interrog.position.x, bonecoX: b.position.x }; };
-  return { aplicar, objeto: id => bonecos.get(id), quantidade: () => bonecos.size, balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
+  return { aplicar, objeto: id => bonecos.get(id), quantidade: () => bonecos.size, quantidadeAcompanhantes: () => bonecosAc.size, objetoAcompanhante: id => bonecosAc.get(id), balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
 }
