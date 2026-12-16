@@ -26,9 +26,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.evaluate(teste)
         p.locator('#btnCampanhas').tap()
         assert p.locator('.rc-ondas-vel').count()==0
-        assert p.locator('.rc-ondas-total option').all_text_contents()==['20 clientes','25 clientes','Variável · D-443']
+        assert p.locator('.rc-ondas-total option').all_text_contents()==['12 clientes','16 clientes','20 clientes','25 clientes','Variável · D-443']
         resultados=[]
-        assert p.locator('.rc-ondas-total').input_value()=='20'
+        assert p.locator('.rc-ondas-total').input_value()=='12'
         assert p.evaluate('__caminhadaTesteRef.estado().multiplicador')==1.45475
         cenarios=[(m,n,vel) for vel in ['normal','dinamico','dinamico13225','dinamico145475'] for n in [20,25] for m in (['ondas','regular'] if vel=='dinamico145475' else ['ondas'])]
         variavel='--variavel' in sys.argv

@@ -36,25 +36,25 @@ test('consumo: custo por estado emocional, passivo inteiro por contador, só no 
  const t=cena({n:1,rar:'simples'});const v=t.vs[0];
  t.estamina.iniciarAtendimento(1);t.estamina.registrarAtendimento(1); // feliz: −6; humor 5 → −10
  assert.equal(v.estamina,94);assert.equal(v.humorBase,90);t.estamina.registrarReposicao(1);assert.equal(v.estamina,90);
- for(let i=0;i<200;i++)t.estamina.tick(.05); // 10 s, ☺️: 1 por segundo → −10
- assert.equal(v.estamina,80);assert.ok(Number.isInteger(v.estamina));
+ for(let i=0;i<200;i++)t.estamina.tick(.05); // 10 s, ☺️: 1 a cada 1,5 s → −6
+ assert.equal(v.estamina,84);assert.ok(Number.isInteger(v.estamina));
  t.ctx.exp=false;const antes=v.estamina;for(let i=0;i<400;i++)t.estamina.tick(.05);assert.equal(v.estamina,antes);
  t.ctx.exp=true;v.recuperando=true;for(let i=0;i<400;i++)t.estamina.tick(.05);assert.equal(v.estamina,antes,'sem desgaste durante a recuperação');
  v.recuperando=false;for(let i=0;i<30;i++){t.estamina.iniciarAtendimento(1);t.estamina.registrarAtendimento(1);}assert.equal(v.estamina,0);
 });
-test('3.6 desgaste natural: 1/s (☺️/🥰), 🫩 +1 a cada 4 s, 😤 +1 a cada 2 s, 😡 2/s; igual para toda raridade; inteiro',()=>{
- for(const rar of ['simples','comum','epica','lendaria'])for(const [h,esperado] of [[100,10],[55,12],[35,15],[10,20]]){
+test('3.7 desgaste natural: 1 a cada 1,5 s (☺️/🥰), 🫩 +1 a cada 6 s, 😤 +1 a cada 3 s, 😡 dobro; igual para toda raridade; inteiro',()=>{
+ for(const rar of ['simples','comum','epica','lendaria'])for(const [h,esperado] of [[100,6],[55,7],[35,9],[10,12]]){
   const t=cena({n:1,rar});const v=t.vs[0];v.humorBase=h;for(let i=0;i<200;i++)t.estamina.tick(.05); // 10 s
   assert.equal(100-v.estamina,esperado,rar+' humor '+h);assert.ok(Number.isInteger(v.estamina));
  }
- const t=cena({n:1});t.vs[0].humorBuffs=[{id:'b',valor:20}];t.vs[0].humorBase=100;for(let i=0;i<200;i++)t.estamina.tick(.05);assert.equal(t.vs[0].estamina,90,'🥰 = 1/s');
+ const t=cena({n:1});t.vs[0].humorBuffs=[{id:'b',valor:20}];t.vs[0].humorBase=100;for(let i=0;i<200;i++)t.estamina.tick(.05);assert.equal(t.vs[0].estamina,94,'🥰 = 1 a cada 1,5 s');
 });
 test('3.6 sem desgaste passivo: fora do expediente, na recuperação, em viagem de descanso e esperando vaga (pausado)',()=>{
  const t=cena({n:1});const v=t.vs[0];
  t.ctx.pausa=()=>true;for(let i=0;i<400;i++)t.estamina.tick(.05);assert.equal(v.estamina,100,'pausado');
  t.ctx.pausa=null;t.ctx.exp=false;for(let i=0;i<400;i++)t.estamina.tick(.05);assert.equal(v.estamina,100,'fora do expediente');
  t.ctx.exp=true;v.recuperando=true;for(let i=0;i<400;i++)t.estamina.tick(.05);assert.equal(v.estamina,100,'recuperando');
- v.recuperando=false;for(let i=0;i<100;i++)t.estamina.tick(.05);assert.equal(v.estamina,95);
+ v.recuperando=false;for(let i=0;i<100;i++)t.estamina.tick(.05);assert.equal(v.estamina,97);
 });
 test('3.6 prioridades: >20 atende; ≤20 urgente (não recebe novo cliente); 0 não inicia negociação; <40 procura descanso',()=>{
  const t=cena({n:1});const v=t.vs[0];const E=t.estamina;
@@ -235,8 +235,8 @@ test('3.4 visita espontânea não toma a última vaga de quem precisa descansar'
 
 // ---- Etapa 3.5 ----
 import { iniciarNegociacao, avancarNegociacao } from '../amostra2/js3d/negociacao.js';
-test('3.5/3.6 valores de TESTE: desgaste 1/s + extra por humor, custos 4/6/10/15/20, modificadores, recuperação 20+5×H; alternativas desligadas',()=>{
- assert.equal(ST.desgaste.intervaloBaseSeg,1);assert.deepEqual({...ST.desgaste.extraPorEstadoSeg},{euforico:0,feliz:0,desanimado:4,irritado:2,muito_irritado:1});assert.equal(ST.limiteUrgente,20);assert.equal(ST.limiteDescansoLivre,40);
+test('3.5/3.6 valores de TESTE: desgaste 1 a cada 1,5 s + extra por humor, custos 4/6/10/15/20, modificadores, recuperação 20+5×H; alternativas desligadas',()=>{
+ assert.equal(ST.desgaste.intervaloBaseSeg,1.5);assert.deepEqual({...ST.desgaste.extraPorEstadoSeg},{euforico:0,feliz:0,desanimado:6,irritado:3,muito_irritado:1.5});assert.equal(ST.limiteUrgente,20);assert.equal(ST.limiteDescansoLivre,40);
  assert.deepEqual({...ST.modificadorVenda},{euforico:5,feliz:0,desanimado:-10,irritado:-20,muito_irritado:-30});
  assert.deepEqual({...ST.recuperacaoHumor},{parcial:true,base:20,porPonto:5});
  assert.equal(ST.perdaHumorFracasso,45);assert.equal(ST.pisoPosDescanso,0);assert.equal(ST.regeneracaoHumorSeg,0);assert.equal(ST.limiteHumorDescanso,0);
@@ -271,4 +271,14 @@ test('3.5 negociação: modificador soma à chance uma única vez; segunda chanc
  const n2=iniciarNegociacao('simples',atr,false,20,-30);assert.equal(n2.chanceSegunda,20);
  // piso 5% e teto 100
  assert.equal(rodar(-300,[0.99]).r.chance,5);
+});
+
+test('3.7 laboratório de fluxo: referência 12 clientes e cenários 12/16/20/25; ondas 1-2-2-3-2-1-1 como média, sem sequência obrigatória',async()=>{
+ const {LABORATORIO_FLUXO_TESTE:L}=await import('../amostra2/dados/ondas-clientes-teste.js');
+ const {gerarAgendaOndas}=await import('../amostra2/js3d/agendamento-ondas.js');
+ assert.equal(L.totalInicial,12);assert.deepEqual([...L.cenariosEarlyGame],[12,16,20,25]);
+ const mk2=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+ const soma=Array(7).fill(0);const instantes=new Set();
+ for(let s=1;s<=30;s++){const a=gerarAgendaOndas(12,{rng:mk2(s)});assert.equal(a.length,12);assert.ok(a.at(-1).segundo<210);a.forEach(e=>{soma[Math.min(6,Math.floor(e.segundo/30))]++;instantes.add(e.segundo.toFixed(1));});}
+ assert.deepEqual(soma.map(x=>Math.round(x/30)),[1,2,2,3,2,1,1]);assert.ok(instantes.size>100,'instantes individuais variam');
 });

@@ -5,9 +5,9 @@ export const ESTAMINA_TESTE = Object.freeze({
   ativa: true,
   maximo: 100,
   inicial: 100,            // no início de cada expediente
-  // 3.6 (TESTE): desgaste natural único de 1 ponto por segundo de expediente com humor normal (substitui os intervalos por raridade da 3.5).
-  // O humor momentâneo acrescenta desgaste: 🫩 +1 a cada 4 s, 😤 +1 a cada 2 s, 😡 +1 por segundo (total 2/s). 0 = sem acréscimo.
-  desgaste: Object.freeze({ intervaloBaseSeg: 1, extraPorEstadoSeg: Object.freeze({ euforico: 0, feliz: 0, desanimado: 4, irritado: 2, muito_irritado: 1 }) }),
+  // 3.6/3.7 (TESTE): desgaste natural único, igual para todas as raridades (3.6: 1/s; 3.7: 1 ponto a cada 1,5 s com humor normal).
+  // O humor momentâneo acrescenta desgaste (3.7): 🫩 +1 a cada 6 s, 😤 +1 a cada 3 s, 😡 +1 a cada 1,5 s (dobro). 0 = sem acréscimo.
+  desgaste: Object.freeze({ intervaloBaseSeg: 1.5, extraPorEstadoSeg: Object.freeze({ euforico: 0, feliz: 0, desanimado: 6, irritado: 3, muito_irritado: 1.5 }) }), // 3.7 (TESTE): 1 a cada 1,5 s; acréscimos por humor escalados ×1,5 (era 1 s e 4/2/1 s na 3.6)
   // Custo por atendimento concluído conforme o estado emocional no INÍCIO do atendimento.
   custoPorEstado: Object.freeze({ euforico: 4, feliz: 6, desanimado: 10, irritado: 15, muito_irritado: 20 }), // 3.5 (TESTE)
   // 3.5 (TESTE): modificador da chance de venda pelo estado emocional no INÍCIO do atendimento, em pontos percentuais somados à chance da venda.

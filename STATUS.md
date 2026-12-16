@@ -655,3 +655,6 @@ Branch `feat/balanceamento-estamina-3-5`. Desgaste 2/2,5/3,5/4,5 s; custo 4/6/10
 
 ## Etapa 3.6 — desgaste 1/s e prioridade real de descanso (TESTE)
 Branch `feat/estamina-prioridade-3-6`. Ver `docs/SIMULACAO_ESTAMINA_PRIORIDADE_3-6.md`.
+
+## Etapa 3.7 — desgaste 1,5 s e referência de 12 clientes (TESTE)
+Branch `feat/balanceamento-clientes-3-7` (a partir de `46d1078`). Desgaste natural 1 ponto a cada 1,5 s (acréscimos de humor ×1,5); laboratório de fluxo com referência de 12 clientes (12/16/20/25), sem limite definitivo por vendedores; ondas e pausas inalteradas (sem pausa artificial). Detalhes: `docs/SIMULACAO_CLIENTES_ESTAMINA_3-7.md`.

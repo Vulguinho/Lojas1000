@@ -570,3 +570,6 @@ Ver "Etapa 3.4" em STATUS.md e docs/SIMULACAO_HUMOR_ESTAMINA_3-4.md. Valores de 
 
 ## Etapa 3.5 (estamina/humor)
 Novo balanceamento de TESTE implementado; TV/caixa de som segue só como planejamento futuro. GDD e main intocados.
+
+## Etapa 3.7 — desgaste 1,5 s e referência de 12 clientes (TESTE)
+Branch `feat/balanceamento-clientes-3-7` (a partir de `46d1078`). Desgaste natural 1 ponto a cada 1,5 s (acréscimos de humor ×1,5); laboratório de fluxo com referência de 12 clientes (12/16/20/25), sem limite definitivo por vendedores; ondas e pausas inalteradas (sem pausa artificial). Detalhes: `docs/SIMULACAO_CLIENTES_ESTAMINA_3-7.md`.
