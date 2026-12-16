@@ -637,3 +637,15 @@ Branch `feat/humor-estamina-3-3` (a partir de `feat/estamina-3-2`). **Todos os n
 - **Refeitório:** atividade concluída restaura estamina e humor base a 100 (buffs permanecem); interrompida não restaura; bônus ×1,2 só na ida. Cliente crítico adia o descanso apenas se estiver no mesmo andar do vendedor.
 - **Conflito GDD registrado (não alterado):** o GDD (linha ~1171) prevê "pedir as contas" com humor zerado; isso pertence ao sistema de permanência e NÃO foi ligado ao humor momentâneo. O atributo Humor segue com as funções do GDD (D-374/D-276).
 - **Futuro (não implementado):** recuperação parcial em TVs/caixas de som (ocasional, com intervalo, menor que o refeitório, sem recuperação infinita), reposição consumindo estamina, eventos de buff.
+
+## Planejamento futuro registrado (16/12/2026) — NÃO implementado
+- **Recuperação em televisores e caixas de som:** só funcionários com atributo Humor da carta ≥ 5 podem usar essas atividades para recuperar estamina e humor. Probabilidade por oportunidade válida (TESTE, proposta): Humor 1–4: 0%; 5: 5%; 6: 10%; 7: 15%; 8: 20%; 9: 25%; 10: 30%. Recuperação pequena e ocasional, verificada nas oportunidades de patrulha e com intervalo entre atividades (nunca por quadro); sem obrigar o vendedor a atravessar a loja; o refeitório segue como principal fonte de recuperação completa. Implementar junto dos departamentos respectivos.
+- **Diagnóstico do balanceamento (16/12):** ver relatório do chat; scripts em `testes/diagnostico-estamina.{js,py}` (não commitados).
+
+## Etapa 3.4 — Humor aleatório (opt-in), fracasso e descanso mais cedo (16/12/2026) — IMPLEMENTADA, aguardando validação no celular
+Branch `feat/humor-aleatorio-3-4` (a partir de `feat/humor-estamina-3-3`). Valores de TESTE; GDD intocado. Simulação: `docs/SIMULACAO_HUMOR_ESTAMINA_3-4.md`.
+- **Conflito com o GDD (Humor aleatório):** D-282/D-472 definem faixas por raridade (Simples 1–3, Comum 2–5, Épica 5–9, Lendária 10/9/9/9) e D-251 define os 3 vendedores iniciais. Sorteio 1–10 independente da raridade substitui essas faixas só para o Humor. Por isso foi implementado como opção de TESTE **desligada por padrão** ("Humor aleatório 1–10", painel de recrutamento) até o responsável confirmar; a carta gerada guarda `humorAleatorio:true` e o valor fixo (persistência verificada em salvar/carregar/contratar). Lendária mantém um 10 e dois 9 nos outros três atributos. Vendedores iniciais fixos não são alterados.
+- **Fracasso:** perda de humor = 45 − H (substitui 15 − H); custo de estamina uma vez por negociação, pelo estado do início; ordem: custo → humor → emoji. Cliente que sai sem atendimento não aciona nada.
+- **Limite de descanso:** 40 com cliente esperando no andar do vendedor; 50 sem cliente esperando (`limiteDescansoLivre`).
+- **Prioridade nas vagas:** descanso por estamina cede-se vaga de visita espontânea ainda a caminho (nunca expulsa quem já faz a atividade) e visitas espontâneas não tomam a última vaga de quem precisa descansar (`prioridadeDescanso`).
+- Futuro (não implementado): TVs/caixas de som conforme registrado acima.

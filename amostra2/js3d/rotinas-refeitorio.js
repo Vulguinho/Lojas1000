@@ -4,7 +4,8 @@ import { REFEITORIO_TESTE } from '../dados/refeitorio-teste.js';
 import { kp } from './tiles-andar.js';
 
 const PAV = 'superior';
-export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedores, balao = () => {}, rng = Math.random, config = REFEITORIO_TESTE, estamina = null, criticos = () => false }) {
+export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedores, balao = () => {}, rng = Math.random, config: configBase = REFEITORIO_TESTE, estamina = null, criticos = () => false, esperando = () => false }) {
+  const config = { ...configBase }; // cópia ajustável (simulações de TESTE)
   const est = new Map();      // contratadoId -> { tipo, ponto, fase, resta, idaResta }
   const reservas = new Map(); // id do ponto -> contratadoId
   const recargas = new Map();
@@ -61,6 +62,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
     if (!ativa || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
     if (config.somentePisoSuperior && o.pavimento !== PAV) return false;
     if ((recargas.get(o.contratadoId) ?? 0) > 0 || est.size >= config.maxSimultaneos || rng() >= config.chance) return false;
+    if (config.prioridadeDescanso && est.size >= config.maxSimultaneos - 1 && precisamDescanso(o)) return false; // 3.4: não toma a última vaga de quem precisa descansar
     const livres = pontos().filter(p => !reservas.has(p.id) && !ocupadoPorOutro(p.tile, o));
     const tipos = Object.keys(config.pesos).filter(t => livres.some(p => p.tipo === t));
     const total = tipos.reduce((s, t) => s + config.pesos[t], 0);
@@ -82,11 +84,23 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
     }
     return false;
   }
+  // 3.4: uma visita espontânea que ainda está a caminho (sem atividade iniciada) cede a vaga ao descanso por estamina.
+  // Nunca expulsa quem já realiza a atividade.
+  function liberarVagaEspontanea() {
+    for (const [id, s] of est) {
+      if (s.descanso || s.fase !== 'indo') continue;
+      const v = porId(id); if (!v) continue;
+      cancelar(v); return est.size < config.maxSimultaneos;
+    }
+    return false;
+  }
+  const precisamDescanso = o => !!estamina && vivos().some(v => v !== o && !est.has(v.contratadoId) && estamina.precisaDescansar(v, esperando(v)));
   // Etapa 3.2: vendedor com estamina baixa e livre prioriza o refeitório, de qualquer andar (pela escada).
   // Nunca abandona atendimento; cliente crítico (paciência ≤ limite) adia o descanso. Capacidade e reservas compartilhadas.
   function tentarDescanso(o) {
-    if (!ativa || !estamina || !estamina.precisaDescansar(o) || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
-    if (est.size >= config.maxSimultaneos || criticos(o)) return false;
+    if (!ativa || !estamina || !estamina.precisaDescansar(o, esperando(o)) || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
+    if (criticos(o)) return false;
+    if (est.size >= config.maxSimultaneos && !(config.prioridadeDescanso && liberarVagaEspontanea())) return false; // 3.4: descanso por estamina tem prioridade sobre visitas espontâneas
     const livres = pontos().filter(p => !reservas.has(p.id) && !ocupadoPorOutro(p.tile, o)).sort(() => rng() - 0.5);
     for (const p of livres) {
       const mesmo = o.pavimento === PAV && p.tile.x === o.tile.x && p.tile.y === o.tile.y;
@@ -125,7 +139,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
     return true;
   }
   return {
-    tentar, tentarDescanso, tick, cancelar,
+    tentar, tentarDescanso, tick, cancelar, ajustar: p => Object.assign(config, p),
     ativo: o => est.has(o.contratadoId),
     tipo: id => est.get(id)?.tipo ?? null,
     fase: id => est.get(id)?.fase ?? null,

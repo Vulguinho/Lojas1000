@@ -24,10 +24,10 @@ function cena(opt={}){const {n=2,pav='terreo',est0=100,expediente=true,criticos=
  const movimento=criarMovimentoLoja({loja,ligacoes});
  const ps=[{postoId:'p0',estruturaId:'cama',categoria:'geral',pavimento:pav,acessos:[{x:8,y:pav==='terreo'?16:12}]}];
  const postos={lista:()=>ps,obter:id=>ps.find(p=>p.postoId===id)};
- const ctx={exp:expediente,crit:criticos};
+ const ctx={exp:expediente,crit:criticos,espera:opt.espera??false};
  const vend=()=>vs;
  const estamina=criarEstamina({vendedores:vend,expedienteAtivo:()=>ctx.exp});
- const ref=criarRefeitorio({loja,movimento,refeitorio:R,moveis:M,vendedores:vend,rng:mk(semente),config:{...cfgR,chance:0,maxSimultaneos:2},estamina,criticos:()=>ctx.crit});
+ const ref=criarRefeitorio({loja,movimento,refeitorio:R,moveis:M,vendedores:vend,rng:mk(semente),config:{...cfgR,chance:opt.chance??0,maxSimultaneos:2},estamina,criticos:()=>ctx.crit,esperando:()=>ctx.espera});
  const esp=criarEspontaneas({loja,movimento,postos,tilesExtras:()=>new Set(),vendedores:vend,rng:mk(semente+1)});
  const r=criarRotinas({loja,movimento,postos,rng:mk(semente+2),tilesExtras:()=>new Set(),espontaneas:esp,refeitorio:ref});
  return {vs,estamina,ref,r,movimento,ctx,passo(){r.tick(.05);movimento.tick(.05);estamina.tick(.05);}};
@@ -173,4 +173,42 @@ test('valores de TESTE aprovados e configuração da 2.9 intacta',()=>{
  assert.deepEqual({m:ST.maximo,i:ST.inicial,r:ST.porReposicao,l:ST.limiteDescanso,k:ST.clienteCritico},{m:100,i:100,r:4,l:40,k:0.5});
  assert.deepEqual(ST.custoPorEstado,{euforico:4,feliz:5,desanimado:7,irritado:10,muito_irritado:12});assert.equal(ST.perdaHumorBase,15);
  assert.deepEqual(RF.duracaoDescansoSeg,[5,7]);assert.equal(RF.bonusVelocidadeDescanso,1.2);assert.equal(ST.recuperacaoPorSeg,undefined);assert.equal(RF.maxSimultaneos,2);assert.equal(E29.chance,0.35);assert.deepEqual(E29.pesos,{observar:3,pausa:2,conversa:2});assert.deepEqual(E29.recargaSeg,[15,30]);
+});
+
+test('3.4 fracasso: 45 − H substitui a perda normal (3→42, 5→40, 8→37, 10→35); custo de estamina uma vez',()=>{
+ for(const [h,perda] of [[3,42],[5,40],[8,37],[10,35]]){
+  const t=cena({n:1,humor:h});const v=t.vs[0];t.estamina.iniciarAtendimento(1);t.estamina.registrarAtendimento(1,false);
+  assert.equal(100-v.humorBase,perda,'H'+h);assert.equal(100-v.estamina,5,'custo único ☺️');assert.equal(v.atributos.humor,h);
+ }
+ const t=cena({n:1,humor:5});t.estamina.iniciarAtendimento(1);t.estamina.registrarAtendimento(1,true);assert.equal(t.vs[0].humorBase,90,'sucesso: 15−H');
+});
+test('3.4 um fracasso transforma ☺️ em 🫩; o custo vem do estado do início do atendimento',()=>{
+ const t=cena({n:1,humor:5});const v=t.vs[0];t.estamina.iniciarAtendimento(1);t.estamina.registrarAtendimento(1,false);
+ assert.equal(t.estamina.emoji(v),'🫩');t.estamina.iniciarAtendimento(1);t.estamina.registrarAtendimento(1,true);assert.equal(100-5-v.estamina,7,'segundo atendimento já começou 🫩');
+});
+test('3.4 limite: 40 com cliente esperando no andar; 50 sem ninguém esperando',()=>{
+ for(const [espera,est0,vai] of [[true,45,false],[true,39,true],[false,49,true],[false,55,false]]){
+  const t=cena({n:1,pav:'superior',est0,espera});const v=t.vs[0];t.ctx.exp=false;let foi=false;
+  for(let i=0;i<1500&&!foi;i++){t.passo();foi=t.ref.ativo(v);}
+  assert.equal(foi,vai,`espera=${espera} est=${est0}`);
+ }
+});
+test('3.4 prioridade: visita espontânea a caminho cede a vaga; quem já faz a atividade não é expulso',()=>{
+ const t=cena({n:3,pav:'superior',est0:100});t.ctx.exp=false;const [a,b,c]=t.vs;
+ // a e b em visitas espontâneas: força sessão 'indo' via tentar com chance 1
+ const R2=cena({n:3,pav:'superior',est0:100,chance:1,semente:9});const [x,y,z]=R2.vs;R2.ctx.exp=false;
+ for(let i=0;i<300&&R2.ref.quantidade()<2;i++){R2.passo();R2.ref.tentar(x);R2.ref.tentar(y);}
+ assert.equal(R2.ref.quantidade(),2);
+ const fasesAntes=[x,y].map(v=>R2.ref.fase(v.contratadoId));
+ z.estamina=10;z.recuperando=false;let ok=false;
+ for(let i=0;i<40&&!ok;i++){ok=R2.ref.tentarDescanso(z);}
+ const emAtividade=fasesAntes.filter(f=>f==='ativa').length;
+ if(emAtividade===2)assert.equal(ok,false,'não expulsa quem já faz a atividade');
+ else{assert.equal(ok,true,'cede a vaga de visita a caminho');assert.ok(R2.ref.quantidade()<=2);assert.ok(R2.ref.descansando(z.contratadoId));}
+});
+test('3.4 visita espontânea não toma a última vaga de quem precisa descansar',()=>{
+ const t=cena({n:3,pav:'superior',est0:100,chance:1,semente:11});const [x,y,z]=t.vs;t.ctx.exp=false;
+ z.estamina=5;z.atendimento='atendendo'; // z precisa descansar mas está ocupado
+ t.ref.tentar(x);assert.equal(t.ref.quantidade(),1);
+ assert.equal(t.ref.tentar(y),false,'segunda espontânea bloqueada: última vaga reservada a quem precisa de descanso');
 });

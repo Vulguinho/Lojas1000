@@ -19,6 +19,7 @@ const completar = e => {
 }; // aceita estados salvos antes da M4.4
 
 export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
+  let humorAleatorio = false; // 3.4 (TESTE, opt-in): Humor individual 1–10 nas cartas geradas
   let st = estado ? completar(structuredClone(estado)) : novoEstado();
   if(economia)st.financeiroId=economia.novoContexto(st.financeiroId);
   const chave = id => 'recr-'+st.financeiroId+'-'+id;
@@ -34,7 +35,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
   const dpm = config.diasPorMes;
   const mesDe = d => Math.floor((d - 1) / dpm) + 1;
   const fimDeMes = d => d % dpm === 0;
-  const geradorDe = (prefixoId, modalidade, pesosCampanha=pesos) => criarGeradorCartas({ rng, pesos:pesosCampanha, prefixoId, ...(personagens ? { personagens } : {}) });
+  const geradorDe = (prefixoId, modalidade, pesosCampanha=pesos, humor=humorAleatorio) => criarGeradorCartas({ rng, pesos:pesosCampanha, prefixoId, humorAleatorio: humor, ...(personagens ? { personagens } : {}) });
 
   function iniciarCampanha(modalidade) {
     const m = config.modalidades[modalidade];
@@ -55,7 +56,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
       if(m.pagamento==='imediato')pagar('campanha-'+idCampanha,'campanha-'+modalidade,m.custo);
       else economia.programarDespesa({id:chave('campanha-'+idCampanha),origem:'campanha-'+modalidade,centavos:centavos(m.custo),mes});
     }
-    const c = { regrasGeracao:{pesos:structuredClone(pesos),validadeOfertaDias:config.validadeOfertaDias}, financeiroTeste, id: ++st.seqCampanha, modalidade, diaInicio: st.dia, diaRevelacao: st.dia + m.diasParaRevelar, estado: 'andamento', custo: m.custo, pagamento: m.pagamento };
+    const c = { regrasGeracao:{humorAleatorio,pesos:structuredClone(pesos),validadeOfertaDias:config.validadeOfertaDias}, financeiroTeste, id: ++st.seqCampanha, modalidade, diaInicio: st.dia, diaRevelacao: st.dia + m.diasParaRevelar, estado: 'andamento', custo: m.custo, pagamento: m.pagamento };
     st.campanhas.push(c);
     if (m.pagamento === 'imediato') st.livro.push({ tipo: 'debito', origem: 'imediato', campanhaId: c.id, valor: m.custo, dia: st.dia, mes, descricao: `${m.rotulo} (pago ao iniciar)` });
     else st.programadas.push({ campanhaId: c.id, valor: m.custo, mesCobranca: mes, paga: false, financeiroTeste, financeiroId:chave('campanha-'+c.id), descricao: `${m.rotulo} (cobrada no fechamento do mês ${mes})` });
@@ -97,7 +98,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
     for (const c of st.candidatos.filter(x => x.expiraEmDia <= st.dia)) ev.push({ tipo: 'expiracao', dia: st.dia, candidatoId: c.candidatoId, campanhaId: c.campanhaId });
     st.candidatos = st.candidatos.filter(x => x.expiraEmDia > st.dia);
     for (const c of st.campanhas.filter(x => x.estado === 'andamento' && x.diaRevelacao <= st.dia)) {
-      const lote = geradorDe(`cand-c${c.id}`, c.modalidade,c.regrasGeracao ? c.regrasGeracao.pesos : pesos).gerarLote(c.modalidade, config.candidatosPorCampanha);
+      const lote = geradorDe(`cand-c${c.id}`, c.modalidade,c.regrasGeracao ? c.regrasGeracao.pesos : pesos, !!c.regrasGeracao?.humorAleatorio).gerarLote(c.modalidade, config.candidatosPorCampanha);
       for (const carta of lote) st.candidatos.push({ candidatoId: carta.cartaId, campanhaId: c.id, modalidade: c.modalidade, carta, reveladoEmDia: st.dia, expiraEmDia: st.dia + (c.regrasGeracao?.validadeOfertaDias ?? config.validadeOfertaDias) });
       c.estado = 'concluida'; c.diaConcluida = st.dia;
       ev.push({ tipo: 'revelacao', dia: st.dia, campanhaId: c.id, modalidade: c.modalidade, candidatos: lote.map(x => x.cartaId) });
@@ -133,6 +134,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
   return {
     escalar, retirar, resumoEquipe: () => eq.resumoEquipe(st),
     contratar, dispensar, contratacao: () => contratacao,
+    definirHumorAleatorio: v => { humorAleatorio = !!v; }, humorAleatorio: () => humorAleatorio,
     iniciarCampanha, avancarDia, avancarDias, avancarMes, simularRetiradaIsolada,
     estado: () => structuredClone(st), serializar: () => JSON.stringify(st), restaurar: json => { st = completar(JSON.parse(json));if(economia)st.financeiroId=economia.novoContexto(st.financeiroId); },
     mes: () => mesDe(st.dia), diaDoMes: () => ((st.dia - 1) % dpm) + 1, config: () => config,

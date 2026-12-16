@@ -23,11 +23,12 @@ export function validarCarta(carta, personagens = PERSONAGENS_EXEMPLO) {
   for (const a of ATRIBUTOS_CARTA) {
     const v = (carta.atributos || {})[a.id];
     if (!Number.isInteger(v)) { p.push('atributo inválido: ' + a.id); continue; }
+    if (a.id === 'humor' && carta.humorAleatorio) { if (v < 1 || v > 10) p.push(`humor=${v} fora de 1 a 10`); continue; } // 3.4: Humor individual, fora da faixa da raridade
     vals.push(v);
     if (r.atributoMin != null && v < r.atributoMin) p.push(`${a.id}=${v} abaixo do mínimo ${r.atributoMin}`);
     if (r.atributoMax != null && v > r.atributoMax) p.push(`${a.id}=${v} acima do máximo ${r.atributoMax}`);
   }
-  if (r.distribuicao && vals.length === ATRIBUTOS_CARTA.length) {
+  if (r.distribuicao && vals.length === ATRIBUTOS_CARTA.length - (carta.humorAleatorio ? 1 : 0)) {
     const d = r.distribuicao;
     const maiores = vals.filter(v => v === d.valorMaior).length, demais = vals.filter(v => v === d.valorDemais).length;
     if (maiores !== d.quantidadeMaior || demais !== vals.length - d.quantidadeMaior) p.push(`${r.rotulo} exige ${d.quantidadeMaior}×${d.valorMaior} e os demais ${d.valorDemais}`);

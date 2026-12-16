@@ -10,6 +10,7 @@ export const REFEITORIO_TESTE = Object.freeze({
   maxIdaSeg: 30,
   maxPassosDescanso: 80,        // Etapa 3.2: rota máxima (inclui a escada) para o descanso por estamina
   maxIdaDescansoSeg: 90,
+  prioridadeDescanso: true,     // 3.4: descanso por estamina tem prioridade sobre visitas espontâneas nas vagas
   duracaoDescansoSeg: [5, 7],   // 3.2: uma única atividade de descanso restaura 100% ao ser concluída
   bonusVelocidadeDescanso: 1.2, // 3.2: +20% de caminhada (×1,45475 → ×1,7457) só na ida ao descanso
   pesos: { beber: 3, micro: 2, mesa: 2 },

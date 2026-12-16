@@ -570,3 +570,6 @@ Ver seção "Etapa 3.2" em STATUS.md. Código: js3d/estamina.js, js3d/rotinas-re
 
 ## Etapa 3.3 — Estamina × Humor × Raridade (15/12/2026)
 Ver "Etapa 3.3" em STATUS.md e docs/SIMULACAO_ESTAMINA_HUMOR_3-3.md. Código: js3d/estamina.js, dados/estamina-teste.js, rotinas-refeitorio.js. Valores de TESTE; aguardando validação no celular.
+
+## Etapa 3.4 — Humor aleatório (opt-in), fracasso, limite 50 e prioridade de vagas (16/12/2026)
+Ver "Etapa 3.4" em STATUS.md e docs/SIMULACAO_HUMOR_ESTAMINA_3-4.md. Valores de TESTE; Humor aleatório desligado por padrão por conflito com D-282/D-472/D-251.

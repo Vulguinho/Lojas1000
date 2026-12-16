@@ -11,11 +11,13 @@ export const ESTAMINA_TESTE = Object.freeze({
   // Custo por atendimento concluído conforme o estado emocional no INÍCIO do atendimento.
   custoPorEstado: Object.freeze({ euforico: 4, feliz: 5, desanimado: 7, irritado: 10, muito_irritado: 12 }),
   porReposicao: 4,         // gancho para a reposição futura (ainda sem sistema de reposição)
-  limiteDescanso: 40,      // abaixo disto o vendedor livre prioriza o refeitório
+  limiteDescanso: 40,      // com cliente esperando no andar: abaixo disto o vendedor livre vai ao refeitório
+  limiteDescansoLivre: 50, // 3.4 (TESTE): sem cliente esperando no andar, o vendedor livre já pode ir com menos de 50
   clienteCritico: 0.5,     // fração de paciência (≤) considerada crítica: o descanso espera
   // Humor momentâneo (0–100 base; buffs somam por cima, sem teto)
   humorInicial: 100,
-  perdaHumorBase: 15,      // perda por atendimento = 15 − atributo Humor da carta (1–10), nunca < 0
+  perdaHumorBase: 15,      // perda por atendimento bem-sucedido = 15 − atributo Humor da carta (1–10), nunca < 0
+  perdaHumorFracasso: 45,  // 3.4 (TESTE): negociação fracassada SUBSTITUI a perda normal: 45 − atributo Humor (3→42, 5→40, 8→37, 10→35)
   faixas: Object.freeze([  // limites inferiores do humor efetivo (ordem decrescente)
     { id: 'euforico',       minimo: 101, emoji: '🥰', rotulo: 'Eufórico' },
     { id: 'feliz',          minimo: 70,  emoji: '☺️', rotulo: 'Feliz' },

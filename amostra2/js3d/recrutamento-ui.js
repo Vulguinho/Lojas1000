@@ -37,6 +37,7 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
         <h3>Rotinas (teste M5.0)</h3><ul class="rc-rotinas"></ul>
         <label class="rc-caminhada-label">Caminhada · TESTE <select class="rc-caminhada"><option value="normal">Original · ×1,00</option><option value="dinamico">Dinâmico anterior · ×1,15</option><option value="dinamico13225">Dinâmico · ×1,3225</option><option value="dinamico145475">Novo · ×1,45475</option></select></label>
         <label class="rc-estam-label"><input type="checkbox" class="rc-estam" checked> Estamina · TESTE</label>
+        <label class="rc-humor-label"><input type="checkbox" class="rc-humor"> Humor aleatório 1–10 nas novas cartas · TESTE</label>
         <label class="rc-buff-label"><input type="checkbox" class="rc-buff"> Buff de humor +20 · TESTE</label>
         <label class="rc-refe-label"><input type="checkbox" class="rc-refe" checked> Idas ao refeitório · TESTE</label>
         <label class="rc-espont-label"><input type="checkbox" class="rc-espont" checked> Rotinas espontâneas · TESTE</label>
@@ -76,6 +77,7 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
     cfg = teste ? configComValoresTeste() : CONFIG_OFICIAL;
     cfgC = teste ? contratacaoComValoresTeste() : CONTRATACAO_OFICIAL;
     rec = criarRecrutamento({ economia, estado:anterior, aoFecharMes, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
+    rec.definirHumorAleatorio(!!q('.rc-humor')?.checked);
     log = []; q('.rc-msg').textContent = '';
     q('.rc-aviso-teste').textContent = teste ? 'Custos, prazos, validade, pesos de raridade, taxas e salário da Lendária abaixo são valores de TESTE, não oficiais.' : 'Dados oficiais: custos, prazos, validade e taxas de contratação ainda "A definir"; campanhas e contratações recusam.';
     desenhar();
@@ -251,6 +253,7 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
     desenhar();
   });
   q('.rc-ondas-total').addEventListener('change',e=>{q('.rc-d443').hidden=e.target.value!=='variavel';});
+  q('.rc-humor').addEventListener('change',e=>{rec?.definirHumorAleatorio(e.target.checked);q('.rc-msg').textContent='Humor aleatório 1–10 (TESTE) vale para as próximas campanhas: '+(e.target.checked?'ligado':'desligado')+'.';});
   q('.rc-estam-label').hidden=!estamina;q('.rc-buff-label').hidden=!estamina;
   q('.rc-buff').addEventListener('change',e=>{for(const o of ocupantes().filter(x=>x.funcao==='vendedor'))e.target.checked?estamina?.aplicarBuff(o.contratadoId,'teste-evento',20):estamina?.removerBuff(o.contratadoId,'teste-evento');q('.rc-msg').textContent='Buff de humor +20 (TESTE): '+(e.target.checked?'ativo':'removido')+'.';});
   q('.rc-estam').addEventListener('change',e=>{estamina?.definirAtiva(e.target.checked);q('.rc-msg').textContent='Estamina TESTE: '+(e.target.checked?'ligada':'desligada')+'.';});

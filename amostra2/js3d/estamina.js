@@ -42,16 +42,18 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     },
     // custo e perda de humor por atendimento: o estado usado é o do INÍCIO do atendimento concluído
     iniciarAtendimento(id) { const o = porId(id); if (o && ativa) { garantir(o); o._estadoAtend = faixa(o).id; } },
-    registrarAtendimento(id) {
+    registrarAtendimento(id, sucesso = true) {
       const o = porId(id); if (!o || !ativa) return; garantir(o);
       const est = o._estadoAtend ?? faixa(o).id; delete o._estadoAtend;
       o.estamina = Math.max(0, o.estamina - (config.custoPorEstado[est] ?? config.custoPorEstado.feliz));
-      o.humorBase = Math.max(0, o.humorBase - Math.max(0, config.perdaHumorBase - humorCarta(o)));
+      // ordem: (1) custo pelo estado do início, (2) perda de humor do resultado (fracasso substitui a normal), (3) emoji
+      o.humorBase = Math.max(0, o.humorBase - Math.max(0, (sucesso ? config.perdaHumorBase : config.perdaHumorFracasso) - humorCarta(o)));
       notar(o);
     },
     registrarReposicao(id) { const o = porId(id); if (o && ativa) { garantir(o); o.estamina = Math.max(0, o.estamina - config.porReposicao); } }, // gancho: reposição futura
     restaurar(o) { if (!ativa) return; garantir(o); o.estamina = config.maximo; o.humorBase = config.humorInicial; notar(o); }, // buffs ativos permanecem
-    precisaDescansar(o) { if (!ativa) return false; garantir(o); return o.estamina < config.limiteDescanso; },
+    // limite depende da loja: com cliente esperando no andar vale limiteDescanso; sem ninguém esperando, limiteDescansoLivre
+    precisaDescansar(o, esperando = true) { if (!ativa) return false; garantir(o); return o.estamina < (esperando ? config.limiteDescanso : config.limiteDescansoLivre); },
     // buffs temporários (estrutura para eventos futuros; nenhum evento é implementado)
     aplicarBuff(id, buffId, valor) { const o = porId(id); if (!o) return false; garantir(o); const b = o.humorBuffs.find(x => x.id === buffId); if (b) b.valor = valor; else o.humorBuffs.push({ id: buffId, valor }); notar(o); return true; },
     removerBuff(id, buffId) { const o = porId(id); if (!o) return false; garantir(o); o.humorBuffs = o.humorBuffs.filter(x => x.id !== buffId); notar(o); return true; },

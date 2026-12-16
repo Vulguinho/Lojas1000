@@ -12,7 +12,7 @@ export function rngComSemente(semente) { // mulberry32, para testes reproduzíve
 const erro = (msg, problemas = [msg]) => Object.assign(new Error(msg), { problemas });
 const inteiro = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
 
-export function criarGeradorCartas({ rng = Math.random, personagens = PERSONAGENS_EXEMPLO, modalidades = MODALIDADES_CAMPANHA, pesos = null, prefixoId = 'gen' } = {}) {
+export function criarGeradorCartas({ rng = Math.random, personagens = PERSONAGENS_EXEMPLO, modalidades = MODALIDADES_CAMPANHA, pesos = null, prefixoId = 'gen', humorAleatorio = false } = {}) {
   let contador = 0;
 
   function pesosDe(modalidade) {
@@ -38,20 +38,24 @@ export function criarGeradorCartas({ rng = Math.random, personagens = PERSONAGEN
     return lista[Math.floor(rng() * lista.length)];
   }
   function sortearAtributos(raridade) {
-    const r = RARIDADES_CARTA[raridade], ids = ATRIBUTOS_CARTA.map(a => a.id), out = {};
+    const r = RARIDADES_CARTA[raridade], todos = ATRIBUTOS_CARTA.map(a => a.id), out = {};
+    // Etapa 3.4 (TESTE, opt-in): o Humor é sorteado de 1 a 10 por carta, independente da raridade; os demais atributos seguem as regras atuais.
+    const ids = humorAleatorio ? todos.filter(id => id !== 'humor') : todos;
     if (r.distribuicao) {
-      const d = r.distribuicao, maior = ids[Math.floor(rng() * ids.length)]; // 25% cada
+      const d = r.distribuicao, maior = ids[Math.floor(rng() * ids.length)]; // 25% cada (ou 33% entre os três com Humor sorteado)
       for (const id of ids) out[id] = id === maior ? d.valorMaior : d.valorDemais;
     } else {
       if (r.atributoMin == null || r.atributoMax == null) throw erro(`${r.rotulo}: faixa A definir`);
       for (const id of ids) out[id] = inteiro(rng, r.atributoMin, r.atributoMax); // uniforme e independente
     }
+    if (humorAleatorio) out.humor = inteiro(rng, 1, 10);
     return out;
   }
   function gerarCandidato(modalidade) {
     const raridade = sortearRaridade(modalidade), pe = sortearPersonagem(raridade);
     const carta = { cartaId: `${prefixoId}-${String(++contador).padStart(4, '0')}`, personagemId: pe.personagemId, raridade,
       especialidade: pe.especialidade, atributos: sortearAtributos(raridade), origem: 'gerada', modalidade };
+    if (humorAleatorio) carta.humorAleatorio = true; // marca a instância: o Humor desta carta é individual e fixo
     if (pe.exemploDeTeste) carta.exemploDeTeste = true;
     const probs = validarCarta(carta, personagens);
     if (probs.length) throw erro('carta gerada inválida: ' + probs.join('; '), probs);
