@@ -12,7 +12,7 @@ import { criarAbordagens, esperaAbordagem, emAbordagem } from './abordagens.js';
 import { definirComportamentoEntrada, MODOS_ENTRADA_TESTE } from './comportamento-entrada.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido = () => {}, aoAtendimentoIniciado = () => {}, modificadorVenda = () => 0, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido = () => {}, aoAtendimentoIniciado = () => {}, modificadorVenda = () => 0, aptoAtender = () => true, podeNegociar = () => true, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random }) {
   const historico = [];
   let turnoTeste=null,encerramentos=[];
   const caixas = postosCaixa.length ? criarCaixas({clientes, aoPagar, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
@@ -25,7 +25,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
     aoSemPosicao:c=>{const m=escolher(c,c.rotina.postoId);if(m&&irPara(c,m))em(c,'indo_ao_setor');},
     alternativo:(c,v)=>abordagens.aproximar(c,v), perderVendedor:c=>abordagens.perder(c),
   }) : () => {}; // testes isolados da seleção 1.1
-  const abordagens=criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao:(c)=>escolher(c,null,true),posicoes});
+  const abordagens=criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao:(c)=>escolher(c,null,true),posicoes,podeNegociar});
   const esperando=c=>c.estadoCliente==='aguardando_atendimento'||esperaAbordagem(c);
   const igual = (a, b) => a && b && a.x === b.x && a.y === b.y;
   function em(o, st) {
@@ -305,6 +305,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
       if (!posto || (esperaAbordagem(c) && !abordagens.produto(c))) continue;
       for (const v of livres.values()) {
         if (c.rotina.falhas?.has(v.contratadoId)) continue;
+        if (!aptoAtender(v)) continue; // 3.6: cansado/em descanso não recebe NOVO cliente (reservas já iniciadas seguem)
         const especialista = v.especialidade === posto.categoria;
         if (!especialista && c.rotina.paciencia > config.pacienciaSeg / 2) continue;
         const passos = distancia(v, esperaAbordagem(c)?c:posto, c.tile);

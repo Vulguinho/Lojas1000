@@ -38,9 +38,12 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
   let s=estados.get(o.contratadoId);
   if(!s){s={pausa:pausa(),ultimos:[],ultimosPostos:[],destino:null,postoId:null,voltar:false};estados.set(o.contratadoId,s);}
   if(o.atendimento){
-   espontaneas?.cancelar(o);refeitorio?.cancelar(o);
+   espontaneas?.cancelar(o);refeitorio?.cancelar(o);o.aguardandoVaga=false;
    s.destino=null;s.postoId=null;s.ocupado=true;return;
   }
+  const urg=!!refeitorio?.urgente(o)&&!refeitorio.descansando(o.contratadoId);
+  if(urg&&espontaneas?.ativo(o))espontaneas.cancelar(o); // 3.6: descanso urgente interrompe rotinas espontâneas
+  if(urg&&refeitorio.ativo(o))refeitorio.cancelar(o);    // ... e visita espontânea ao refeitório (vai descansar de fato)
   if(espontaneas&&espontaneas.tick(o,dt)){o.fixo=true;return;}
   if(refeitorio&&refeitorio.tick(o,dt)){o.fixo=true;return;}
   if(s.ocupado){s.ocupado=false;s.destino=null;s.postoId=null;s.pausa=pausa();}
@@ -49,13 +52,14 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
    s.destino=null;s.postoId=null;return;
   }
   if(s.destino&&o.ordem&&!mesmoDestino(s.destino,o.ordem.destino)){s.destino=null;s.postoId=null;}
+  if(urg&&!o.aguardandoVaga&&s.destino&&o.ordem&&!o.transito&&!o.atendimento){movimento.parar(o.contratadoId);s.destino=null;s.postoId=null;} // 3.6: abandona a ronda para descansar
   o.fixo=true; // impede o passeio legado; só a patrulha emite ordens ociosas.
   if(o.ordem||o.proximo||o.transito)return;
   if(s.destino){s.destino=null;s.postoId=null;s.pausa=pausa();}
-  if((s.pausa-=dt)>0)return;
-  if(refeitorio&&refeitorio.tentarDescanso(o)){s.pausa=pausa();return;} // 3.2: estamina baixa tem prioridade sobre as rotinas espontâneas
-  if(espontaneas&&espontaneas.tentar(o)){s.pausa=pausa();return;}
-  if(refeitorio&&refeitorio.tentar(o)){s.pausa=pausa();return;} // 3.0: sorteio à parte, só quando a 2.9 não iniciou
+  if(!urg&&(s.pausa-=dt)>0)return;
+  if(refeitorio&&refeitorio.tentarDescanso(o)){s.pausa=pausa();return;}
+  if(!urg&&espontaneas&&espontaneas.tentar(o)){s.pausa=pausa();return;} // 3.6: urgente sem vaga só faz ronda
+  if(!urg&&refeitorio&&refeitorio.tentar(o)){s.pausa=pausa();return;} // 3.0: sorteio à parte, só quando a 2.9 não iniciou
   const c=escolher(o,s);
   if(!c){s.pausa=pausa();return;}
   if(movimento.ordenar(o.contratadoId,c.t).ok){

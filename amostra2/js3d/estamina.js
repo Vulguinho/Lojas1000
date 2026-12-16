@@ -3,8 +3,8 @@
 // buffs temporários (o.humorBuffs) e humor efetivo = base + buffs.
 import { ESTAMINA_TESTE } from '../dados/estamina-teste.js';
 
-export function criarEstamina({ vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
-  const config = { ...configBase, intervaloSeg: { ...configBase.intervaloSeg }, custoPorEstado: { ...configBase.custoPorEstado }, modificadorVenda: { ...configBase.modificadorVenda }, recuperacaoHumor: { ...configBase.recuperacaoHumor } }; // cópia ajustável (simulações de TESTE)
+export function criarEstamina({ vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, pausado = () => false, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
+  const config = { ...configBase, desgaste: { ...configBase.desgaste, extraPorEstadoSeg: { ...configBase.desgaste.extraPorEstadoSeg } }, custoPorEstado: { ...configBase.custoPorEstado }, modificadorVenda: { ...configBase.modificadorVenda }, recuperacaoHumor: { ...configBase.recuperacaoHumor } }; // cópia ajustável (simulações de TESTE)
   let ativa = config.ativa;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const garantir = o => {
@@ -13,12 +13,12 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     if (!Number.isFinite(o.humorBase)) o.humorBase = config.humorInicial;
     if (!Array.isArray(o.humorBuffs)) o.humorBuffs = [];
     if (!Number.isFinite(o._contDesgaste)) o._contDesgaste = 0;
+    if (!Number.isFinite(o._contExtra)) o._contExtra = 0;
   };
   const porId = id => vendedores().find(o => o.contratadoId === id);
   const efetivo = o => { garantir(o); return Math.max(0, o.humorBase + o.humorBuffs.reduce((s, b) => s + b.valor, 0)); };
   const faixa = o => { const h = efetivo(o); return config.faixas.find(f => h >= f.minimo) ?? config.faixas[config.faixas.length - 1]; };
   const humorCarta = o => clamp(Math.round(Number(o.atributos?.humor) || 1), 1, 10);
-  const intervalo = o => config.intervaloSeg[o.raridade] ?? config.intervaloSeg.comum;
   function notar(o) { // muda de estado → emoji breve acima do personagem (sem cobrir balões em uso)
     const f = faixa(o); o.humorEmoji = f.emoji;
     if (o._estadoHumor !== f.id) {
@@ -27,14 +27,17 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     }
   }
   return {
-    iniciarExpediente() { for (const o of vendedores()) { garantir(o); o.estamina = config.inicial; o.humorBase = config.humorInicial; o._contDesgaste = 0; delete o._estadoAtend; o._contHumor = 0; notar(o); } },
+    iniciarExpediente() { for (const o of vendedores()) { garantir(o); o.estamina = config.inicial; o.humorBase = config.humorInicial; o._contDesgaste = 0; o._contExtra = 0; delete o._estadoAtend; o._contHumor = 0; notar(o); } },
     tick(dt) {
       for (const o of vendedores()) {
         garantir(o);
-        if (ativa && expedienteAtivo() && !o.recuperando) { // desgaste natural por contador de tempo, em pontos inteiros
-          o._contDesgaste += Math.round(dt * 1000); // contador em milissegundos inteiros (sem erro de ponto flutuante acumulado)
-          const n = intervalo(o) * 1000;
+        if (ativa && expedienteAtivo() && !o.recuperando && !pausado(o)) { // desgaste natural por contadores de tempo, em pontos inteiros
+          const ms = Math.round(dt * 1000); // milissegundos inteiros (sem erro de ponto flutuante acumulado)
+          o._contDesgaste += ms;
+          const n = Math.round(config.desgaste.intervaloBaseSeg * 1000);
           while (o._contDesgaste >= n) { o._contDesgaste -= n; o.estamina = Math.max(0, o.estamina - 1); }
+          const ex = config.desgaste.extraPorEstadoSeg[faixa(o).id] || 0; // acréscimo conforme o estado emocional atual (recalculado a cada passo)
+          if (ex > 0) { o._contExtra += ms; const m = Math.round(ex * 1000); while (o._contExtra >= m) { o._contExtra -= m; o.estamina = Math.max(0, o.estamina - 1); } } else o._contExtra = 0;
         }
         if (ativa && config.regeneracaoHumorSeg > 0 && expedienteAtivo() && !o.recuperando && efetivo(o) < config.humorInicial) { // alternativa (desligada por padrão)
           o._contHumor = (o._contHumor || 0) + Math.round(dt * 1000);
@@ -67,6 +70,10 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
     // modificador de venda (pontos percentuais) pelo estado emocional no INÍCIO do atendimento; também fixa o estado usado no custo
     modificadorVenda(id) { const o = porId(id); if (!o || !ativa) return 0; garantir(o); o._estadoAtend = faixa(o).id; return config.modificadorVendaAtivo ? (config.modificadorVenda[o._estadoAtend] ?? 0) : 0; },
     // limite depende da loja: com cliente esperando no andar vale limiteDescanso; sem ninguém esperando, limiteDescansoLivre
+    urgente(o) { if (!ativa) return false; garantir(o); return o.estamina <= config.limiteUrgente; },
+    // 3.6: pode ser designado para NOVO atendimento? (estamina > 20) / pode iniciar a negociação? (estamina > 0)
+    aptoAtender(o) { if (!ativa) return true; garantir(o); return o.estamina > config.limiteUrgente; },
+    podeNegociar(o) { if (!ativa) return true; garantir(o); return o.estamina > 0; },
     precisaDescansar(o, esperando = true) { if (!ativa) return false; garantir(o); return o.estamina < (esperando ? config.limiteDescanso : config.limiteDescansoLivre) || (config.limiteHumorDescanso > 0 && !esperando && o.humorBase < config.limiteHumorDescanso); },
     // buffs temporários (estrutura para eventos futuros; nenhum evento é implementado)
     aplicarBuff(id, buffId, valor) { const o = porId(id); if (!o) return false; garantir(o); const b = o.humorBuffs.find(x => x.id === buffId); if (b) b.valor = valor; else o.humorBuffs.push({ id: buffId, valor }); notar(o); return true; },

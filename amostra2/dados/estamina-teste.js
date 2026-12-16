@@ -5,9 +5,9 @@ export const ESTAMINA_TESTE = Object.freeze({
   ativa: true,
   maximo: 100,
   inicial: 100,            // no início de cada expediente
-  // Desgaste natural: 1 ponto a cada N segundos de expediente (não no período de organização nem durante a atividade de descanso).
-  // Proposta inicial do responsável (mapeada às 4 raridades reais): 2 / 3 / 5 / 6. Valor simulado e ajustado: ver STATUS.md.
-  intervaloSeg: Object.freeze({ simples: 2, comum: 2.5, epica: 3.5, lendaria: 4.5 }), // 3.5 (TESTE): simples/comum/épica pedidos; lendária (não especificada) mantém a mesma proporção (×0,5 do valor de 3.4)
+  // 3.6 (TESTE): desgaste natural único de 1 ponto por segundo de expediente com humor normal (substitui os intervalos por raridade da 3.5).
+  // O humor momentâneo acrescenta desgaste: 🫩 +1 a cada 4 s, 😤 +1 a cada 2 s, 😡 +1 por segundo (total 2/s). 0 = sem acréscimo.
+  desgaste: Object.freeze({ intervaloBaseSeg: 1, extraPorEstadoSeg: Object.freeze({ euforico: 0, feliz: 0, desanimado: 4, irritado: 2, muito_irritado: 1 }) }),
   // Custo por atendimento concluído conforme o estado emocional no INÍCIO do atendimento.
   custoPorEstado: Object.freeze({ euforico: 4, feliz: 6, desanimado: 10, irritado: 15, muito_irritado: 20 }), // 3.5 (TESTE)
   // 3.5 (TESTE): modificador da chance de venda pelo estado emocional no INÍCIO do atendimento, em pontos percentuais somados à chance da venda.
@@ -22,7 +22,8 @@ export const ESTAMINA_TESTE = Object.freeze({
   regeneracaoHumorSeg: 0,   // +1 de humor base a cada N s de expediente fora do descanso (0 = desligada)
   porReposicao: 4,         // gancho para a reposição futura (ainda sem sistema de reposição)
   limiteDescanso: 40,      // com cliente esperando no andar: abaixo disto o vendedor livre vai ao refeitório
-  limiteDescansoLivre: 50, // 3.4 (TESTE): sem cliente esperando no andar, o vendedor livre já pode ir com menos de 50
+  limiteDescansoLivre: 40, // 3.6 (TESTE): igual ao limite geral (a 3.4/3.5 usava 50 sem cliente esperando)
+  limiteUrgente: 20,       // 3.6 (TESTE): ≤20 = descanso urgente: não aceita novos atendimentos e ignora cliente crítico; 0 = não inicia negociação
   clienteCritico: 0.5,     // fração de paciência (≤) considerada crítica: o descanso espera
   // Humor momentâneo (0–100 base; buffs somam por cima, sem teto)
   humorInicial: 100,

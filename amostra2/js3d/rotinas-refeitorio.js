@@ -98,10 +98,14 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
   // Etapa 3.2: vendedor com estamina baixa e livre prioriza o refeitório, de qualquer andar (pela escada).
   // Nunca abandona atendimento; cliente crítico (paciência ≤ limite) adia o descanso. Capacidade e reservas compartilhadas.
   function tentarDescanso(o) {
-    if (!ativa || !estamina || !estamina.precisaDescansar(o, esperando(o)) || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o)) return false;
-    if (criticos(o)) return false;
-    if (est.size >= config.maxSimultaneos && !(config.prioridadeDescanso && liberarVagaEspontanea())) return false; // 3.4: descanso por estamina tem prioridade sobre visitas espontâneas
+    if (!ativa || !estamina || est.has(o.contratadoId)) return false;
+    if (!estamina.precisaDescansar(o, esperando(o))) { o.aguardandoVaga = false; return false; }
+    if (!livreDeServico(o) || !parado(o)) return false;
+    const urgente = estamina.urgente(o);
+    if (criticos(o) && !urgente) return false; // 3.6: descanso urgente (≤20) não é adiado por cliente crítico
+    if (est.size >= config.maxSimultaneos && !(config.prioridadeDescanso && liberarVagaEspontanea())) { o.aguardandoVaga = true; return false; } // 3.4: descanso por estamina tem prioridade sobre visitas espontâneas; 3.6: espera por vaga não gasta estamina
     const livres = pontos().filter(p => !reservas.has(p.id) && !ocupadoPorOutro(p.tile, o)).sort(() => rng() - 0.5);
+    if (!livres.length) o.aguardandoVaga = true; // todos os pontos reservados
     for (const p of livres) {
       const mesmo = o.pavimento === PAV && p.tile.x === o.tile.x && p.tile.y === o.tile.y;
       if (!mesmo) {
@@ -109,6 +113,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
         if (!rota || rota.length > config.maxPassosDescanso) continue;
         if (!movimento.ordenar(o.contratadoId, { ...p.tile, pav: PAV }).ok) continue;
       }
+      o.aguardandoVaga = false;
       reservas.set(p.id, o.contratadoId);
       est.set(o.contratadoId, { tipo: p.tipo, ponto: p, fase: mesmo ? 'ativa' : 'indo', resta: sorteia(config.duracaoDescansoSeg), idaResta: config.maxIdaDescansoSeg, descanso: true });
       if (!mesmo) o.bonusVelocidade = config.bonusVelocidadeDescanso; // +20% só durante a viagem de descanso
@@ -139,7 +144,7 @@ export function criarRefeitorio({ loja, movimento, refeitorio, moveis, vendedore
     return true;
   }
   return {
-    tentar, tentarDescanso, tick, cancelar, ajustar: p => Object.assign(config, p),
+    tentar, tentarDescanso, tick, urgente: o => !!estamina && estamina.urgente(o), cancelar, ajustar: p => Object.assign(config, p),
     ativo: o => est.has(o.contratadoId),
     tipo: id => est.get(id)?.tipo ?? null,
     fase: id => est.get(id)?.fase ?? null,

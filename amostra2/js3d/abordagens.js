@@ -11,7 +11,7 @@ export const emAbordagem=c=>esperaAbordagem(c)||['conversa_inicial','acompanhand
 const parado=o=>!o.ordem&&!o.proximo&&!o.transito;
 const em=(o,t)=>o.pavimento===t.pav && o.tile.x===t.x && o.tile.y===t.y;
 export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedores,tilesVendedores,
-    zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao,posicoes}) {
+    zonaEntrada,afastarDaEntrada,marcarAtendimento,config,selecionarExposicao,posicoes,podeNegociar=()=>true}) {
   const reservados=c=>new Set([...tilesVendedores(),...reservasInteracao(clientes.ocupantesRef(),c)]);
   const rota=(mov,o,t)=>mov.planejarRota(o.pavimento,o.tile,t.pav,t,o);
   function produto(c) {
@@ -124,6 +124,7 @@ export function criarAbordagens({clientes,movimento,movVendedores,postos,vendedo
     }
     const alvo={...r.tile,pav:r.pav};
     if(em(c,alvo) && distanciaGrade(v,c)===1) {
+      if(!podeNegociar(v)){perder(c,v);return true;} // 3.6: estamina 0 não inicia negociação
       delete r.guiaTile;c.estadoCliente='aguardando_atendimento';
       marcarAtendimento(c.clienteId,v.contratadoId);return true;
     }

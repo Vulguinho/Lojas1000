@@ -652,3 +652,6 @@ Branch `feat/humor-aleatorio-3-4` (a partir de `feat/humor-estamina-3-3`). Valor
 
 ## Etapa 3.5 — balanceamento de estamina e humor (TESTE)
 Branch `feat/balanceamento-estamina-3-5`. Desgaste 2/2,5/3,5/4,5 s; custo 4/6/10/15/20; modificador de venda +5/0/−10/−20/−30 pp; recuperação de humor 20+5×H no refeitório. Detalhes e simulações: `docs/SIMULACAO_BALANCEAMENTO_3-5.md`.
+
+## Etapa 3.6 — desgaste 1/s e prioridade real de descanso (TESTE)
+Branch `feat/estamina-prioridade-3-6`. Ver `docs/SIMULACAO_ESTAMINA_PRIORIDADE_3-6.md`.
