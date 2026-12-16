@@ -7,9 +7,19 @@ export const ESTAMINA_TESTE = Object.freeze({
   inicial: 100,            // no início de cada expediente
   // Desgaste natural: 1 ponto a cada N segundos de expediente (não no período de organização nem durante a atividade de descanso).
   // Proposta inicial do responsável (mapeada às 4 raridades reais): 2 / 3 / 5 / 6. Valor simulado e ajustado: ver STATUS.md.
-  intervaloSeg: Object.freeze({ simples: 4, comum: 5, epica: 7, lendaria: 9 }),
+  intervaloSeg: Object.freeze({ simples: 2, comum: 2.5, epica: 3.5, lendaria: 4.5 }), // 3.5 (TESTE): simples/comum/épica pedidos; lendária (não especificada) mantém a mesma proporção (×0,5 do valor de 3.4)
   // Custo por atendimento concluído conforme o estado emocional no INÍCIO do atendimento.
-  custoPorEstado: Object.freeze({ euforico: 4, feliz: 5, desanimado: 7, irritado: 10, muito_irritado: 12 }),
+  custoPorEstado: Object.freeze({ euforico: 4, feliz: 6, desanimado: 10, irritado: 15, muito_irritado: 20 }), // 3.5 (TESTE)
+  // 3.5 (TESTE): modificador da chance de venda pelo estado emocional no INÍCIO do atendimento, em pontos percentuais somados à chance da venda.
+  // Aplicado uma única vez (a segunda chance herda a chance já modificada − 20, D-493). Não substitui o atributo Humor da carta (D-496 continua igual).
+  modificadorVenda: Object.freeze({ euforico: 5, feliz: 0, desanimado: -10, irritado: -20, muito_irritado: -30 }),
+  modificadorVendaAtivo: true,
+  // 3.5 (TESTE): o refeitório devolve 100% da estamina, mas só uma parte do humor base: 20 + 5 × atributo Humor da carta (teto 100).
+  recuperacaoHumor: Object.freeze({ parcial: true, base: 20, porPonto: 5 }),
+  // Alternativas contra ciclo de humor baixo (DESLIGADAS; só para simulação — não adotadas sem aprovação)
+  pisoPosDescanso: 0,       // humor base mínimo ao sair do refeitório (0 = sem piso)
+  limiteHumorDescanso: 0,   // humor base abaixo do qual o vendedor livre também procura o refeitório (0 = desligado)
+  regeneracaoHumorSeg: 0,   // +1 de humor base a cada N s de expediente fora do descanso (0 = desligada)
   porReposicao: 4,         // gancho para a reposição futura (ainda sem sistema de reposição)
   limiteDescanso: 40,      // com cliente esperando no andar: abaixo disto o vendedor livre vai ao refeitório
   limiteDescansoLivre: 50, // 3.4 (TESTE): sem cliente esperando no andar, o vendedor livre já pode ir com menos de 50

@@ -649,3 +649,6 @@ Branch `feat/humor-aleatorio-3-4` (a partir de `feat/humor-estamina-3-3`). Valor
 - **Limite de descanso:** 40 com cliente esperando no andar do vendedor; 50 sem cliente esperando (`limiteDescansoLivre`).
 - **Prioridade nas vagas:** descanso por estamina cede-se vaga de visita espontânea ainda a caminho (nunca expulsa quem já faz a atividade) e visitas espontâneas não tomam a última vaga de quem precisa descansar (`prioridadeDescanso`).
 - Futuro (não implementado): TVs/caixas de som conforme registrado acima.
+
+## Etapa 3.5 — balanceamento de estamina e humor (TESTE)
+Branch `feat/balanceamento-estamina-3-5`. Desgaste 2/2,5/3,5/4,5 s; custo 4/6/10/15/20; modificador de venda +5/0/−10/−20/−30 pp; recuperação de humor 20+5×H no refeitório. Detalhes e simulações: `docs/SIMULACAO_BALANCEAMENTO_3-5.md`.

@@ -573,3 +573,6 @@ Ver "Etapa 3.3" em STATUS.md e docs/SIMULACAO_ESTAMINA_HUMOR_3-3.md. Código: js
 
 ## Etapa 3.4 — Humor aleatório (opt-in), fracasso, limite 50 e prioridade de vagas (16/12/2026)
 Ver "Etapa 3.4" em STATUS.md e docs/SIMULACAO_HUMOR_ESTAMINA_3-4.md. Valores de TESTE; Humor aleatório desligado por padrão por conflito com D-282/D-472/D-251.
+
+## Etapa 3.5
+Ver `STATUS.md` e `docs/SIMULACAO_BALANCEAMENTO_3-5.md`. Alternativas contra humor baixo (`pisoPosDescanso`, `regeneracaoHumorSeg`, `limiteHumorDescanso`) existem desligadas em `dados/estamina-teste.js`.
