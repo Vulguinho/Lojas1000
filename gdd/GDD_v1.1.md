@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | Lojas 1000 |
 | **Versão do documento** | 1.1 (consolidação das respostas à v1.0; a v1.0 segue salva em `GDD_v1.0.md`) |
-| **Última atualização** | 13/12/2026 |
+| **Última atualização** | 16/12/2026 |
 | **Status do projeto** | Prototipagem: protótipo jogável em HTML, CSS e JavaScript, no navegador de celular e tablet (D-101). Desenvolvimento só pelo celular e tablet por enquanto (D-435); Unity no futuro (D-436). 1ª etapa: ter o jogo rodando (D-432). Sem lançamento antes de estar 100% (D-431) |
 | **Prioridade atual** | Gestão e evolução de **uma única loja** (D-033); mecânicas de gameplay antes do refinamento gráfico (D-102) |
 | **Fora do escopo inicial** | Filiais (ideia de longo prazo) e expansão física da loja (fora do escopo atual, passível de reconsideração; D-134). Ver seção 13. Versão para PC: depois (D-438). Rankings entre jogadores: descartados (D-430) |
@@ -129,6 +129,20 @@ Esta versão **consolida as respostas do responsável** aos comentários de linh
 - D-440: o login é obrigatório?
 
 **Perguntas ainda sem resposta:** estão todas na **seção 16** (59 linhas, por tema) e, em detalhe, nos itens **❓** de cada seção.
+
+---
+
+### Atualização aprovada em 16/12/2026 — Marcas, contratos, estoque, mostruário e liquidação (D-518 a D-539)
+
+**Status:** regras de design aprovadas em conversa. **Não implementadas automaticamente no protótipo.** Onde houver incompatibilidade, prevalecem D-518 a D-538 sobre as decisões históricas listadas nas seções seguintes. D-539 registra somente pendências, sem transformá-las em regras.
+
+**Atenção especial:** em 09/12, D-450 a D-452 haviam substituído o estoque quantitativo por despesas sem inventário. A decisão nova D-518 **revoga essa simplificação** e adota inventário quantitativo reabastecido por fabricantes diariamente; os registros de 09/12 ficam preservados por rastreabilidade.
+
+**Fluxo comercial:** apresentação da tela MARCAS no primeiro dia do mês → escolha/renovação de contratos comerciais por fabricante e raridade máxima → abastecimento de cada marca/item/raridade até o teto diário → exposição em móveis compatíveis com capacidade de vendas própria → negociação → pagamento no caixa com receita e custo unitário → relatório diário do Sr. Lima → verificação das missões e bloqueios no fechamento mensal.
+
+**Resumo das decisões aprovadas:** contratos mensais pagos e progressivos por marca (Simples, Comum, Premium), sem limite de fabricantes diferentes; estoque separado por marca/produto/raridade, completado diariamente até o teto contratual; escassez até o próximo dia quando esgota; metas encadeadas acompanhadas na aba Missões → Obrigações das Marcas; bloqueios por falha de Simples/Comum/Premium por 1/2/3 meses; desistência da renovação sem penalidade; campanhas promocionais à parte (uma ativa, intervalo de um mês, duração três dias, +10 pontos percentuais na chance de venda e maior procura); preço de venda Premium +15% com custo unitário fixo; catálogo MARCAS com abas de raridade e linhas bloqueadas; desbloqueios de produto específicos de cada fabricante por reputação, marcos e/ou pagamento; skins funcionais por raridade e cosméticas por marcos; exposições multimarca limitadas pela capacidade diária de venda; evolução com liquidação dos itens antigos, faixa de desconto, bexigas e animação final.
+
+**Sem números definitivos de economia e balanceamento:** preços, custos, capacidades, quantidades das missões, reputação e intensidade dos bônus de procura dependem de especificação posterior. Valores demonstrativos citados na conversa não viram decisão.
 
 ---
 
@@ -635,6 +649,15 @@ Este GDD registra **somente decisões confirmadas** pelo responsável pelo proje
 
 ## 5. Estrutura da loja e departamentos
 
+### Regra vigente — mostruário multimarca e evolução (D-526, D-534 a D-538)
+- **O expositor não é de uma marca.** A skin funcional Simples, Comum ou Premium indica a raridade comercial daquele tipo de móvel; o expositor lista o estoque compatível de todas as fabricantes contratadas, sem vender mercadorias de outras raridades.
+- **Capacidade diária por móvel:** cada expositor tem limite próprio de unidades vendáveis no dia; múltiplos expositores somam capacidade para aquele tipo/raridade, sem duplicar estoques. Exemplo ilustrativo: 2 sofás Premium com capacidade de 10 = até 20 sofás vendidos no dia, independentemente de haver 25 disponíveis em fornecedores (D-536).
+- **Evolução:** somente após a liberação comercial da raridade em alguma marca que ofereça o produto. O móvel selecionado entra em liquidação do saldo antigo, interrompe sua reposição antiga, exibe faixa de desconto e bexigas, e só após esgotar o saldo executa animação de transformação para a nova raridade (D-537/D-538).
+- **Visual cosmético separado:** a trilha de títulos libera personalizações sem efeito sobre produto, capacidade, raridade ou marca (D-535). Regras antigas de vincular uma skin de móvel exclusivamente a uma fabricante são históricas.
+- **Contrato cancelado/suspenso/bloqueado:** produtos sem autorização comercial deixam o mostruário, **sem remover os móveis construídos** (D-521/D-530).
+
+> Os trechos anteriores sobre setores e expositores permanecem no histórico, mas não podem prevalecer sobre esta atualização. A mecânica exata de saldo reservado por expositor fica em aberto (D-539).
+
 Esta é a seção central do jogo: a loja é o centro da experiência de desenvolvimento (D-035).
 
 ### Decisões confirmadas
@@ -877,6 +900,12 @@ Esta é a seção central do jogo: a loja é o centro da experiência de desenvo
 ---
 
 ## 6. Sistema de clientes e atendimento
+
+### Regra vigente — disponibilidade comercial e pagamento (D-523, D-524, D-529, D-536)
+- Cada compra efetivamente paga consome uma unidade do estoque disponível de uma fabricante/produto/raridade e uma unidade da capacidade diária do mostruário compatível. Não duplicar vendas por haver múltiplos expositores ou grupos de acompanhantes.
+- Se não houver produto disponível ou capacidade diária de mostruário, não permitir venda além do limite. Estoque esgotado só recebe a entrega contratual no dia seguinte.
+- As vendas confirmadas alimentam simultaneamente a missão comercial da marca e a demonstração financeira diária; as metas de raridades superiores incluem os requisitos quantitativos das inferiores.
+- Detalhes de seleção do fornecedor entre marcas compatíveis, reserva de unidade durante negociação e desistência permanecem em aberto para implementação.
 
 ### Negociação simplificada — decisões de 13/12/2026 (D-490 a D-495)
 
@@ -1760,6 +1789,15 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 
 ## 8. Estoque e reposição mensal
 
+### REGRA VIGENTE — estoque contratual reabastecido diariamente (D-518, D-522, D-523, D-525, D-536 a D-538)
+- O estoque **volta a ter quantidades reais**, separadas por fabricante, produto e raridade; não há compra mensal manual de lotes. O jogador paga mensalidade do contrato e custo unitário de cada venda efetivamente paga.
+- Cada fabricante fornece até seu teto diário contratado por produto/raridade. No início do novo dia, **completa apenas o que falta** para o teto: teto 10, saldo 3 → entrega 7. Marcas distintas podem fornecer o mesmo produto, com saldos independentes.
+- **Sem abastecimento emergencial no próprio dia.** Item esgotado fica indisponível para o restante do expediente. Os expositores têm limite adicional de vendas diárias somável por tipo/raridade (D-536).
+- O primeiro mês continua tutorial, mas com contrato **pago**, orientado pelo Sr. Lima; não usar cinco unidades gratuitas por construção nem compra especial no terceiro dia (D-525).
+- Expositor em evolução deixa de receber unidades antigas, liquida seu saldo legado e, ao zerar, transforma-se com animação. A faixa de desconto e as bexigas são obrigatórias no estado de liquidação (D-537/D-538).
+
+> 🔄 A atualização descrita abaixo como “vigente de 09/12/2026 (D-450 a D-452)” foi **superada em 16/12/2026** por D-518 em diante. Os trechos de compra mensal, capacidade genérica de 10 unidades e ausência de inventário permanecem somente por histórico.
+
 **Atualização vigente de 09/12/2026 (D-450 a D-452):** o modelo de estoque quantitativo e compra/reposição de mercadorias é substituído por despesas mensais. Produtos genéricos têm custo mensal fixo por unidade exposta; produtos de marca têm despesa proporcional às vendas. Não há controle de quantidade em estoque nem falta de mercadorias. Regras anteriores incompatíveis permanecem como histórico, não como regras vigentes. Valores, fórmula proporcional, eventual incidência cumulativa do custo fixo sobre marcas e destino físico do depósito e das animações de reposição ainda precisam ser definidos.
 
 ### Decisões confirmadas
@@ -1815,6 +1853,15 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 ---
 
 ## 9. Economia: faturamento e despesas
+
+### REGRA VIGENTE — mensalidade da marca + custo unitário pago na venda (D-518 a D-525, D-533)
+- **Contrato comercial:** valor fixo mensal por fabricante, cobrado uma vez na renovação/contratação; o maior nível Simples/Comum/Premium determina a mensalidade, sem somar três contratos da mesma marca.
+- **Custo por unidade:** contabilizado apenas na venda paga no caixa, junto da receita, sem cobrar pela mesma mercadoria de novo no relatório do dia. Os tetos de abastecimento diário são limites de unidades disponíveis, não compras antecipadas de lotes.
+- **Fechamento diário do Sr. Lima:** apresentar unidades vendidas por item/fabricante/raridade, faturamento bruto, custo dos produtos efetivamente vendidos e lucro/margem bruta. Despesas contratuais, salários e outras despesas permanecem demonstradas separadamente para lucro líquido/caixa.
+- **Preço Premium:** +15% no preço de venda de produto Premium com contrato comercial Premium ativo; custo unitário ao fornecedor não muda. A combinação desse bônus com liquidações será balanceada depois.
+- **Primeiro mês:** contrato inicial pago; o capital inicial e mensalidades acessíveis exigem novo balanceamento. Nenhum valor ilustrativo da conversa altera automaticamente preços do GDD.
+
+> 🔄 A simplificação de 09/12/2026 sem estoques reais (D-450 a D-452), que aparece nos trechos históricos abaixo, não é mais a regra vigente.
 
 ### Revisões aprovadas em 11/12/2026 — negociação, cartas e contratação (D-464 a D-471)
 
@@ -1907,6 +1954,12 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 
 ## 10. Popularidade e reputação
 
+### Regra vigente — acesso a contratos e linhas (D-527, D-528)
+- A reputação da loja é um dos possíveis requisitos para a fabricante liberar uma **marca, linha de produto ou raridade** Simples/Comum/Premium.
+- Produtos e níveis bloqueados permanecem visíveis em cinza no catálogo MARCAS, com motivo e requisitos de liberação.
+- Podem existir outros requisitos combinados: marcos da marca, marcos anteriores de raridade e pagamento específico. Os limiares serão definidos individualmente para não impedir uma loja inteiramente Premium no late game.
+- A interação com perdas posteriores de reputação (D-218/D-320/D-350) ainda requer detalhamento, sem revogar por inferência as consequências já aprovadas.
+
 ### Decisões confirmadas
 - ✅ **Popularidade** representa o **conhecimento da loja** e o **fluxo potencial de clientes** (D-023).
 - ✅ **Reputação** representa a **confiança e a credibilidade comercial** (D-023).
@@ -1950,6 +2003,19 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
 ---
 
 ## 11. Contratos com fabricantes fictícios
+
+### REGRA VIGENTE — sistema comercial de marcas (D-518 a D-533)
+- **Tela MARCAS no início do mês:** exibe fabricantes disponíveis e contratos atuais pré-selecionados para renovar; permite manter, cancelar sem multa, elevar ou reduzir a categoria máxima e conhecer novas marcas. A cobrança mensal ocorre uma única vez. Sem dinheiro, o contrato fica suspenso, sem punição automática de meta; as metas do mês encerrado são aferidas antes das escolhas do novo mês.
+- **Uma assinatura por fabricante:** Simples, Comum ou Premium, com mensalidade crescente; Premium inclui Comum e Simples, mas cada linha de produtos pode ter seu desbloqueio específico. É permitido contratar **várias fabricantes ao mesmo tempo**.
+- **Catálogo por fabricante:** selecionar KING, Samzurb etc. mostra seus tipos de produto, mesmo que bloqueados (cinza). As abas Simples/Comum/Premium preservam os tipos mostrados e trocam skin funcional, acesso e teto diário. Cada marca escolhe suas condições de liberação: reputação, marcos comerciais, pagamento, isolados ou combinados; raridades superiores podem exigir marcos da anterior.
+- **Abastecimento:** a marca limita quantas unidades de cada produto/raridade entrega por dia; o estoque é completado até esse teto a cada novo dia. Mesmo produto de marcas diferentes pode ser vendido por um único expositor compatível.
+- **Missões → Obrigações das Marcas:** acompanhar metas mensais encadeadas e cumulativas por marca. Venda Premium vale como uma venda para os requisitos gerais da Premium, Comum e Simples, mas não é multiplicada; requisitos mínimos quantitativos e de raridade de cada etapa continuam obrigatórios. Loja 100% Premium é permitida se atingir todas as metas.
+- **Falha na meta mensal:** Simples → bloqueio 1 mês da marca; Comum → bloqueio 2 meses da Comum (e Premium fica inacessível por dependência), preservando Simples quando regular; Premium → bloqueio 3 meses só do Premium, preservando inferiores quando regulares. Produtos sem acesso são retirados do mostruário sem demolir expositores.
+- **Sem contrato comercial ativo:** não existe meta nem multa por não vender aquela marca. Não renovar na tela mensal é desistência sem penalidade, depois de aferir as obrigações do mês anterior.
+- **Campanhas temporárias separadas:** um contrato promocional ativo por vez, intervalo de um mês; duração três dias; aumenta a procura por produtos da marca e confere +10 pontos percentuais na chance de venda deles. Aumento da procura ainda sem valor definido. O bônus Premium de preço de venda é outro benefício (+15% sem mudar custo unitário).
+- **Balizamento financeiro:** mensalidade do contrato e despesas unitárias de mercadorias vendidas são categorias diferentes; campanhas/liquidação de estoque antigo não são a mesma coisa.
+
+> ⚠️ As regras históricas de contrato único total, estoque mensal comprado em lotes, bloqueio uniforme de três meses, +5% no preço Premium e exclusividade de marca por skin foram substituídas. Metas, custos, capacidades e condições de cada fabricante não devem ser inventados (D-539).
 
 ### Decisões confirmadas
 - ✅ Os contratos são feitos com **fabricantes fictícios** (D-006, D-024).
@@ -2010,6 +2076,11 @@ Uma fabricante fictícia oferece uma **campanha de exposição exclusiva** que e
 ---
 
 ## 12. Eventos comerciais
+
+### Regra vigente — campanha promocional de marca (D-531 a D-533)
+- Uma campanha temporária de marca por vez e intervalo de um mês entre campanhas, **sem limitar a quantidade de contratos comerciais regulares**.
+- A campanha dura três dias, aumenta temporariamente a procura pela marca e dá +10 **pontos percentuais** na chance de venda de seus itens; a intensidade da procura fica para balanceamento.
+- Não confundir esta campanha com o bônus permanente de preço Premium (+15% enquanto contratado) nem com a **liquidação progressiva** do estoque antigo na evolução de expositor.
 
 ### Decisões confirmadas
 - ✅ Eventos comerciais podem **aumentar o movimento** (D-026).
@@ -2144,6 +2215,11 @@ Uma fabricante fictícia oferece uma **campanha de exposição exclusiva** que e
 
 ## 14. Progresso e objetivos de longo prazo
 
+### Regra vigente — progressão comercial e skins (D-527 a D-530, D-534 e D-535)
+- Marcos de marca podem ser critérios para liberar linhas específicas e raridades superiores. A aba Missões mostra Obrigações das Marcas e progresso mensal; as missões são cumulativas por hierarquia de raridade.
+- A trilha de títulos/marcos históricos da loja libera **skins cosméticas**, que não alteram categoria, marca nem capacidade do produto. **Skins funcionais** Simples/Comum/Premium são liberadas pelos contratos e acesso comercial aos itens compatíveis.
+- Requisitos por categoria devem permitir progressão de uma loja com produtos simples para uma loja exclusivamente Premium; metas exatas serão balanceadas depois.
+
 ### Decisões confirmadas
 - ✅ **Progressão longa**, com **objetivos frequentes** (D-029).
 - ✅ **Sem punição por ausência** e **sem obrigação de login diário** (D-029).
@@ -2209,6 +2285,19 @@ Uma fabricante fictícia oferece uma **campanha de exposição exclusiva** que e
 ---
 
 ## 16. Questões em aberto (consolidado)
+
+### Questões reabertas pela atualização de 16/12/2026 (D-539)
+- ❓ Lista completa de marcas fictícias, portfólio por tipo de item/raridade, valores de contrato, custo unitário e preço final.
+- ❓ Quantidades de abastecimento por fabricante e raridade, capacidades por expositor e balanceamento do capital inicial.
+- ❓ Limiares de reputação, marcos, missões e pagamentos de desbloqueio por fabricante/linha/raridade.
+- ❓ Permanência de desbloqueios já conquistados após cancelamento, suspensão ou bloqueio (a última pergunta ficou sem resposta).
+- ❓ Regras técnicas da reserva/distribuição de estoque por expositor, sobras em evolução e compatibilidade entre abastecimento diário e liquidação, inclusive estoque da categoria antiga no mês seguinte.
+- ❓ Processo físico de reexposição/reposição, distinguindo o abastecimento automático do fabricante da circulação de funcionários; o responsável ainda descreverá quais móveis exigem reexposição.
+- ❓ Combinação/ordem de bônus Premium de +15%, campanhas (+10 pp na chance) e liquidações (20%–70%), e valor do aumento de procura.
+- ❓ Penalidade específica para rompimento extraordinário de contrato, bloqueios simultâneos e critérios de religamento após suspensão por falta de saldo.
+- ❓ Se o aumento de estoque diário por contrato superior afeta todas as linhas e qual fórmula de upgrade financeiro deverá ser aplicada.
+
+> Estas são **pendências**, não novas regras aprovadas. Não preencher lacunas por analogia nem alterar a implementação sem pedido.
 
 Lista de apoio para as próximas conversas de definição, **focada na prioridade atual (uma única loja)**. Itens respondidos saem desta lista e são registrados na seção 17. Ideias de longo prazo (filiais) e a expansão física, fora do escopo atual (D-134), não entram aqui.
 
@@ -2816,6 +2905,29 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-516 | 14/12/2026 | **Expediente reduzido para 210 segundos reais (3min30s) e retirada da velocidade 2x:** a duração padrão do turno passa de 300 s a **210 s** na velocidade única 1x. Não oferecer comando 2x na versão do jogo. Preservar o conceito de relógio do expediente, o controle de pausa e a organização/construção ilimitada entre turnos já prevista em D-513. | 2, 6, 9, 15 | 🔄 Substitui a duração real em D-104/D-203 e a opção 2x de D-285. Ao integrar o relógio oficial, reescalar a curva de chegada D-205 e o fim de novas entradas, sem simplesmente espremer a mesma quantidade de clientes no intervalo menor; valores do fluxo D-443 precisarão de teste econômico específico. Os cenários de 8/10/12 clientes no early game são propostas de TESTE, **não base definitiva da D-443**. O módulo isolado de ondas (Etapa 2.8) ainda não constitui relógio oficial; não substituir sistemas ausentes por soluções fingidas. Implementação incremental, prévia móvel e aprovação. |
 | D-517 | 14/12/2026 | **Expediente ativo integral de 210 s, com controle de início e encerramento:** **Iniciar turno** dá início imediato ao relógio de 210 segundos, à operação de vendas e às primeiras chegadas de clientes, sem janela cronometrada de preparação nem atraso obrigatório para iniciar o fluxo. As chegadas mantêm a curva de intensidade baixa → pico intermediário → diminuição, com micro-ondas naturais e sem pausas longas artificiais. Ao esgotar os 210 s, interrompem-se novas chegadas; clientes remanescentes encerram/desistem e **saem fisicamente**, conforme estados e penalidades já aprovados, antes de consolidar o fechamento e liberar o intervalo de organização ilimitada. **Finalizar turno** integra o fluxo de encerramento, não é atalho para pular expediente antes do prazo. | 2, 6, 9, 15 | 🔄 Atualiza D-205/D-206/D-207 e os horários de preparação 0:00–0:30 e saída 4:30–5:00, que não devem consumir janelas do novo turno. Preserva D-513 de organização livre antes do próximo dia, D-287/D-290 quanto à saída e penalidades, D-516 (210 s/sem 2x) e o calendário/relatório existentes quando implementados. A transição de saída pode ocorrer após o cronômetro atingir zero sem abrir novas vendas, com limite técnico a validar para evitar congelamento. Módulo isolado de ondas atual continua TESTE até integração ao calendário oficial; valores de clientes D-443 e ritmo monetário exigem balanceamento separado. |
 
+| D-518 | 16/12/2026 | **Modelo comercial por contratos e estoque quantitativo:** Restabelecer o estoque em unidades por marca, produto e raridade. A compra mensal de lotes de mercadorias e a despesa mensal fixa por unidade genérica exposta deixam de reger o sistema novo. O jogador paga pelo contrato comercial e pelo custo unitário das vendas efetivamente pagas; o estoque é abastecido diariamente dentro dos limites contratuais. | 8, 9, 11 | 🔄 Substitui o modelo de D-450–D-452, bem como a compra mensal quantitativa de D-005/D-014/D-015/D-232 e as regras incompatíveis de D-396. Manter registros antigos como histórico; valores para balanceamento. |
+| D-519 | 16/12/2026 | **Contrato comercial único e progressivo por fabricante:** Cada marca pode ter um contrato comercial ativo, com modalidades Simples, Comum e Premium; só é cobrada a mensalidade da maior raridade contratada, que inclui o direito de comercializar as inferiores quando suas linhas estiverem desbloqueadas. O preço mensal aumenta progressivamente conforme a raridade máxima permitida. Fabricantes diferentes podem ser contratados simultaneamente. | 9, 11 | Não cobrar três mensalidades pela mesma marca. Desbloqueios individuais e reputação são requisitos adicionais, não substituídos automaticamente pelo contrato. Valores a definir. |
+| D-520 | 16/12/2026 | **Painel MARCAS e renovação mensal:** No primeiro dia de cada mês do jogo, mostrar a tela MARCAS com os contratos vigentes, mensalidades, opções de manter, desistir da renovação, aumentar ou reduzir a categoria contratada e consultar outras fabricantes. Contratos elegíveis vêm pré-selecionados para renovação automática; cobrar uma vez após a confirmação. Sem saldo suficiente, o contrato fica suspenso, sem penalidade automática por meta. | 9, 11 | Conferir metas e bloqueios do mês encerrado antes de permitir escolhas do novo mês. O mês do jogo permanece com 10 dias conforme D-211. Não inventar preços ou valores de saldo. |
+| D-521 | 16/12/2026 | **Cancelamento voluntário e ausência de contrato:** Não renovar um contrato voluntariamente na tela de início do mês não gera penalidade nem obrigação de venda no mês sem contrato. Sem autorização comercial válida, os produtos correspondentes deixam de poder ser comercializados e são retirados do mostruário; os expositores e móveis construídos continuam existentes. Falhar uma meta enquanto contratado continua sujeito às penalidades próprias. | 5, 9, 11 | Não confundir cancelamento antes do novo mês com tentativa de escapar de penalidade sobre o mês já encerrado. |
+| D-522 | 16/12/2026 | **Abastecimento diário por marca, produto e raridade:** Cada contrato define o teto diário disponível de cada item e raridade da fabricante, sem compra manual de unidades. No início de cada novo dia, o fornecedor completa o saldo do item até o limite vigente: se o teto é 10 e sobram 3, entrega 7, não mais 10. Fornecedores diferentes mantêm quantidades separadas; seus saldos são somados como disponibilidade comercial compatível. | 8, 11 | Exemplos são ilustrativos; tetos reais serão definidos na lista futura de marcas/contratos. Ao mudar categorias, as sobras e liquidações da raridade antiga têm tratamento próprio em D-537. |
+| D-523 | 16/12/2026 | **Ruptura de estoque até o dia seguinte:** Se um item esgota as unidades disponíveis durante o expediente, ele deixa de poder ser vendido no restante daquele dia. O abastecimento automático normal retorna apenas no início do dia seguinte, e não no fechamento do mês; não há entrega extraordinária durante o expediente. | 6, 8 | 🔄 Substitui D-397. Preservar a possibilidade de ruptura mesmo com contrato ativo. |
+| D-524 | 16/12/2026 | **Custo por venda confirmada e relatório diário do Sr. Lima:** Registrar para cada pagamento efetivo a quantidade, a fabricante, o item, a raridade, o preço cobrado e o custo unitário do fornecedor. O caixa reconhece a receita e o custo variável uma única vez; negociações não pagas não contam como vendas. Ao fim do dia, o Sr. Lima apresenta as quantidades vendidas, faturamento bruto, custo das mercadorias vendidas e margem/lucro bruto; a mensalidade do contrato é despesa distinta, registrada somente quando cobrada. | 9, 11 | Separar lucro bruto de lucro líquido e fluxo de caixa; não deduzir custos novamente no relatório. Preços e custos definitivos ainda pendentes. |
+| D-525 | 16/12/2026 | **Primeiro mês como tutorial pago de contratos:** No primeiro dia do jogo, o Sr. Lima ensina o jogador a escolher e contratar uma fabricante; o contrato inicial não é gratuito. A regra antiga de cinco unidades grátis por construção/evolução e a compra especial no terceiro dia não serão usadas neste novo modelo. Dinheiro inicial e preços dos primeiros contratos serão rebalanceados para permitir começar com uma loja nem vazia nem lotada. | 8, 9, 11 | 🔄 Atualiza D-354 e reabre para balanceamento o capital de partida de D-327. Não fixar novo valor agora. |
+| D-526 | 16/12/2026 | **Catálogo MARCAS com produtos e abas de raridade:** Dentro da tela MARCAS, selecionar uma fabricante exibe seu catálogo por tipos de produto, como sofás, camas, colchões ou guarda-roupas. Três abas Simples, Comum e Premium mantêm os tipos visíveis, atualizando aparência/skin funcional, permissões e quantidades diárias ofertadas em cada raridade. Itens indisponíveis ficam cinzas, com as condições de liberação indicadas. | 4, 5, 11 | A lista de marcas, portfólios, visuais e limites concretos será definida depois. Simples é a denominação oficial da faixa também referida informalmente como básica. |
+| D-527 | 16/12/2026 | **Desbloqueios próprios por marca, linha e raridade:** Uma marca pode exigir um, dois ou três requisitos combinados para liberar um produto/linha em uma dada raridade: reputação mínima, marcos/missões comerciais e pagamento próprio de desbloqueio. Exigências variam entre marcas e produtos; categorias superiores podem pedir um número específico de marcos da raridade anterior, sem crescimento desproporcional. Produtos bloqueados continuam visíveis em cinza no catálogo. | 5, 10, 11, 14 | 🔄 Substitui a exigência universal de 50 vendas e pagamento único de R$ 5.000 de D-322/D-323. O preço do desbloqueio de uma linha é distinto da mensalidade do contrato e do custo unitário; valores a definir. |
+| D-528 | 16/12/2026 | **Reputação controla acesso a marcas e raridades:** A reputação da loja determina quais fabricantes, linhas de produtos e níveis de contrato Simples, Comum ou Premium podem ser oferecidos ou liberados. Os limiares de reputação, critérios específicos de cada marca e efeitos de queda temporária de reputação serão definidos e conciliados posteriormente com D-218/D-320. | 10, 11 | Não inventar patamares nem aplicar uma trava única a todos os produtos. Manter a possibilidade de loja especializada em premium no late game. |
+| D-529 | 16/12/2026 | **Obrigações das marcas e metas progressivas:** A aba Missões terá seção Obrigações das Marcas, com progresso mensal por fabricante e raridade. As metas de Simples, Comum e Premium são encadeadas: uma venda Comum contribui para os requisitos gerais da Comum e da Simples; uma venda Premium contribui para os requisitos gerais das três, mas sempre é apenas uma unidade vendida. Cumprir a meta superior exige também satisfazer os mínimos quantitativos e específicos das inferiores; não há conclusão automática por vender poucas unidades premium. | 6, 9, 11, 14 | Metas exemplificadas na conversa (10/15/20, com requisitos de categoria) não são números aprovados de balanceamento. Deve ser possível cumprir todas as metas vendendo apenas produtos premium, se atingir os requisitos. |
+| D-530 | 16/12/2026 | **Penalidades proporcionais à categoria de contrato:** Ao falhar meta mensal ativa de Simples, bloquear o acesso da marca por 1 mês; ao falhar Comum, bloquear a categoria Comum por 2 meses, tornando Premium inacessível por dependência e preservando Simples se estiver regular; ao falhar Premium, bloquear apenas Premium por 3 meses, preservando Comum e Simples se regulares. Produtos sem autorização são retirados do mostruário, sem demolir móveis. | 5, 9, 11 | 🔄 Substitui o bloqueio uniforme de três meses de D-418 para falha de meta. O tratamento de rompimento extraordinário e eventual acúmulo de penalidades simultâneas continua a detalhar. |
+| D-531 | 16/12/2026 | **Campanhas promocionais distintas dos contratos comerciais:** Contratos comerciais com marcas distintas são simultâneos e independentes. O limite de um contrato por vez e intervalo de um mês entre contratações de D-414 aplicam-se somente às campanhas promocionais temporárias, não aos contratos comerciais recorrentes. | 11, 12 | 🔄 Esclarece D-414. Campanhas/liquidações de marca são distintas da liquidação de estoque antigo durante evolução. |
+| D-532 | 16/12/2026 | **Benefícios da campanha promocional:** Uma campanha de marca dura três dias e simultaneamente aumenta temporariamente a procura pelos produtos dessa fabricante e acrescenta 10 pontos percentuais à chance de concluir a venda de seus produtos. A intensidade do aumento de procura será balanceada depois; não é multiplicador de 10% nem benefício dos produtos de outras marcas. | 6, 11, 12 | 🔄 Expande D-415, preservando a duração de três dias e os 10 pontos percentuais como benefício de chance comercial. |
+| D-533 | 16/12/2026 | **Bônus de preço de venda premium:** Produtos Premium de uma fabricante com contrato comercial Premium ativo recebem +15% sobre seu preço de venda, sem aumentar o custo unitário pago à marca. Este benefício do contrato é separado da campanha promocional temporária. | 9, 11 | 🔄 Substitui os +5% de D-416. Arredondamento de preços e combinação com descontos/liquidações ficam para balanceamento. |
+| D-534 | 16/12/2026 | **Skins funcionais de expositor por raridade:** Os móveis de exposição possuem skins funcionais Simples, Comum e Premium associadas ao tipo do móvel; elas determinam qual raridade do produto o móvel pode oferecer, independentemente da fabricante. O jogador pode evoluir essa skin quando desbloquear a autorização para a raridade correspondente em pelo menos uma marca que forneça aquele tipo de produto. | 4, 5, 8, 11 | Uma skin Premium de sofá não pertence exclusivamente à KING, por exemplo, e pode representar diversas fabricantes contratadas que vendam sofás Premium. 🔄 Revê a vinculação da skin a uma única marca em D-426. |
+| D-535 | 16/12/2026 | **Skins cosméticas independentes da função:** Skins cosméticas especiais são desbloqueadas na trilha de títulos/marcos históricos e alteram apenas a aparência do móvel, sem modificar sua raridade funcional, estoque, capacidade comercial ou fabricante. Podem ser sobrepostas à skin funcional. | 4, 5, 14 | Preserva a trilha de títulos de D-394/D-417 para cosméticos e separa-a dos desbloqueios comerciais funcionais. |
+| D-536 | 16/12/2026 | **Mostruário comercial multimarca com capacidade diária por móvel:** Cada expositor pode comercializar o tipo de produto e raridade que sua skin funcional permite, usando os saldos de todas as marcas contratadas que oferecem aquele item e categoria. Cada móvel também tem capacidade própria de vendas por dia; exposições do mesmo tipo/raridade somam capacidades. Vendas possíveis no dia são limitadas simultaneamente pela quantidade disponível das marcas e pela capacidade total desses expositores. | 5, 6, 8, 11 | Exemplo ilustrativo: 2 sofás Premium com capacidade de 10 cada = 20 vendas/dia, mesmo com 25 unidades ofertadas por duas marcas. Não multiplicar o estoque de uma fabricante pelo número de expositores nem prender uma exposição a uma marca. |
+| D-537 | 16/12/2026 | **Evolução do expositor com esgotamento do saldo antigo:** Ao solicitar evolução funcional de um expositor, ele entra em liquidação da raridade atual e deixa de receber reposição dessa categoria. Vende o saldo antigo vinculado à sua exposição até zerar; os outros expositores antigos seguem normalmente. Quando esse saldo termina, ocorre animação de substituição e o móvel passa a usar a raridade nova contratada. | 4, 5, 8, 9 | 🔄 Concilia D-216/D-240 com o novo abastecimento diário. A distribuição exata de saldo de marcas entre exposições e o tratamento de sobras do mês anterior precisam de especificação técnica posterior, sem reabastecer o expositor em evolução. |
+| D-538 | 16/12/2026 | **Sinalização visual da liquidação de evolução:** Enquanto liquida produtos antigos, o expositor mostra faixa com desconto e bexigas decorativas para chamar atenção. Preservar os descontos progressivos já aprovados: começam em 20%, sobem 10 pontos percentuais ao dia, até o teto de 70%; após esgotar o saldo, retirar decoração de liquidação e aplicar a transformação visual. | 4, 5, 9 | Preserva D-240/D-254/D-256 para esta liquidação; não confundir com campanha comercial de marca. |
+| D-539 | 16/12/2026 | **Desdobramentos não decididos nesta atualização:** Ficam para decisões posteriores a lista completa de fabricantes e itens, mensalidades e custos, metas quantitativas, reputação por raridade, permanência de desbloqueios após cancelamento/suspensão, efeitos precisos de falta de dinheiro, regras detalhadas de reexposição/reposição física, ocupação e partilha de saldo entre expositores, exceções de liquidação e combinação de descontos. | 5, 8, 9, 10, 11, 14 | Registro de pendências, NÃO aprovação de soluções específicas. Atualização documental não autoriza alterar código, protótipo, main ou implementar automaticamente. |
+
 ---
 
 ## 18. Glossário
@@ -2846,6 +2958,11 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | **Grade** | Malha de células sobre a qual os objetos da loja são posicionados (D-011). |
 | **Filial** | Loja adicional. Ideia de longo prazo, fora do escopo inicial (D-032). |
 | **Fabricante fictício** | Empresa inventada que firma contratos com o jogador. |
+| **Contrato comercial** | Mensalidade por marca que autoriza comercializar linhas e raridades desbloqueadas; prevê abastecimento diário e obrigações mensais. (D-518 a D-530) |
+| **Campanha promocional de marca** | Benefício temporário distinto do contrato comercial: três dias de maior procura da marca e +10 pontos percentuais de chance de venda; apenas uma campanha de cada vez. (D-531/D-532) |
+| **Capacidade diária de mostruário** | Limite de unidades que os expositores de um mesmo tipo e raridade podem vender por dia; é independente do teto diário fornecido pelas marcas. (D-536) |
+| **Skin funcional** | Aparência/nível Simples, Comum ou Premium que define a raridade vendável pelo expositor, sem o associar a uma fabricante exclusiva. (D-534) |
+| **Skin cosmética** | Aparência liberada na trilha de títulos, sem efeitos sobre raridade, marca, estoque ou capacidade comercial. (D-535) |
 | **Carta de funcionário** | Representação de um funcionário, com atributos, raridade, habilidades, experiência, salário e evolução (D-020). O Sr. Lima não é carta (D-088) e não existem cartas de gerente nem de supervisores (D-089). |
 | **Sr. Lima** | Personagem fixo, gerente principal da loja e rosto da loja. Principal personagem de comunicação e orientação, via balões de diálogo; apresenta o relatório diário (D-088, D-091, D-092, D-108). |
 | **Apoio à gestão (cartas)** | Cartas de funcionários voltadas ao apoio à gestão: assistentes de gerente e auxiliares (D-133). |
