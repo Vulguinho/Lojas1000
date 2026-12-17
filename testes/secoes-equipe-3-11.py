@@ -50,7 +50,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
     Thread(target=servidor.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{servidor.server_port}/testes/secoes-equipe-3-11.html'
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-    for w, h in [(412, 860), (360, 740), (844, 390), (740, 360), (768, 1024), (1024, 768), (820, 1180)]:
+    for w, h in [(844, 390), (640, 360), (932, 430), (740, 360), (1280, 800), (1024, 768), (1180, 820)]:
         p = browser.new_page(viewport=dict(width=w, height=h), has_touch=True, is_mobile=True)
         erros = []
         p.on('pageerror', lambda e: erros.append(str(e)))
@@ -208,7 +208,7 @@ print('TODOS OS TESTES PASSARAM')
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquivo.parents[1]))) as servidor, sync_playwright() as pw:
     Thread(target=servidor.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-    p = browser.new_page(viewport=dict(width=412, height=860), has_touch=True, is_mobile=True)
+    p = browser.new_page(viewport=dict(width=844, height=390), has_touch=True, is_mobile=True)
     p.goto(f'http://127.0.0.1:{servidor.server_port}/testes/secoes-equipe-3-11.html?seed=11'); p.wait_for_function('window.pronto === true')
     p.evaluate("ctl.recrutamento.iniciarCampanha('panfletagem'); ctl.recrutamento.avancarDias(5); ctl.painel.abrir('campanhas','candidatos')")
     visto = False

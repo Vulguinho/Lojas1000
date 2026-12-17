@@ -14,7 +14,7 @@ class Handler(SimpleHTTPRequestHandler):
 arquivo = Path(__file__).resolve()
 teste = arquivo.with_suffix('.js').read_text(encoding='utf8')
 saidas = Path('/tmp/qa2-shots'); saidas.mkdir(exist_ok=True)
-RES = [(412,860),(360,740),(844,390),(740,360),(768,1024),(1024,768),(820,1180)]
+RES = [(844,390),(640,360),(932,430),(740,360),(1280,800),(1024,768),(1180,820)]
 
 def captura(p, tag, nome):
     p.evaluate('__qa.render(true)')

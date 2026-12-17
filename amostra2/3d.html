@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="screen-orientation" content="landscape"><meta name="x5-orientation" content="landscape">
 <title>Lojas 1000 — Amostra 2 em 3D (Migração, M3.1)</title>
 <meta name="claude:search" content="Amostra 2 de um jogo tycoon de loja de departamentos em 3D (Three.js), com a planta real dos dois pavimentos, câmera orbital, zoom magnético, construção por grade com modo inspeção e o HUD oficial da Amostra 2 (selo do pavimento e barra de cinco botões). O botão Construir abre a janela do catálogo (só a estrutura visual, M3.1). Em ?debug abre a paleta experimental de móveis de teste. Não substitui a versão em SVG (index.html) nem o Estudo 3D. Use ?debug para os controles experimentais.">
 <link rel="stylesheet" href="css/estilo.css">
@@ -17,6 +18,7 @@
 <link rel="stylesheet" href="css/painel-gestao3d.css">
 <link rel="stylesheet" href="css/secoes-equipe3d.css">
 <link rel="stylesheet" href="css/hud-status3d.css">
+<link rel="stylesheet" href="css/orientacao3d.css">
 </head>
 <body>
 <div id="app">
@@ -90,6 +92,7 @@ import { registrarSecoesComercio } from './js3d/secoes-comercio.js';
 import { registrarSecoesEquipe } from './js3d/secoes-equipe.js';
 import { criarHudStatus } from './js3d/hud-status.js';
 import { criarExpediente } from './js3d/expediente.js';
+import { criarAvisoOrientacao } from './js3d/aviso-orientacao.js';
 import { LABORATORIO_FLUXO_TESTE } from './dados/ondas-clientes-teste.js';
 import { criarEstoqueFisicoUI } from './js3d/estoque-fisico-ui.js';
 import { criarToqueEstoque } from './js3d/toque-estoque.js';
@@ -866,6 +869,9 @@ painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub:
     ctx.fechar();
     if (n === 'lab') recrUI.abrir(); else if (n === 'cartas') cartaUI.abrir(); else if (n === 'marcasdev') marcasUI.abrir('contratos'); else if (n === 'estoquedev') estoqueUI.abrir();
   } });
+// [D-646] jogo exclusivamente horizontal: na vertical, tela pedindo para girar o aparelho
+const avisoOrientacao = criarAvisoOrientacao({ raiz: document.body });
+window.__avisoOrientacaoRef = avisoOrientacao;
 const hudStatus = criarHudStatus({ raiz: document.getElementById('app'), expediente, economia, recrutamento: recAtual, aoAbrirPainel: id => painelGestao.abrir(id) });
 let acumHudStatus = 0;
 const bCamp = document.createElement('button');

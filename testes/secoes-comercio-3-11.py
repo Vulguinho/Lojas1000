@@ -29,7 +29,7 @@ def main():
         Thread(target=servidor.serve_forever, daemon=True).start()
         base = f'http://127.0.0.1:{servidor.server_port}/testes/secoes-comercio-3-11.html'
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-        for w, h in [(412, 860), (360, 740), (844, 390), (740, 360), (768, 1024), (1024, 768), (820, 1180)]:
+        for w, h in [(844, 390), (640, 360), (932, 430), (740, 360), (1280, 800), (1024, 768), (1180, 820)]:
             tag = f'{w}x{h}'
             p = browser.new_page(viewport=dict(width=w, height=h), has_touch=True, is_mobile=True)
             erros = []

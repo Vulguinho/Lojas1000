@@ -57,7 +57,7 @@ Documento de referência para qualquer agente que desenvolva o **Lojas 1000**. L
 ## 6. Procedimentos de teste e regressão
 
 - **Servidor local** (a partir da raiz do repositório): `python3 -m http.server 8781 --bind 127.0.0.1`. Abrir `http://127.0.0.1:8781/amostra2/3d.html`. Para celular na mesma rede, use `--bind 0.0.0.0` e o IP da máquina. Pare o servidor ao final (`pkill -f "http.server 8781"`), apenas se você o iniciou.
-- **Sete tamanhos de tela** (obrigatórios na regressão): 412×860, 360×740, 844×390, 740×360, 768×1024, 1024×768, 820×1180.
+- **Sete tamanhos de tela HORIZONTAIS** (obrigatórios na regressão; o jogo é só horizontal — D-646): 844×390, 640×360, 932×430, 740×360, 1280×800, 1024×768, 1180×820. Na vertical o jogo mostra a tela "gire o aparelho".
 - Testes automatizados de navegador: Playwright (Python), com toques (`has_touch`, `is_mobile`).
 - Testes lógicos: Node (ES modules) sobre os módulos de `js3d/`.
 - **Regra:** conte falhas reais. Se um teste não pôde ser executado, diga explicitamente. Não registre resultados que não foram obtidos.

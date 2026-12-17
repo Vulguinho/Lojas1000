@@ -16,7 +16,7 @@ teste = (arquivo.parent/'usabilidade.js').read_text(encoding='utf8')
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquivo.parents[1]))) as servidor, sync_playwright() as pw:
     Thread(target=servidor.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--enable-unsafe-swiftshader'])
-    for w,h in [(412,860),(360,740),(844,390),(740,360),(768,1024),(1024,768),(820,1180)]:
+    for w,h in [(844,390),(640,360),(932,430),(740,360),(1280,800),(1024,768),(1180,820)]:
         p = browser.new_page(viewport=dict(width=w,height=h), has_touch=True, is_mobile=True)
         erros = []
         p.on('pageerror', lambda e: erros.append(str(e)))
