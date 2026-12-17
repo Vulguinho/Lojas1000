@@ -5,8 +5,9 @@
 // D-327: dinheiro inicial R$ 15.000 (aberto para rebalanceamento, D-525/D-649).
 export const SALDO_INICIAL_CENTAVOS = 1500000;
 
-// D-648: equipe inicial gratuita (3 vendedores Simples 2-1-1-1 + operadora do 1º caixa), sem taxa e sem salário.
-export const EQUIPE_INICIAL = Object.freeze({vendedores: 3, status: '2-1-1-1', raridade: 'simples', salario: 0, taxa: 0, operadoraSalario: 0});
+// D-648 (revisto em 3.11d): equipe inicial (3 vendedores Simples 2-1-1-1 + operadora do 1º caixa) é gratuita na contratação (taxa 0),
+// mas paga o salário normal de R$ 300/mês (D-382/D-385/D-504).
+export const EQUIPE_INICIAL = Object.freeze({vendedores: 3, status: '2-1-1-1', raridade: 'simples', salario: 30000, taxa: 0, operadoraSalario: 30000});
 
 // Nomes de exibição por produto (pt-BR, plural) e grupo de agrupamento na UI.
 export const NOMES_PRODUTOS = Object.freeze({
@@ -48,7 +49,7 @@ export const LOTE_INAUGURAL = Object.freeze({televisor: 6, sofa: 3, cafeteira: 6
 
 // ---- Expositores e áreas de exposição direta (D-651). ----
 // w,h = tamanhos atuais da grade (não mudar). Capacidades: TV = D-581 (15/25/35); demais TESTE.
-// Exposição direta tem custo de implantação MAIOR (D-651). Evolução cobra a diferença entre raridades (custoEvolucao).
+// Exposição direta tem custo de implantação MAIOR (D-651). Evolução cobra o custo de construção da raridade de destino (custoEvolucao, 3.11d).
 const cap = (simples, comum, premium) => Object.freeze({simples, comum, premium});
 export const EXPOSITORES = Object.freeze({
   setor_tv: Object.freeze({nome: 'Prateleira de TVs', categoria: 'televisor', produtos: ['televisor'], exposicaoDireta: false, w: 1, h: 2,

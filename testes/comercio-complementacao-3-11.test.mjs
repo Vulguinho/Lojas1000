@@ -11,7 +11,11 @@ import {SALDO_INICIAL_CENTAVOS, MARCA_INAUGURAL, LOTE_INAUGURAL, EXPOSITORES, EQ
 const CFG = {ativo: true, reputacaoTeste: 2};
 const oid = (m, p, r = 'simples') => chaveOferta(m, p, r);
 const obj = (objetoId, estruturaId, versao = 'simples', extra = {}) => ({objetoId, estruturaId, versao, ...extra});
-function jogo({saldo = SALDO_INICIAL_CENTAVOS, marcas = MARCAS_JOGO_TESTE, confirmar = true, expositores} = {}) {
+// 3.11d: os testes de MECÂNICA (avulso, entrega, estoque) usam a inaugural + as 3 marcas de TV SEM requisitos de contrato por plano,
+// porque MARCAS_JOGO_TESTE agora bloqueia tudo exceto a inaugural e o Panaflash Simples (ver testes/contratos-requisitos-3-11d.test.mjs).
+const MARCAS_MECANICA = MARCAS_JOGO_TESTE.filter(m => ['inaugural', 'panaflash', 'tgl', 'filcons'].includes(m.id))
+  .map(m => { const c = structuredClone(m); for (const p of Object.values(c.planos)) delete p.requisitosContrato; return c; });
+function jogo({saldo = SALDO_INICIAL_CENTAVOS, marcas = MARCAS_MECANICA, confirmar = true, expositores} = {}) {
   const economia = criarEconomia({saldoInicial: saldo});
   const c = criarComercio({marcas, economia, config: CFG, ...(expositores ? {expositores} : {})});
   if (confirmar) assert.equal(c.confirmarMes([{marcaId: 'inaugural', raridade: 'simples'}]).ok, true);
@@ -25,7 +29,7 @@ function vender(c, cliente, objetoId, produtoId = null, pag = cliente) {
 
 test('balanceamento-teste: formato dos dados (TESTE, centavos inteiros, margens do contrato)', () => {
   assert.equal(SALDO_INICIAL_CENTAVOS, 1500000);
-  assert.deepEqual({...EQUIPE_INICIAL}, {vendedores: 3, status: '2-1-1-1', raridade: 'simples', salario: 0, taxa: 0, operadoraSalario: 0});
+  assert.deepEqual({...EQUIPE_INICIAL}, {vendedores: 3, status: '2-1-1-1', raridade: 'simples', salario: 30000, taxa: 0, operadoraSalario: 30000});
   assert.equal(MARCA_INAUGURAL.id, 'inaugural'); assert.equal(MARCA_INAUGURAL.inaugural, true); assert.equal(MARCA_INAUGURAL.planos.simples.mensalidadeMes1Centavos, 0);
   for (const o of MARCA_INAUGURAL.ofertas) {
     assert.ok(Number.isSafeInteger(o.precoCentavos) && Number.isSafeInteger(o.custoCentavos));
@@ -354,14 +358,15 @@ test('estoqueFisico: todas as categorias, por marca e raridade, com depósito, e
 
 test('custoExpositor / infoExpositor / custoEvolucao (dados de EXPOSITORES)', () => {
   assert.equal(custoExpositor('setor_tv', 'simples'), 60000); assert.equal(custoExpositor('nada', 'simples'), null);
-  assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), 200000 - 60000);
+  assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), 200000); // 3.11d: custo de construção da raridade de destino
+  assert.equal(custoEvolucao('setor_tv', 'simples', 'comum'), custoExpositor('setor_tv', 'comum'));
   assert.equal(custoEvolucao('setor_tv', 'comum', 'simples'), null); assert.equal(custoEvolucao('setor_tv', 'comum', 'comum'), null);
   const i = infoExpositor('sofa'); assert.deepEqual([i.exposicaoDireta, i.w, i.h, i.categoria], [true, 3, 2, 'sofa']);
   i.nome = 'x'; assert.notEqual(infoExpositor('sofa').nome, 'x'); // cópia
   const {c} = jogo();
   assert.equal(c.custoExpositor('sofa', 'comum'), EXPOSITORES.sofa.custoCentavos.comum);
   assert.equal(c.infoExpositor('setor_tv').capacidade.premium, 35);
-  assert.equal(c.custoEvolucao('prateleira_portateis', 'simples', 'comum'), 40000);
+  assert.equal(c.custoEvolucao('prateleira_portateis', 'simples', 'comum'), 80000); // = custo de construir um Comum
 });
 
 test('conservação em ciclo multi-produto: vendas, evolução, escolha de produtos e remoção não criam nem perdem unidades', () => {
@@ -379,8 +384,8 @@ test('conservação em ciclo multi-produto: vendas, evolução, escolha de produ
   for (const i of ids) assert.equal(fim[i], ini[i] - vendidas[i], i);
 });
 
-test('equipe inicial: dados de balanceamento sem taxa e sem salário (consumido por TUT/coordenador)', () => {
-  assert.equal(EQUIPE_INICIAL.salario, 0); assert.equal(EQUIPE_INICIAL.taxa, 0); assert.equal(EQUIPE_INICIAL.operadoraSalario, 0);
+test('equipe inicial (3.11d): sem taxa, mas com salário normal de R$ 300/mês (D-382/D-385/D-504)', () => {
+  assert.equal(EQUIPE_INICIAL.salario, 30000); assert.equal(EQUIPE_INICIAL.taxa, 0); assert.equal(EQUIPE_INICIAL.operadoraSalario, 30000);
   assert.equal(MARCAS_TESTE.some(m => m.inaugural), false); assert.equal(MARCAS_JOGO_TESTE[0].id, 'inaugural');
 });
 

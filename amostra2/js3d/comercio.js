@@ -19,6 +19,11 @@
 //     definirProdutosExpositor(objetoId, [produtoIds]) / produtosExpositor(objetoId)   (D-120; padrão: todos da categoria)
 //     comercial(objetoId), painel(objetoId)
 //     infoExpositor(estruturaId), custoExpositor(estruturaId, raridade), custoEvolucao(estruturaId, de, para)  (também exportados no módulo)
+//       3.11d: custoEvolucao = custo de CONSTRUÇÃO da raridade de destino (não a diferença).
+//     infoPainelExpositor(objetoId) -> {objetoId, estruturaId, nome, categoria, exposicaoDireta, raridade, capacidade, expostas, deposito,
+//       produtos:[{produtoId,nome}], produtosAtivos:[ids], proxima:{raridade, custoCentavos, capacidade, liberada, requisitos:[{rotulo,ok}]}|null} | null
+//   Requisitos de contrato (3.11d): requisitosPlano(marcaId, raridade) -> {ok, itens:[{id,rotulo,atual,exigido,ok}]}; estatisticas() -> acumulados da loja.
+//     propostaMes()/propostaAvulsa(): cada plano traz também `bloqueado` e `requisitos` (mesmo formato dos itens). Plano bloqueado: motivo `requisitos_pendentes`.
 //   Venda (NPC): podeAtender(objetoId, produtoId?), reservar(clienteId, objetoId, produtoId?), liberar, liberarAusentes, reservaDe, pagar(clienteId, pagamentoId)
 //   Reposição física: proximaTarefa(excluir?), concluirReposicao(tarefa), tarefasPendentes()
 //   Consulta: resumo() (ofertas com geral/expostas/gratuitas), estoqueFisico() (categorias -> itens {deposito, expostas, gratuitas})
@@ -28,11 +33,18 @@ import {EXPOSITORES, LOTE_INAUGURAL, NOMES_PRODUTOS} from '../dados/balanceament
 
 export const infoExpositor = (estruturaId, tabela = EXPOSITORES) => tabela[estruturaId] ? structuredClone({id: estruturaId, ...tabela[estruturaId]}) : null;
 export const custoExpositor = (estruturaId, raridade, tabela = EXPOSITORES) => tabela[estruturaId]?.custoCentavos?.[raridade] ?? null;
-// D-654: evolução cobra apenas a diferença de custo entre raridades (nunca devolve; rebaixar = 0).
+// 3.11d: o custo da evolução é o custo de CONSTRUÇÃO da raridade de destino (Simples→Comum custa o mesmo que construir um Comum);
+// não é a diferença entre raridades. Só evolui para cima (rebaixar/igual = null).
 export const custoEvolucao = (estruturaId, de, para, tabela = EXPOSITORES) => {
   const a = custoExpositor(estruturaId, de, tabela), b = custoExpositor(estruturaId, para, tabela);
-  return a == null || b == null || nivelComercial(para) <= nivelComercial(de) ? null : b - a;
+  return a == null || b == null || nivelComercial(para) <= nivelComercial(de) ? null : b;
 };
+const NOME_RARIDADE = Object.freeze({simples: 'Simples', comum: 'Comum', premium: 'Premium'});
+// Rótulos pt-BR curtos das categorias de expositor (painel de informações, 3.11d).
+const CATEGORIA_PT = Object.freeze({televisor: 'Televisores', portateis: 'Portáteis', celular: 'Celulares', 'ar-condicionado': 'Ar-condicionado',
+  sofa: 'Sofás', cama: 'Camas', lavadora: 'Lavadoras', refrigerador: 'Refrigeradores'});
+const LINHA_PT = Object.freeze({televisor: 'TV', portateis: 'portáteis', celular: 'celular', 'ar-condicionado': 'ar-condicionado',
+  sofa: 'sofá', cama: 'cama', lavadora: 'lavadora', refrigerador: 'geladeira'});
 
 const copia = v => structuredClone(v);
 const falha = (motivo, extra = {}) => ({ok: false, motivo, ...extra});
@@ -48,7 +60,11 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
 
   // Adaptador de cobrança: economia lança exceção em entrada inválida; aqui vira {ok:false}.
   const cobrar = m => { try { return economia.registrar(m); } catch { return {ok: false}; } };
-  const contratos = criarContratos({marcas, cobrar, entregaNovaNoDiaSeguinte: cfg.entregaNovaNoDiaSeguinte !== false});
+  // Estatísticas acumuladas da loja (3.11d): alimentam os requisitos de contrato por plano. Atualizadas no pagamento e no fechamento do dia.
+  const stats = {vendasTotais: 0, vendasPorProduto: {}, faturamentoCentavos: 0, diasOperados: 0, mesesConcluidos: 0, marcos: []};
+  const estatisticas = () => copia(stats);
+  const contratos = criarContratos({marcas, cobrar, entregaNovaNoDiaSeguinte: cfg.entregaNovaNoDiaSeguinte !== false,
+    estatisticas: () => stats, nomeProduto: id => NOMES_PRODUTOS[id] ?? id});
   const estoque = criarEstoque({contratos});
   const produtos = new Set(contratos.ofertas().map(o => o.produtoId)); // multi-produto: todos os produtos das ofertas carregadas
   // D-649: as ofertas Simples da marca inaugural (sem pagamento nem reputação) já nascem liberadas.
@@ -247,6 +263,11 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     reservasCliente.delete(clienteId);
     retentarRemocoes();
     pagamentosFeitos.set(String(pagamentoId), {clienteId, recibo: copia(rec)});
+    for (const i of rec.itens) { // 3.11d: acumulados (uma única vez por pagamento; o duplicado retorna antes)
+      const pid = contratos.oferta(i.ofertaId)?.produtoId;
+      stats.vendasTotais++; if (pid) stats.vendasPorProduto[pid] = (stats.vendasPorProduto[pid] ?? 0) + 1;
+    }
+    stats.faturamentoCentavos += rec.faturamentoCentavos;
     return {ok: true, recibo: copia(rec)};
   }
 
@@ -280,6 +301,13 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
   }
 
   // ---- Fechamento e relatórios ----
+  // 3.11d: dias operados, meses concluídos e marcos históricos (ids estáveis: dias_operados_N a cada 5 dias, mes_N_concluido, primeiro_mes_concluido).
+  function registrarFechamentoDia(d) {
+    stats.diasOperados = Math.max(stats.diasOperados, d);
+    const add = id => { if (!stats.marcos.includes(id)) stats.marcos.push(id); };
+    if (d % 5 === 0 || d === 1) add('dias_operados_' + d);
+    if (d % 10 === 0) { stats.mesesConcluidos = d / 10; add('mes_' + d / 10 + '_concluido'); if (d === 10) add('primeiro_mes_concluido'); }
+  }
   function fecharDia() {
     if (!aberto) {
       const u = listaRelatorios[listaRelatorios.length - 1];
@@ -291,6 +319,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     aberto = false;
     for (const id of [...remocoesPendentes]) tentarRemover(id);
     const base = f.relatorio;
+    registrarFechamentoDia(base.dia);
     const itens = base.vendas.flatMap(v => v.itens);
     const ofertas = ofertasComerciais();
     const porOferta = ofertas.map(o => {
@@ -357,11 +386,34 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
       totalExpostas: soma(categorias.map(c => c.totalExpostas)), totalGratuitas: soma(categorias.map(c => c.totalGratuitas)), categorias};
   }
 
+  // ---- 3.11d: requisitos de contrato e painel do expositor ----
+  // {ok, itens:[{id, rotulo, atual, exigido, ok}]} da reputação atual TESTE; plano desconhecido → {ok:false, motivo}.
+  const requisitosPlano = (marcaId, raridade) => contratos.requisitosPlano(marcaId, raridade, reputacao);
+  // D-534/D-653: a evolução exige alguma oferta desbloqueada da raridade de destino para um produto aceito pelo expositor.
+  function infoPainelExpositor(objetoId) {
+    const reg = expositores.get(objetoId), p = reg && estoque.painelExpositor(objetoId);
+    if (!p) return null;
+    const info = tabelaExpositores[reg.estruturaId], liberadas = desbloqueadas(), aceitos = [...info.produtos];
+    const nivel = nivelComercial(reg.raridade);
+    const deposito = soma(ofertasComerciais().filter(o => aceitos.includes(o.produtoId) && nivelComercial(o.raridade) <= nivel).map(o => estoque.resumoOferta(o.id).geral));
+    const para = RARIDADES_COMERCIAIS[nivel + 1] ?? null;
+    let proxima = null;
+    if (para) {
+      const liberada = ofertasComerciais().some(o => o.raridade === para && aceitos.includes(o.produtoId) && liberadas.has(o.id));
+      proxima = {raridade: para, custoCentavos: custoEvolucao(reg.estruturaId, reg.raridade, para, tabelaExpositores),
+        capacidade: info.capacidade[para] ?? null, liberada,
+        requisitos: [{rotulo: `Desbloquear uma linha ${NOME_RARIDADE[para]} de ${LINHA_PT[info.categoria] ?? info.categoria} em alguma fabricante`, ok: liberada}]};
+    }
+    return {objetoId, estruturaId: reg.estruturaId, nome: info.nome, categoria: CATEGORIA_PT[info.categoria] ?? NOMES_PRODUTOS[info.categoria] ?? info.categoria,
+      exposicaoDireta: !!info.exposicaoDireta, raridade: reg.raridade, capacidade: p.capacidade, expostas: p.expostas, deposito,
+      produtos: aceitos.map(produtoId => ({produtoId, nome: NOMES_PRODUTOS[produtoId] ?? produtoId})), produtosAtivos: [...p.produtos], proxima};
+  }
+
   return Object.freeze({dia: () => dia, mes, proximoDia, precisaConfirmar, propostaMes, desbloquear, confirmarMes,
     abrirDia, diaAberto: () => aberto, fecharDia, relatorios: () => copia(listaRelatorios),
     propostaAvulsa, contratarAvulso, definirProdutosExpositor, produtosExpositor,
     infoExpositor: id => infoExpositor(id, tabelaExpositores), custoExpositor: (id, r) => custoExpositor(id, r, tabelaExpositores),
     custoEvolucao: (id, de, para) => custoEvolucao(id, de, para, tabelaExpositores),
-    sincronizarExpositores, comercial, painel, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
+    sincronizarExpositores, comercial, painel, infoPainelExpositor, requisitosPlano, estatisticas, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
     proximaTarefa, concluirReposicao, tarefasPendentes, resumo, estoqueFisico});
 }
