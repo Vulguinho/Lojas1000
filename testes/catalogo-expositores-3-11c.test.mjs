@@ -49,10 +49,10 @@ test('produtos que precisam de expositor apontam para uma entrada existente da c
   for (const p of PRODUTOS_POR_CATEGORIA.expositores) assert.ok(infoExpositor(p.estruturaId), p.id);
 });
 
-test('evolução: custo = diferença entre raridades, sem desconto (D-654); só sobe', () => {
+test('evolução: custo = construção da raridade de destino (D-658), sem liquidação (D-654); só sobe', () => {
   const c = EXPOSITORES.setor_tv.custoCentavos;
-  assert.equal(custoEvolucao('setor_tv', 'simples', 'comum'), c.comum - c.simples);
-  assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), c.premium - c.simples);
+  assert.equal(custoEvolucao('setor_tv', 'simples', 'comum'), c.comum);
+  assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), c.premium);
   assert.equal(custoEvolucao('setor_tv', 'comum', 'simples'), null);
   assert.equal(custoEvolucao('mesa', 'simples', 'comum'), null);
   assert.equal(proximaRaridade('simples'), 'comum'); assert.equal(proximaRaridade('comum'), 'premium'); assert.equal(proximaRaridade('premium'), null);

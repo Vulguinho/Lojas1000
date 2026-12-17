@@ -23,7 +23,7 @@ export function registrarSecaoExpositor({ painel, info, evoluir, saldo = () => n
   painel.registrar({
     id: 'expositor', titulo: 'Expositor', icone: '🧱', ordem: 95, visivel: () => false,
     telas: {
-      inicio: () => ({ html: vazio('Toque em um expositor ou área de exposição da loja para ver os detalhes.') }),
+      inicio: (params, ctx) => params?.id ? ctx.secao.telas.info(params, ctx) : ({ html: vazio('Toque em um expositor ou área de exposição da loja para ver os detalhes.') }),
       info: params => {
         const d = lerInfo(params.id);
         if (!d) return { titulo: 'Expositor', html: vazio('Este expositor não existe mais.') };

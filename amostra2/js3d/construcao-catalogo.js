@@ -23,7 +23,7 @@ export const proximaRaridade = r => RARIDADES_ORDEM[RARIDADES_ORDEM.indexOf(r) +
 // custo da evolução = diferença de custo entre as raridades (D-654: sem liquidação, sem desconto)
 export function custoEvolucao(estruturaId, de, para, dados = EXPOSITORES) {
   const a = custoExpositor(estruturaId, de, dados), b = custoExpositor(estruturaId, para, dados);
-  return a == null || b == null || RARIDADES_ORDEM.indexOf(para) <= RARIDADES_ORDEM.indexOf(de) ? null : Math.max(0, b - a);
+  return a == null || b == null || RARIDADES_ORDEM.indexOf(para) <= RARIDADES_ORDEM.indexOf(de) ? null : b; // D-658: custa o mesmo que construir na raridade de destino
 }
 
 // { ok:true, def } ou { ok:false, motivo }. Só constrói a raridade autorizada (padrão: Simples) e com tamanho definido.
