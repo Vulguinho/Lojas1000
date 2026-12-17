@@ -47,17 +47,17 @@ export function dispensar(st, contratadoId) {
   return h;
 }
 
-// D-648: equipe inicial gratuita. Registra a carta como contratada SEM taxa, SEM salário e SEM lançamento financeiro.
-export function registrarInicial(st, carta, id = `ctr-${++st.seqContratado}`) {
+// D-648/D-661: equipe inicial com contratação gratuita: registra a carta SEM taxa e SEM lançamento na contratação; salário mensal normal.
+export function registrarInicial(st, carta, id = `ctr-${++st.seqContratado}`, salario = 300) {
   const c = { contratadoId: id, candidatoId: carta.cartaId, personagemId: carta.personagemId, raridade: carta.raridade,
-    carta: structuredClone(carta), taxa: 0, salario: 0, contratadoEmDia: st.dia, inicial: true, financeiroTeste: false };
+    carta: structuredClone(carta), taxa: 0, salario, contratadoEmDia: st.dia, inicial: true, financeiroTeste: false };
   st.contratados.push(c);
   return structuredClone(c);
 }
 
 // Folha: um lançamento de salário por contratado, integral, no fechamento do mês (1º fechamento após a contratação).
 export function lancarFolha(st, mes) {
-  return st.contratados.filter(c => !c.inicial).map(c => { // equipe inicial (D-648) não tem salário
+  return st.contratados.map(c => { // D-661: a equipe inicial também paga salário
     st.livro.push({ tipo: 'debito', origem: 'salario', contratadoId: c.contratadoId, valor: c.salario, dia: st.dia, mes, descricao: `Salário mensal (${c.carta.cartaId})` });
     return { tipo: 'salario', dia: st.dia, mes, contratadoId: c.contratadoId, valor: c.salario };
   });

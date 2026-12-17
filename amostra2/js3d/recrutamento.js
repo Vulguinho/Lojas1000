@@ -88,7 +88,8 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
         for(const h of st.contratados.filter(h=>h.funcao!=='operadora_caixa')) {
           // Salário cadastrado aprovado; não converte salário fictício da Lendária.
           const oficial=CONTRATACAO_OFICIAL.salarioPorRaridade[h.raridade];
-          if(h.inicial || h.salario==null || oficial==null || h.salario!==oficial)continue;
+          // D-661: a equipe inicial paga o salário de D-382 (R$ 300), cadastrado na contratação gratuita
+          if(h.salario==null || (!h.inicial && (oficial==null || h.salario!==oficial)))continue;
           economia.programarDespesa({id:chave('salario-'+h.contratadoId+'-mes-'+mes),
             origem:'salario-vendedor',centavos:centavos(h.salario),mes});
         }
@@ -133,7 +134,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
   const escalar = id => eq.escalar(st, id, equipeConfig, contratacao);
   const retirar = id => eq.retirar(st, id);
 
-  // D-648: equipe inicial gratuita, uma única vez por partida (flag serializada). Não cobra nada e escala os 3 vendedores.
+  // D-648/D-661: equipe inicial com contratação gratuita (sem taxa), uma única vez por partida (flag serializada); salário normal de R$ 300/mês (D-382).
   // Idempotente: chamadas seguintes (inclusive após restaurar/serializar) não criam nada. Devolve {criou, contratados}.
   function concederEquipeInicial() {
     const iniciais = () => st.contratados.filter(h => h.inicial).map(h => structuredClone(h));
@@ -149,7 +150,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
       carta.atributos = Object.fromEntries(ids.map(id => [id, id === maior ? 2 : 1])); // 2-1-1-1 (D-251)
       carta.origem = 'equipe-inicial'; delete carta.modalidade;
       usados.add(carta.personagemId);
-      novos.push(ctr.registrarInicial(st, carta));
+      novos.push(ctr.registrarInicial(st, carta, undefined, cfgI.salario));
     }
     for (const h of novos) { try { eq.escalar(st, h.contratadoId, equipeConfig, contratacao); } catch { /* fica contratado, sem escala */ } }
     st.equipeInicialConcedida = true;
@@ -157,8 +158,8 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
   }
   // Exibição (sem efeito): as 4 cartas prontas — 3 vendedores iniciais + operadora do 1º caixa (D-503).
   const apresentacaoEquipeInicial = () => [
-    ...st.contratados.filter(h => h.inicial).map(h => ({ tipo: 'vendedor', contratadoId: h.contratadoId, carta: structuredClone(h.carta), taxa: 0, salario: 0 })),
-    { tipo: 'operadora', ...structuredClone(OPERADORA_INICIAL_APRESENTACAO), taxa: 0, salario: 0 },
+    ...st.contratados.filter(h => h.inicial).map(h => ({ tipo: 'vendedor', contratadoId: h.contratadoId, carta: structuredClone(h.carta), taxa: 0, salario: h.salario })),
+    { tipo: 'operadora', ...structuredClone(OPERADORA_INICIAL_APRESENTACAO), taxa: 0, salario: equipeInicialConfig.operadoraSalario },
   ];
 
   return {

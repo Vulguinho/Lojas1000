@@ -17,7 +17,7 @@ test('partida nova: sem a concessão não há vendedores (causa raiz)', () => {
   assert.equal(r.equipeInicialConcedida(), false);
 });
 
-test('concederEquipeInicial: 3 vendedores Simples 2-1-1-1, taxa 0, salário 0, escalados, sem cobrança', () => {
+test('concederEquipeInicial: 3 vendedores Simples 2-1-1-1, taxa 0, salário R$ 300 (D-661), escalados, sem cobrança na contratação', () => {
   const e = criarEconomia(), saldo = e.saldo();
   const r = criarRecrutamento({ economia: e, rng: rngComSemente(7) });
   const res = r.concederEquipeInicial();
@@ -26,7 +26,7 @@ test('concederEquipeInicial: 3 vendedores Simples 2-1-1-1, taxa 0, salário 0, e
   assert.equal(st.contratados.length, 3); assert.equal(st.equipe.length, 3);
   assert.equal(new Set(st.contratados.map(h => h.personagemId)).size, 3);
   for (const h of st.contratados) {
-    assert.equal(h.inicial, true); assert.equal(h.taxa, 0); assert.equal(h.salario, 0); assert.equal(h.raridade, 'simples');
+    assert.equal(h.inicial, true); assert.equal(h.taxa, 0); assert.equal(h.salario, 300); assert.equal(h.raridade, 'simples');
     assert.ok(st.equipe.includes(h.contratadoId));
     const v = Object.values(h.carta.atributos).sort(); assert.deepEqual(v, [1, 1, 1, 2]);
     assert.deepEqual(validarCarta(h.carta), []);
@@ -52,20 +52,20 @@ test('idempotente: segunda chamada, restaurar e novo controlador a partir do est
   assert.equal(r3.concederEquipeInicial().criou, false); assert.equal(r3.estado().contratados.length, 2);
 });
 
-test('nenhuma folha cobra salário da equipe inicial (fim de mês, com economia e salários oficiais)', () => {
+test('D-661: a folha cobra R$ 300/mês de cada vendedor inicial (fim de mês, com economia)', () => {
   const e = criarEconomia(), saldo = e.saldo();
   const r = criarRecrutamento({ economia: e, rng: rngComSemente(5) });
   r.concederEquipeInicial();
   r.avancarMes(); r.avancarMes();
-  assert.equal(e.saldo(), saldo);
-  assert.equal(e.estado().obrigacoes.filter(o => /salario/.test(o.origem)).length, 0);
-  assert.equal(r.estado().livro.filter(l => l.origem === 'salario').length, 0);
+  assert.equal(saldo - e.saldo(), 2 * 3 * 30000); // 2 meses × 3 vendedores × R$ 300
+  assert.equal(e.estado().obrigacoes.filter(o => /salario/.test(o.origem)).length, 6);
+  assert.equal(r.estado().livro.filter(l => l.origem === 'salario').length, 6);
   // contratado pago continua com folha
   const est = r.estado(), usados = new Set(est.contratados.map(h => h.personagemId)), livre = PERSONAGENS_EXEMPLO.find(p => !usados.has(p.personagemId) && p.raridades.includes('simples'));
   est.candidatos.push({ candidatoId: 'c1', carta: { ...est.contratados[0].carta, cartaId: 'x1', personagemId: livre.personagemId, especialidade: livre.especialidade, raridade: 'simples' }, expiraEmDia: 999, modalidade: 'panfletagem' });
   const r2 = criarRecrutamento({ estado: est, contratacao: { ...CONTRATACAO_OFICIAL, taxaPorRaridade: { ...CONTRATACAO_OFICIAL.taxaPorRaridade, simples: 0 } }, teste: true });
   r2.contratar('c1'); r2.avancarMes();
-  assert.equal(r2.estado().livro.filter(l => l.origem === 'salario').length, 1);
+  assert.equal(r2.estado().livro.filter(l => l.origem === 'salario').length, 10); // 6 anteriores + 3 iniciais + 1 contratado
 });
 
 test('apresentação: 4 cartas prontas (3 vendedores + operadora), só exibição', () => {
@@ -73,7 +73,7 @@ test('apresentação: 4 cartas prontas (3 vendedores + operadora), só exibiçã
   r.concederEquipeInicial();
   const a = r.apresentacaoEquipeInicial(), antes = r.serializar();
   assert.equal(a.length, 4); assert.deepEqual(a.map(x => x.tipo), ['vendedor', 'vendedor', 'vendedor', 'operadora']);
-  assert.ok(a.every(x => x.taxa === 0 && x.salario === 0));
+  assert.ok(a.every(x => x.taxa === 0 && x.salario === 300));
   assert.equal(r.estado().contratados.some(h => h.funcao === 'operadora_caixa'), false);
   assert.equal(r.serializar(), antes);
 });
