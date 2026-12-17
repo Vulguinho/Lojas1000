@@ -241,7 +241,7 @@ const economia = criarEconomia({ saldoInicial: SALDO_INICIAL_CENTAVOS });
 const MODO_LEGADO = MODO_DEBUG || new URLSearchParams(location.search).has('semequipeinicial');
 const comercio = criarComercio(MODO_LEGADO
   ? { marcas: MARCAS_TESTE, economia, config: { ...COMERCIO_TESTE, entregaNovaNoDiaSeguinte: false }, expositores: { setor_tv: EXPOSITORES.setor_tv } }
-  : { marcas: MARCAS_JOGO_TESTE, economia, config: COMERCIO_TESTE }); // [3.10/3.11c] valores provisórios
+  : { marcas: MARCAS_JOGO_TESTE, economia, config: { ...COMERCIO_TESTE, liberarLinhasGratis: true } }); // [3.10/3.11c] valores provisórios
 // [3.11c] ganchos reais do catálogo: compra e evolução cobram do saldo; Comum/Premium só com autorização de alguma marca (D-534/D-653)
 const NOME_RAR = { simples: 'Simples', comum: 'Comum', premium: 'Premium' };
 Object.assign(ganchosCatalogo, {

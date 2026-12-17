@@ -68,7 +68,8 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
   const estoque = criarEstoque({contratos});
   const produtos = new Set(contratos.ofertas().map(o => o.produtoId)); // multi-produto: todos os produtos das ofertas carregadas
   // D-649: as ofertas Simples da marca inaugural (sem pagamento nem reputação) já nascem liberadas.
-  for (const o of contratos.ofertas()) if (o.inaugural && o.raridade === 'simples' && (o.requisitos?.pagamentoCentavos ?? 1) === 0) contratos.desbloquear(o.id, reputacao);
+  // [3.11d] O mesmo vale para qualquer linha Simples sem custo e sem reputação (ex.: entrada da Panaflash): não há o que pagar.
+  for (const o of contratos.ofertas()) if (o.raridade === 'simples' && (o.inaugural || config?.liberarLinhasGratis === true) && (o.requisitos?.pagamentoCentavos ?? 1) === 0 && !(o.requisitos?.reputacaoMinima > 0)) contratos.desbloquear(o.id, reputacao);
 
   let dia = 0, aberto = false, entregasAtuais = [], seqReserva = 0;
   const expositores = new Map();          // objetoId -> {estruturaId, raridade}
