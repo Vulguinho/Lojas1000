@@ -31,6 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
 
         p.evaluate('window.__definirFerramentasDev(true)')  # 3.11: o laboratório de Campanhas virou ferramenta de desenvolvimento
         p.locator('#btnCampanhas').tap()
+        p.locator('.rc-dados').select_option('teste')  # 3.11: o padrão do jogo passou a cobrar; este teste verifica o modo de laboratório sem cobrança
         assert 'Saldo real:' in p.locator('.rc-financeiro').inner_text()
         p.locator('[data-mod=panfletagem]').tap()
         assert p.evaluate('__economiaRef.saldo()')==1500000

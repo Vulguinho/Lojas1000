@@ -21,7 +21,7 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
   fundo.innerHTML = `
     <div class="rc-janela" role="dialog" aria-modal="true" aria-label="Campanhas e contratação (teste M4.4)">
       <div class="rc-barra"><h2>Campanhas, contratação e equipe · TESTE M5.1</h2>
-        <select class="rc-dados" aria-label="Dados"><option value="teste">Valores de TESTE</option><option value="oficial">Dados oficiais</option></select>
+        <select class="rc-dados" aria-label="Dados"><option value="jogo">Valores provisórios cobrados (jogo)</option><option value="teste">Valores de TESTE sem cobrança</option><option value="oficial">Dados oficiais</option></select>
         <button type="button" class="rc-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
       <div class="rc-corpo">
         <p class="rc-aviso-teste"></p>
@@ -73,9 +73,11 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
   function novo(preservar=false) {
     const anterior=preservar && rec ? rec.estado() : null;
     confirmacao=null;
-    const teste = q('.rc-dados').value === 'teste';
-    cfg = teste ? configComValoresTeste() : CONFIG_OFICIAL;
-    cfgC = teste ? contratacaoComValoresTeste() : CONTRATACAO_OFICIAL;
+    const modo = q('.rc-dados').value, teste = modo !== 'oficial';
+    // 3.11 (autorizado em 17/12/2026): no jogo, campanhas e contratações COBRAM com os valores provisórios atuais;
+    // 'teste' mantém o laboratório antigo sem cobrança. Os valores continuam provisórios (não são balanceamento final).
+    cfg = teste ? { ...configComValoresTeste(), teste: modo === 'teste' } : CONFIG_OFICIAL;
+    cfgC = teste ? { ...contratacaoComValoresTeste(), teste: modo === 'teste' } : CONTRATACAO_OFICIAL;
     rec = criarRecrutamento({ economia, estado:anterior, aoFecharMes, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
     rec.definirHumorAleatorio(!!q('.rc-humor')?.checked);
     log = []; q('.rc-msg').textContent = '';
