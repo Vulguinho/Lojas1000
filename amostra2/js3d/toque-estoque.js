@@ -3,7 +3,7 @@
 // do estoque da planta (dados.superior.estoque). Não altera a cena nem a planta.
 import * as THREE from './vendor/three.module.min.js';
 
-export function criarToqueEstoque({ canvas, cam, grupo, area, bloqueado = () => false, aoTocar, margem = 0.12 }) {
+export function criarToqueEstoque({ canvas, cam, grupo, area, bloqueado = () => false, aoTocar, margem = 0.12, funcionarioNoPonto = () => null }) {
   const ray = new THREE.Raycaster(), local = new THREE.Vector3();
   let toque = null;
   const visivel = o => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
@@ -15,6 +15,8 @@ export function criarToqueEstoque({ canvas, cam, grupo, area, bloqueado = () => 
     ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }, cam);
     const hit = ray.intersectObjects(grupo.children, true).find(h => visivel(h.object) && !h.object.isSprite);
     if (!hit) return false;
+    // o corpo do funcionário tem prioridade sobre a sala do estoque (mesmo critério da gestão de caixas)
+    if (funcionarioNoPonto({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }, { largura: r.width, altura: r.height }) != null) return false;
     local.copy(hit.point); grupo.worldToLocal(local);
     return dentro(local);
   }

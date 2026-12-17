@@ -246,3 +246,22 @@ test('patrulha sem reposicao permanece idêntica (nunca consulta tarefas)', () =
   for (let i = 0; i < 200; i++) { rotinas.tick(.05); t.movimento.tick(.05); }
   assert.equal(consultas, 0);
 });
+
+// Revisão 3.10b (B1): prateleira sem acesso não pode prender a fila de reposição das demais.
+import {criarComercio as _cc} from '../amostra2/js3d/comercio.js';
+import {criarEconomia as _ce} from '../amostra2/js3d/economia.js';
+import {MARCAS_TESTE as _mt} from '../amostra2/dados/contratos-teste.js';
+import {criarReposicao as _cr} from '../amostra2/js3d/reposicao-fisica.js';
+test('3.10b reposição ignora prateleira sem acesso e abastece a acessível', () => {
+  const c = _cc({marcas: _mt, economia: _ce({saldoInicial: 5000000}), config: {ativo: true, reputacaoTeste: 2}});
+  for (const m of c.propostaMes().marcas) for (const o of m.ofertas) if (o.raridade === 'simples') c.desbloquear(o.ofertaId);
+  c.sincronizarExpositores([{objetoId: 'a', produtoId: 'televisor', versao: 'simples'}, {objetoId: 'b', produtoId: 'televisor', versao: 'simples'}]);
+  c.confirmarMes(c.propostaMes().marcas.map(m => ({marcaId: m.marcaId, raridade: 'simples'})));
+  assert.equal(c.abrirDia().ok, true);
+  const postos = {lista: () => [{postoId: 'p-a', objetoId: 'a', pavimento: 'terreo', acessos: []}, {postoId: 'p-b', objetoId: 'b', pavimento: 'terreo', acessos: [{x: 1, y: 0}]}]};
+  const v = {contratadoId: 1, pavimento: 'terreo', tile: {x: 1, y: 0}, estado: ''};
+  const r = _cr({loja: {andavelEstatico: () => true}, movimento: {planejarRota: () => [1], ordenar: () => ({ok: true}), parar() {}}, postos, comercio: c, vendedores: () => [v], config: {duracaoSeg: 0.1, intervaloTentativaSeg: 0.1}});
+  for (let i = 0; i < 400; i++) { if (!r.ativo(v)) r.tentar(v); r.tick(v, 0.05); }
+  assert.ok(c.painel('b').expostas >= 10, 'b abastecida: ' + c.painel('b').expostas);
+  assert.equal(c.painel('a').expostas, 0);
+});

@@ -17,6 +17,9 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
     ((v.tile.x === t.x && v.tile.y === t.y) || (v.proximo && v.proximo.x === t.x && v.proximo.y === t.y)));
   const tilesReservados = (o) => { const s = new Set(); for (const [id, e] of est) if (id !== o.contratadoId) s.add(e.posto.pavimento + ',' + e.tile.x + ',' + e.tile.y); return s; };
   const postoDe = expositorId => postos.lista().find(p => p.objetoId === expositorId) ?? null;
+  // expositores que ninguém pode repor agora: já têm repositor ou não têm tile de acesso (ex.: frente contra a parede).
+  // Sem isso, a prateleira inacessível (sempre vazia, logo a "mais prioritária") prenderia a fila de reposição.
+  const semAcesso = () => postos.lista().filter(p => !p.acessos?.length).map(p => p.objetoId);
 
   function liberar(id, cooldown = true) {
     if (!est.delete(id)) return;
@@ -31,7 +34,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
   function tentar(o) {
     if (!comercio || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o) || !apto(o)) return false;
     if ((recargas.get(o.contratadoId) ?? 0) > 0) return false;
-    const tarefa = comercio.proximaTarefa(new Set([...est.values()].map(e => e.tarefa.expositorId)));
+    const tarefa = comercio.proximaTarefa(new Set([...[...est.values()].map(e => e.tarefa.expositorId), ...semAcesso()]));
     if (!tarefa) { recargas.set(o.contratadoId, cfg.intervaloTentativaSeg); return false; }
     if (emUso().has(chave(tarefa))) { recargas.set(o.contratadoId, cfg.intervaloTentativaSeg); return false; } // outro vendedor já cuida
     const posto = postoDe(tarefa.expositorId);
@@ -72,7 +75,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
     const r = comercio.concluirReposicao(s.tarefa); // revalida; pode falhar sem efeito
     if (r && r.ok === false) { liberar(id); return false; }
     // continua sem andar se ainda houver tarefa para o mesmo expositor e ninguém a segura
-    const prox = comercio.proximaTarefa(new Set([...est.entries()].filter(([k]) => k !== id).map(([, e]) => e.tarefa.expositorId)));
+    const prox = comercio.proximaTarefa(new Set([...[...est.entries()].filter(([k]) => k !== id).map(([, e]) => e.tarefa.expositorId), ...semAcesso()]));
     if (prox && prox.expositorId === s.tarefa.expositorId && !emUso(id).has(chave(prox))) {
       s.tarefa = prox; s.chave = chave(prox); s.resta = cfg.duracaoSeg; return true;
     }

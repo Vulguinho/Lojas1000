@@ -63,6 +63,7 @@ export function criarEstoqueVisual3D({ pisos, comercio }) {
   function atualizar() {
     const vistos = new Set();
     for (const nome of Object.keys(pisos)) for (const reg of pisos[nome].objetos ?? []) {
+      if (reg.mesh && (reg.def?.estruturaId || reg.def?.tipo) === 'setor_tv') marcarFrente(reg.mesh); // frente visível em toda prateleira de TV (comercial ou não)
       if (!reg.objetoId || !reg.mesh || !comercio.comercial(reg.objetoId)) continue;
       vistos.add(reg.objetoId);
       let m = marcadores.get(reg.objetoId);

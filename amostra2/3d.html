@@ -810,7 +810,7 @@ const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio });
 let acumComercioVisual = 0;
 // [3.10] estoque físico (depósito): painel próprio, aberto pelo botão Estoque do HUD ou tocando na sala do estoque (superior)
 const estoqueUI = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { if (hud3d) hud3d.marcarEstoque(a); } });
-criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => estoqueUI.abrir(),
+criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => estoqueUI.abrir(), funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
   bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto() || mixApresentacao > 0.5) });
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
