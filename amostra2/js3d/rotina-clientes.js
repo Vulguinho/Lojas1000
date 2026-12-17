@@ -12,7 +12,7 @@ import { criarAbordagens, esperaAbordagem, emAbordagem } from './abordagens.js';
 import { definirComportamentoEntrada, MODOS_ENTRADA_TESTE } from './comportamento-entrada.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido = () => {}, aoAtendimentoIniciado = () => {}, modificadorVenda = () => 0, aptoAtender = () => true, podeNegociar = () => true, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random }) {
+export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido = () => {}, aoAtendimentoIniciado = () => {}, modificadorVenda = () => 0, aptoAtender = () => true, podeNegociar = () => true, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random, comercio = null }) {
   const historico = [];
   let turnoTeste=null,encerramentos=[];
   const caixas = postosCaixa.length ? criarCaixas({clientes, aoPagar, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
@@ -37,8 +37,10 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
       o.rotina.congelada = false;
     }
     o.rotina.esperaSeg = 0;
+    if (comercio && LIBERAM_RESERVA.has(st)) comercio.liberar(o.clienteId); // 3.10: voltar a procurar/sair/trocar de expositor encerra a reserva (D-595)
     o.estadoCliente = st;
   }
+  const LIBERAM_RESERVA = new Set(['procurando', 'indo_ao_setor', 'ultima_tentativa', 'saindo']);
   const [cMin, cMax] = config.circulacaoIntervaloSeg;
   const pausa = () => cMin + rng() * (cMax - cMin);
   const ATIVOS = new Set(['procurando', 'indo_ao_setor', 'aguardando_atendimento', 'ultima_tentativa','aguardando_abordagem','procurando_vendedor','acompanhando_produto']);
@@ -54,7 +56,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
   }
 
   function liberarPosto(c) { delete c.rotina.falaAbordagem;delete c.rotina.guiaTile;delete c.rotina.tileVendedor;delete c.rotina.vendedorId; c.rotina.postoId = null; c.rotina.tile = null; c.rotina.pav = null; c.rotina.tentativas = 0; c.fatorVelocidade = 1; }
-  function iniciarSaida(c) { liberarPosto(c); movimento.parar(c.contratadoId); em(c, 'saindo'); c.rotina.retentar = 0; }
+  function iniciarSaida(c) { comercio?.liberar(c.clienteId); liberarPosto(c); movimento.parar(c.contratadoId); em(c, 'saindo'); c.rotina.retentar = 0; }
   function evitar(c, postoId) { if (postoId) c.rotina.bloqueios.set(postoId, config.bloqueioPostoSeg); }
 
   // tiles livres na região de um expositor (qualquer pavimento): andáveis, até `raioCirculacao` dos acessos,
@@ -74,6 +76,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
     return r;
   }
   const escolher=criarEscolhaExposicoes({postos,clientes:refs,rng,candidato:(c,p,estrito)=>{
+    if(comercio && !comercio.podeAtender(p.objetoId))return null; // 3.10: comercial sem unidade livre não é candidato
     const org=origemDe(c);
     if(org.pav==='terreo' && p.pavimento==='superior' && !movimento.podeSubir(c))return null;
     const livres=regiao(c,p),chaves=new Set(livres.map(t=>kp(p.pavimento,t.x,t.y)));
@@ -184,6 +187,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
       const p = postos.obter(c.rotina.postoId);
       if (p && p.pavimento === c.rotina.pav && c.rotina.tile && clientes.loja.andavelEstatico(c.rotina.pav, c.rotina.tile.x, c.rotina.tile.y)) continue;
       const ultima = c.estadoCliente === 'ultima_tentativa';
+      comercio?.liberar(c.clienteId); // expositor removido/invalidado: a reserva não sobrevive
       liberarPosto(c); movimento.parar(c.contratadoId); c.rotina.retentar = 0;
       if (ultima) { const m = escolher(c); if (m) irPara(c, m); } else em(c, 'procurando'); // expositor removido: procura outro (ou sai)
     }
@@ -223,6 +227,11 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
         if (!resultado) continue;
         r.resultado = { ...resultado, clienteId: c.clienteId, vendedorId: r.vendedorId, postoId: r.postoId, pavimento: c.pavimento };
         historico.push(r.resultado);
+        if (comercio) { // 3.10: sucesso mantém a reserva até o pagamento no caixa; falha definitiva libera. Sem baixa aqui.
+          const res = comercio.reservaDe(c.clienteId);
+          if (!resultado.sucesso) comercio.liberar(c.clienteId);
+          else if (res) r.compra = { unidades: 1, comercial: true, objetoId: res.objetoId, ofertaId: res.ofertaId };
+        }
         aoAtendimentoConcluido(r.vendedorId, r.resultado.sucesso, (c.grupo?.acompanhantes ?? 0) > 0);
         if (historico.length > 50) historico.shift();
         liberarPosto(c);
@@ -341,6 +350,10 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
     if (!v || v.proximo || distanciaGrade(v, c) !== 1 || (posicoes&&!posicoes.conversar(c,v))) return false;
     const posto = postos.obter(c.rotina.postoId);
     if (!posto) return false;
+    if (comercio && comercio.comercial(posto.objetoId)) { // 3.10: reserva 1 unidade ao iniciar a negociação; sem unidade, não negocia
+      const res = comercio.reservar(c.clienteId, posto.objetoId);
+      if (!res?.ok) { evitar(c, posto.postoId); liberarPosto(c); em(c, 'procurando'); return false; }
+    }
     movimento.parar(c.contratadoId);
     em(c, 'sendo_atendido');
     c.rotina.tileVendedor={...v.tile,pav:v.pavimento};
