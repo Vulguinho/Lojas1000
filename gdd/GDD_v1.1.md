@@ -693,7 +693,7 @@ Este GDD registra **somente decisões confirmadas** pelo responsável pelo proje
 - 🔄 ~~Versões mínimas de Android e iOS (D-150).~~
 - ✅ **Resolvido em parte por D-437:** o jogo deve rodar **pelo menos num Samsung "A56"** (*lido como Samsung Galaxy A56; a confirmar*). *💡 Versões mínimas de Android e iOS: proposta P-54 no fim da seção 6 (NÃO é decisão).*
 - 🔄 ~~Como a orientação vertical (D-153) será adaptada quando houver versão para PC (D-150).~~
-- ✅ **Resolvido por D-438:** **haverá versão para PC, mas não agora**. A adaptação da orientação vertical (D-153) fica para quando essa versão vier.
+- ✅ **Resolvido por D-438:** **haverá versão para PC, mas não agora**. A adaptação da orientação vertical (D-153) fica para quando essa versão vier. *(Desde D-646 o jogo é exclusivamente horizontal; D-153 foi substituída.)*
 - ✅ **Ferramentas (D-214):** o responsável usará **1 app de pixel art**, **1 app de som** e o **Claude** para desenvolvimento e versionamento.
 - 🔄 ~~Quais apps específicos de pixel art e de som (D-214).~~
 - ✅ **Resolvido por D-439:** **Aseprite** para pixel art e **FL Studio** para som. ⚠️ *A confirmar com D-435 (só celular e tablet por enquanto): o Aseprite é um programa de computador; o FL Studio tem versão mobile (FL Studio Mobile). Verificar se a arte entra agora ou só quando houver computador.*
@@ -1941,7 +1941,7 @@ As decisões abaixo têm prioridade sobre trechos históricos incompatíveis. **
   - **Android 8.0** (API 26) ou mais novo;
   - **iOS 15** ou mais novo.
   - Assim, celulares mais antigos e mais fracos que o A56 também podem instalar. Eles só não são a referência de desempenho.
-- **Tela:** vertical (D-153), pensada para a tela do A56 (cerca de 6,7"). Os botões precisam caber também em celulares menores e em tablets.
+- **Tela:** ~~vertical (D-153)~~ **horizontal (D-646)**, pensada para a tela do A56 (cerca de 6,7"). Os botões precisam caber também em celulares menores e em tablets.
 - **Quando revisar:** na etapa 5 (balanceamento e testes, P-48), testando também num celular mais fraco, para decidir se o mínimo sobe.
 - *Fontes das versões: documentação da Unity, "Android requirements and compatibility" e "iOS requirements and compatibility" (versão 6000.6).*
 
