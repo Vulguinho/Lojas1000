@@ -365,7 +365,8 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null, 
       ${avisoExpositor(prod, estId)}
       <p class="det-desc${desc || estId ? '' : ' def'}">${estId && bloq ? (prod.descricao || '') : (desc || 'A definir')}</p>
       <dl class="det-lista">
-        ${estId ? linhasExpositor(estId, versao.id) : `${linha('Custo de aquisição', prod.custoAquisicao && !bloq ? prod.custoAquisicao.valor : null, NOTA_AQUISICAO)}
+        ${estId ? linhasExpositor(estId, versao.id) : EXPOSITOR_DO_PRODUTO[prod.id] ? (venda ? linha('Preço de venda', venda.valor, venda.nota) : '') // produto de expositor: o custo está no expositor
+          : `${linha('Custo de aquisição', prod.custoAquisicao && !bloq ? prod.custoAquisicao.valor : null, NOTA_AQUISICAO)}
         ${linha('Preço de venda', venda ? venda.valor : null, venda ? venda.nota : '')}
         ${linha('Custo mensal', prod.custoMensal && !bloq ? prod.custoMensal.valor : null, NOTA_MENSAL)}`}
       </dl>`;

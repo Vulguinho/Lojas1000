@@ -29,7 +29,7 @@ export const RARIDADES = {
 // Formato: SKINS_ESPECIAIS_POR_PRODUTO[idProduto] = [{ id, raridade: 'rara'|'epica'|'lendaria',
 //   nome, desbloqueada, marca?, descricao?, custoAquisicao?, precoVenda?, custoMensal?, bonus?: [texto], condicao? }].
 // Tudo que faltar aparece como "A definir". Nome e demais dados só são exibidos se desbloqueada === true (M3.8).
-export const NOTA_MENSAL_MARCA = 'Proporcional às vendas da marca (D-451)';
+export const NOTA_MENSAL_MARCA = 'Proporcional às vendas da marca';
 export const SKINS_ESPECIAIS_POR_PRODUTO = {};
 
 // Skins de um produto ordenadas por raridade; mesma raridade mantém a ordem de cadastro (índice).
@@ -62,8 +62,8 @@ export function versoesDoProduto(idProduto) {
 // Premium (D-161, D-173/D-175, D-226, D-315). Ausente/null = "A definir". Preço, custo e condição de
 // desbloqueio de Comum/Premium NÃO têm valor aprovado (D-253 só fecha o nível simples; as propostas da
 // P-25 não são decisão) e ficam sempre "A definir".
-export const NOTA_AQUISICAO = 'Sem compra de estoque (D-452)';
-export const NOTA_MENSAL = 'Fixo por unidade exposta (D-450)';
+export const NOTA_AQUISICAO = 'Sem compra de estoque';
+export const NOTA_MENSAL = 'Fixo por unidade exposta';
 export const NOTA_VENDA_SIMPLES = 'Nível simples · valor inicial';
 
 export const PRODUTOS_POR_CATEGORIA = {

@@ -72,6 +72,10 @@
  api.centroMundo=id=>{const m=api.malha(id);m.updateWorldMatrix(true,false);const v=new V3();m.getWorldPosition(v);return [v.x,v.z];};
  api.editar=id=>{const e=[__pisosRef.terreo,__pisosRef.superior].flatMap(p=>p.objetos).find(o=>o.objetoId===id);ck(e,'entrada');for(let i=0;i<300&&__inspecao();i++)passo();const ok=__iniciarEdicao(e);ck(ok,'edição não iniciou (inspeção '+JSON.stringify(__inspecao())+')');frames(3);return ok;};
  api.barraEdicao=()=>{const b=document.querySelector('#barraEdicao');const ev=b.querySelector('.ed-evoluir'),pr=b.querySelector('.ed-produtos');return {oculta:b.hidden,evoluir:ev.hidden?null:ev.innerText.replace(/\s+/g,' '),evoluirDesab:ev.disabled,produtos:!pr.hidden};};
+ api.produtosPermitidos=id=>lojaConstruida.obter(id).produtosPermitidos;
+ api.espiarProdutos=()=>{G.__chamadas=[];G.definirProdutosExpositor=(id,ids)=>{G.__chamadas.push([id,[...ids]]);return {ok:true};};G.produtosExpositor=null;};
+ api.chamadasProdutos=()=>G.__chamadas;
+ api.modalProdutos=()=>{const m=document.querySelector('#modalProdutos');return {aberto:!m.hidden,itens:[...m.querySelectorAll('.mp-item')].map(l=>[l.innerText.trim(),l.querySelector('input').checked]),erro:m.querySelector('.mp-erro').hidden?'':m.querySelector('.mp-erro').textContent};};
  api.versao=id=>lojaConstruida.obter(id).versao;
  api.idsPrateleira=()=>lojaConstruida.lista().filter(o=>o.estruturaId==='setor_tv').map(o=>o.objetoId);
  api.rect=(sel)=>{const e=document.querySelector(sel);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,dentro:r.left>=-0.5&&r.top>=-0.5&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5};};

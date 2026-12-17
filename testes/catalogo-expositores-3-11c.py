@@ -36,8 +36,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.add_init_script("let seed=320915;Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}")
         try:
             p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
-            p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"')
-            p.wait_for_function('__modelosGLBRef.estado().carregados.length===6', timeout=20000)
+            p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"', polling=250)
+            p.wait_for_function('__modelosGLBRef.estado().carregados.length===6', timeout=20000, polling=250)
             p.evaluate('()=>{for(let i=0;i<5;i++)passo()}')
             ok(p.evaluate(teste) == 'ok', 'preparação')
             p.evaluate('__q.cobranca(false)'); p.evaluate('__q.zoomObra()')
@@ -140,6 +140,24 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             ids = p.evaluate('__q.ultimoObjeto().objetoId')
             v = p.evaluate(f'__q.visual({ids!r})'); ok(v['area'] and not v['caixaVisivel'] and v['unidades'] == 0, f'área vazia deve mostrar só a marcação {v}')
             foto('area-sofa-vazia')
+
+            # ---- 6b) escolha dos produtos da prateleira de portáteis (D-120): gancho + registro ----
+            p.evaluate('__q.espiarProdutos()')
+            p.evaluate(f'__q.editar({idp!r})'); passos(2)
+            ok(p.evaluate('__q.barraEdicao().produtos'), 'prateleira de portáteis deve oferecer Produtos')
+            tocar('#barraEdicao .ed-produtos', 'Produtos')
+            mp = p.evaluate('__q.modalProdutos()'); ok(mp['aberto'] and mp['itens'] == [['Cafeteira', True], ['Aspirador', True]], f'padrão = todos {mp}')
+            foto('produtos-prateleira')
+            p.evaluate('document.querySelectorAll("#modalProdutos .mp-item")[0].setAttribute("data-alvo","1")'); tocar('#modalProdutos [data-alvo="1"]', 'desmarcar cafeteira')
+            p.evaluate('document.querySelectorAll("#modalProdutos .mp-item")[1].setAttribute("data-alvo","2")'); tocar('#modalProdutos [data-alvo="2"]', 'desmarcar aspirador')
+            tocar('#modalProdutos .mp-ok', 'Concluir sem produtos')
+            mp = p.evaluate('__q.modalProdutos()'); ok(mp['aberto'] and 'ao menos um' in mp['erro'], f'sem produto deve recusar {mp}')
+            p.evaluate('document.querySelectorAll("#modalProdutos .mp-item")[1].setAttribute("data-alvo","3")'); tocar('#modalProdutos [data-alvo="3"]', 'marcar aspirador')
+            tocar('#modalProdutos .mp-ok', 'Concluir')
+            ok(not p.evaluate('__q.modalProdutos().aberto'), 'janela deve fechar')
+            ok(p.evaluate(f'__q.produtosPermitidos({idp!r})') == ['aspirador'], 'registro guarda a escolha')
+            ok(p.evaluate('__q.chamadasProdutos()') == [[idp, ['aspirador']]], f'gancho chamado {p.evaluate("__q.chamadasProdutos()")}')
+            p.evaluate('__construcaoRef.cancelar()'); passos(3)
 
             # ---- 7) evolução visual imediata (D-654), com e sem saldo; rotações do GLB ----
             p.evaluate('__q.cobranca(true)'); p.evaluate('__q.creditar(500000)')
