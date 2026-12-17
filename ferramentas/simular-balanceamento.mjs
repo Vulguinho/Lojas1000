@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// Simulador de balanceamento TESTE (Etapa 3.11c). Usa os módulos REAIS (comercio, economia, contratos, estoque).
-// Simula os 10 primeiros dias: 2 prateleiras de TV, 1 prateleira de portáteis e 1 área de sofás construídas no dia 1,
-// marca inaugural contratada na confirmação (mês 1 grátis, lote do dia 1) e uma marca paga (Panaflash) contratada no dia 1.
+// Simulador de balanceamento TESTE (Etapas 3.11c/3.11d). Usa os módulos REAIS (comercio, economia, contratos, estoque).
+// Cenário 3.11d: a partida começa SÓ com a inaugural (garantida, lote grátis no dia 1) + Panaflash Simples (único plano pago de entrada);
+// 2 prateleiras de TV, 1 prateleira de portáteis e 1 área de sofás construídas no dia 1. As demais fabricantes ficam bloqueadas por
+// requisitos TESTE; o simulador mostra em que dia (fim do dia) os requisitos de cada plano seriam atingidos (exceto "plano anterior"
+// e reputação, fixa em 2 corações no TESTE). Salários: R$ 300/mês por posto ativo, inclusive o 1º (D-504, 3.11d).
+// Mercadorias vendidas na simulação: só as da inaugural, Panaflash e... (TV, sofá, cafeteira, aspirador); requisitos de outros produtos
+// (celular, refrigerador...) não são atingíveis aqui e aparecem como "n/a".
 // Clientes: N por dia; "conservador" compra 35% e "médio" 60% (TESTE). Compras repartidas proporcionalmente ao exposto
 // (divisor D'Hondt determinístico: maior exposto/(vendas+1)); reposição física completa na abertura e a cada 5 vendas (TESTE).
 // Uso: node ferramentas/simular-balanceamento.mjs [--clientes=20,30,40] [--dias=10]
@@ -13,7 +17,8 @@ import {SALDO_INICIAL_CENTAVOS, EXPOSITORES} from '../amostra2/dados/balanceamen
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')));
 const CLIENTES = (args.clientes ?? '20,30,40').split(',').map(Number);
-const DIAS = Number(args.dias ?? 10);
+const DIAS = Number(args.dias ?? 60);       // simula 2 meses+ para mostrar os desbloqueios
+const DIAS_TABELA = 10;                       // tabela diária impressa só para os 10 primeiros dias
 const CENARIOS = [{nome: 'conservador', compra: 0.35}, {nome: 'médio', compra: 0.60}]; // TESTE: fração de clientes que compra
 const REPOE_A_CADA = 5;                                                                    // TESTE: vendas entre reposições
 const CONSTRUCAO = [['tv1', 'setor_tv'], ['tv2', 'setor_tv'], ['port1', 'prateleira_portateis'], ['sofa1', 'sofa']];
@@ -39,7 +44,7 @@ function simular({compra, clientes}) {
   const av = c.contratarAvulso({marcaId: 'panaflash', raridade: 'simples'});
   if (!av.ok) throw Error('contrato avulso recusado: ' + av.motivo);
   const custosDia = {1: custoExpositores};
-  const linhas = []; let acumulador = 0, seqVenda = 0;
+  const linhas = [], liberacao = new Map(); let acumulador = 0, seqVenda = 0;
   for (let d = 1; d <= DIAS; d++) {
     if (!c.abrirDia().ok) throw Error('abrirDia falhou no dia ' + d);
     reporTudo(c);
@@ -66,22 +71,40 @@ function simular({compra, clientes}) {
     }
     const resumoFim = c.resumo();
     const rel = c.fecharDia().relatorio;
-    if (d === 10) economia.fecharMes(1, 1); // D-648: 1º caixa sem salário
+    if (d % 10 === 0) economia.fecharMes(d / 10, 1); // 3.11d: o 1º posto também paga R$ 300/mês
+    // requisitos de contrato atingidos ao fim do dia (ignora 'plano anterior' e reputação, ver cabeçalho)
+    for (const m of MARCAS_JOGO_TESTE) if (!m.inaugural) for (const r of ['simples', 'comum', 'premium']) {
+      const k = m.id + ':' + r;
+      if (!liberacao.has(k) && c.requisitosPlano(m.id, r).itens.filter(i => !['plano_anterior', 'reputacao'].includes(i.id)).every(i => i.ok)) liberacao.set(k, d);
+    }
+    if (d % 10 === 0 && d < DIAS) { // renovação mensal: inaugural + Panaflash Simples
+      const rr = c.confirmarMes([{marcaId: 'inaugural', raridade: 'simples'}, {marcaId: 'panaflash', raridade: 'simples'}]);
+      if (!rr.ok) throw Error('renovação recusada: ' + rr.motivo);
+    }
     const deposito = resumoFim.ofertas.reduce((s, o) => s + o.geral, 0), expostas = resumoFim.ofertas.reduce((s, o) => s + o.expostas, 0);
     const gratis = resumoFim.ofertas.reduce((s, o) => s + o.gratuitas, 0);
     const mens = rel.mensalidadesCentavos;
     linhas.push({dia: d, clientes, compras: vendas, perdidas: semEstoque + (clientes - compras), faturamento: rel.faturamentoCentavos, cmv: rel.cmvCentavos,
       lucro: rel.lucroBrutoCentavos, mensalidades: mens, expositores: custosDia[d] ?? 0, saldo: economia.saldo(), deposito, expostas, gratis});
   }
-  return linhas;
+  return {linhas, liberacao, estatisticas: c.estatisticas()};
 }
 
+const resultados = [];
 for (const n of CLIENTES) for (const cen of CENARIOS) {
-  const linhas = simular({compra: cen.compra, clientes: n});
-  console.log(`\n### Cenário ${cen.nome} (${Math.round(cen.compra * 100)}% compram), ${n} clientes/dia\n`);
+  const {linhas: todas, liberacao, estatisticas} = simular({compra: cen.compra, clientes: n});
+  const linhas = todas.slice(0, DIAS_TABELA);
+  resultados.push({n, cen, liberacao, estatisticas});
+  console.log(`\n### Cenário ${cen.nome} (${Math.round(cen.compra * 100)}% compram), ${n} clientes/dia — dias 1 a ${DIAS_TABELA}\n`);
   console.log('| Dia | Vendas | Fatur. (R$) | CMV (R$) | Lucro bruto (R$) | Mensalidades (R$) | Expositores (R$) | Saldo (R$) | Depósito | Expostas | Grátis |');
   console.log('|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const l of linhas) console.log(`| ${l.dia} | ${l.compras} | ${brl(l.faturamento)} | ${brl(l.cmv)} | ${brl(l.lucro)} | ${brl(l.mensalidades)} | ${brl(l.expositores)} | ${brl(l.saldo)} | ${l.deposito} | ${l.expostas} | ${l.gratis} |`);
   const soma = k => linhas.reduce((s, l) => s + l[k], 0);
   console.log(`| **Total** | ${soma('compras')} | ${brl(soma('faturamento'))} | ${brl(soma('cmv'))} | ${brl(soma('lucro'))} | ${brl(soma('mensalidades'))} | ${brl(soma('expositores'))} | ${brl(linhas.at(-1).saldo)} | ${linhas.at(-1).deposito} | ${linhas.at(-1).expostas} | ${linhas.at(-1).gratis} |`);
 }
+console.log(`\n### Dia (fim do dia) em que os requisitos TESTE de cada plano são atingidos — ${DIAS} dias simulados ("—" = não atingido)\n`);
+console.log('Colunas: clientes/dia, cenário (c = conservador 35%, m = médio 60%). Ignora "plano anterior" e reputação (fixa em 2).\n');
+console.log('| Plano | ' + resultados.map(r => `${r.n}${r.cen.nome[0]}`).join(' | ') + ' |');
+console.log('|---|' + resultados.map(() => '---:').join('|') + '|');
+for (const m of MARCAS_JOGO_TESTE) if (!m.inaugural) for (const r of ['simples', 'comum', 'premium'])
+  console.log(`| ${m.nome} ${r} | ` + resultados.map(x => x.liberacao.get(m.id + ':' + r) ?? '—').join(' | ') + ' |');
