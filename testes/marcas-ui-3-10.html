@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teste isolado — painel MARCAS (3.10)</title>
+<link rel="stylesheet" href="../amostra2/css/marcas3d.css">
+<style>html,body{margin:0;height:100%}#app{position:absolute;inset:0;background:#2b5d34}
+#btnCartas,#btnCampanhas{position:absolute;right:6px;z-index:20;font:700 12px/1 monospace;padding:9px 10px;min-height:36px;border:3px solid #1b1b1b;background:#e9e2d0}
+#btnCartas{top:44px}#btnCampanhas{top:86px}</style></head><body>
+<div id="app"><button id="btnCartas">Cartas (teste M4.1)</button><button id="btnCampanhas">Campanhas (teste M4.3)</button></div>
+<script type="module">
+import { criarMarcasUI } from '../amostra2/js3d/marcas-ui.js';
+// comercio FALSO, fiel ao contrato 3.10 seção 1 (só para teste visual/funcional da UI; números inventados aqui não existem no jogo).
+const id = (m, r) => JSON.stringify([m, 'televisor', r]);
+const st = { mes: 1, confirmado: false, saldo: 500000, desbloq: new Set([id('panaflash','simples')]), relatorios: [], chamadas: [], reputacao: 2 };
+const nomes = { panaflash: 'Panaflash', tgl: 'TGL <b>x<\/b> <img src=x onerror=window.xss=1>', filcons: 'Filcons' };
+const mens = { simples: 10000, comum: 18000, premium: 30000 };
+const comercio = {
+  precisaConfirmar: () => !st.confirmado,
+  propostaMes: () => ({ mes: st.mes, reputacao: st.reputacao, marcas: Object.keys(nomes).map(m => ({
+    marcaId: m, nome: nomes[m], anterior: null, preSelecionada: st.confirmado ? null : (m === 'panaflash' ? 'comum' : null),
+    planos: ['simples', 'comum', 'premium'].map(r => (m === 'filcons' && r === 'premium')
+      ? { raridade: r, ok: false, motivo: 'reputacao_insuficiente', minima: 3 }
+      : { raridade: r, ok: true, mensalidadeCentavos: mens[r] }),
+    ofertas: ['simples', 'comum', 'premium'].map(r => ({ ofertaId: id(m, r), raridade: r, desbloqueada: st.desbloq.has(id(m, r)),
+      cotaDiaria: 10, precoCentavos: 100000, custoCentavos: 70000, pagamentoCentavos: 25000, motivos: [{ codigo: 'linha_nao_desbloqueada' }] })) })) }),
+  desbloquear: o => { st.chamadas.push(['desbloquear', o]); if (st.saldo < 25000) return { ok: false, motivo: 'saldo_insuficiente' }; st.saldo -= 25000; st.desbloq.add(o); return { ok: true, ofertaId: o }; },
+  confirmarMes: e => { st.chamadas.push(['confirmar', e]); if (st.confirmado) return { ok: false, motivo: 'mes_ja_confirmado' };
+    st.confirmado = true; let tot = 0;
+    const contratos = e.map(x => { tot += mens[x.raridade]; return { marcaId: x.marcaId, raridade: x.raridade, mes: st.mes, estado: x.marcaId === 'tgl' ? 'suspenso' : 'ativo', mensalidadeCentavos: mens[x.raridade], motivo: x.marcaId === 'tgl' ? 'saldo_insuficiente' : null }; });
+    st.contratos = contratos; st.saldo -= tot; return { ok: true, mes: st.mes, contratos, mensalidadesCentavos: tot }; },
+  relatorios: () => st.relatorios,
+  resumo: () => ({ dia: st.confirmado ? 1 : 0, mes: st.mes, diaAberto: st.confirmado, precisaConfirmar: !st.confirmado, reputacao: st.reputacao, saldoCentavos: st.saldo,
+    contratos: st.contratos ?? [],
+    ofertas: [{ ofertaId: id('panaflash', 'comum'), geral: 12, expostas: 20, reservadas: 2, livres: 18, motivos: [] },
+      { ofertaId: id('tgl', 'simples'), geral: 0, expostas: 0, reservadas: 0, livres: 0, motivos: [{ codigo: 'sem_estoque' }, { codigo: 'sem_contrato_ativo' }] }],
+    expositores: [{ id: 'obj-1', produtoId: 'televisor', raridade: 'comum', capacidade: 25, expostas: 20, vagas: 5,
+      marcas: [{ ofertaId: id('panaflash', 'comum'), marcaId: 'panaflash', nomeMarca: 'Panaflash', expostas: 20, reservadas: 2, livres: 18, motivos: [] }] }] }),
+};
+const ui = criarMarcasUI({ raiz: document.getElementById('app'), comercio, aoMudar: () => (window.__mudou = (window.__mudou ?? 0) + 1) });
+Object.assign(window, { ui, comercio, st });
+window.relatorioTeste = { dia: 1, quantidadeVendida: 7, faturamentoCentavos: 700000, cmvCentavos: 490000, lucroBrutoCentavos: 210000, descarteCentavos: 0,
+  mensalidadesCentavos: 28000, saldoCentavos: 1234567, porOferta: [{ ofertaId: id('panaflash', 'comum'), marcaId: 'panaflash', nomeMarca: 'Panaflash', raridade: 'comum', vendidas: 7, faturamento: 700000, cmv: 490000, lucro: 210000 }],
+  estoqueFinal: [{ ofertaId: id('panaflash', 'comum'), geral: 5, expostas: 13 }] };
+window.pronto = true;
+</script></body></html>

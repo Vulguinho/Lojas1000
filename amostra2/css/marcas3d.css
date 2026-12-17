@@ -1,0 +1,65 @@
+/* Lojas 1000 — Etapa 3.10: painel MARCAS e relatório diário (TESTE). Só leitura/acionamento do comércio. */
+#btnMarcas{position:absolute;right:calc(6px + env(safe-area-inset-right,0px));top:calc(128px + env(safe-area-inset-top,0px));z-index:20;
+  font:700 12px/1 monospace;padding:9px 10px;min-height:36px;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;cursor:pointer;touch-action:manipulation}
+#btnMarcas.pendente{background:#e8731f;color:#fff}
+#app.mf-ativo #btnMarcas{display:none}
+#marcas3d{position:absolute;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;
+  padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+  background:rgba(14,26,48,.6);touch-action:none;font-family:ui-monospace,"Courier New",monospace;color:#1b1b1b;box-sizing:border-box}
+#marcas3d[hidden]{display:none}
+#marcas3d *{box-sizing:border-box}
+.mc-janela{width:100%;max-width:640px;height:100%;max-height:100%;display:flex;flex-direction:column;background:#f3ecd8;border:4px solid #1b1b1b;box-shadow:0 0 0 3px #e8731f}
+.mc-barra{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#e8731f;color:#fff}
+.mc-barra h2{margin:0;font-size:14px;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.mc-abas{flex:1;min-width:0;display:flex;gap:4px}
+.mc-abas button{flex:1 1 0;min-width:0;font:700 12px/1.1 monospace;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;padding:6px 4px;min-height:40px;cursor:pointer;touch-action:manipulation}
+.mc-abas button[aria-selected="true"]{background:#1b1b1b;color:#fff}
+.mc-fechar{flex:0 0 auto;width:40px;height:40px;border:3px solid #1b1b1b;background:#c0392b;padding:6px;cursor:pointer;touch-action:manipulation}
+.mc-fechar svg{width:100%;height:100%;display:block}
+.mc-aviso{flex:0 0 auto;margin:0;background:#c0392b;color:#fff;font:700 11px/1.2 monospace;padding:4px 8px}
+.mc-corpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;font-size:12px;-webkit-overflow-scrolling:touch}
+.mc-corpo h3{margin:10px 0 4px;font-size:12px;border-bottom:2px solid #1b1b1b}
+.mc-corpo h3:first-child{margin-top:0}
+.mc-corpo small{display:block;font-weight:600;color:#4a4332}
+.mc-corpo ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mc-cab{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0 0 6px;padding:5px 7px;border:3px solid #1b1b1b;background:#e6dcc0;font-weight:700}
+.mc-marca{border:3px solid #1b1b1b;background:#e6dcc0;padding:6px;margin-bottom:8px}
+.mc-marca h4{margin:0 0 4px;font-size:13px}
+.mc-planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px}
+.mc-plano{font:700 12px/1.2 monospace;text-align:left;border:3px solid #1b1b1b;background:#f3ecd8;color:#1b1b1b;padding:7px;min-height:56px;cursor:pointer;display:flex;flex-direction:column;gap:2px;touch-action:manipulation}
+.mc-plano[aria-pressed="true"]{background:#3f7fd1;color:#fff;border-color:#0e1a30;box-shadow:inset 0 0 0 2px #fff}
+.mc-plano[aria-pressed="true"] small{color:#e8f0ff}
+.mc-plano:disabled{opacity:.6;cursor:not-allowed;background:#d8cfb4;border-style:dashed}
+.mc-plano .mc-bloq{color:#c0392b}
+.mc-ofertas{margin-top:6px}
+.mc-ofertas li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:2px solid #1b1b1b;background:#f3ecd8;padding:5px 6px}
+.mc-ofertas li>span{flex:1 1 180px;min-width:0}
+.mc-btn{font:700 12px/1.1 monospace;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;padding:8px;min-height:40px;cursor:pointer;touch-action:manipulation}
+.mc-btn:disabled{opacity:.55;cursor:not-allowed}
+.mc-btn.destaque{background:#e8731f;color:#fff}
+.mc-confirmar{width:100%;margin-top:6px;min-height:46px;font-size:13px}
+.mc-msg{margin:6px 0 0;min-height:16px;font-weight:700;color:#c0392b}
+.mc-msg.ok{color:#1d6b2f}
+.mc-res{margin-top:6px;border:3px solid #1b1b1b;background:#e6dcc0;padding:6px}
+.mc-res li{display:flex;flex-wrap:wrap;gap:2px 8px}
+.mc-est li,.mc-exp li{border:2px solid #1b1b1b;background:#e6dcc0;padding:5px 7px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.mc-est li b,.mc-exp li b{flex:1 1 100%}
+.mc-bloq{color:#c0392b}
+.mc-tabela{width:100%;border-collapse:collapse;margin:4px 0}
+.mc-tabela th,.mc-tabela td{border:2px solid #1b1b1b;padding:4px 5px;text-align:right;font-size:11.5px}
+.mc-tabela th:first-child,.mc-tabela td:first-child{text-align:left;word-break:break-word}
+.mc-tabela th{background:#e6dcc0}
+.mc-tabela tfoot td{font-weight:900;background:#e6dcc0}
+.mc-tab-rol{overflow-x:auto}
+.mc-tab-rol .mc-tabela{min-width:420px}
+.mc-vazio{margin:6px 0;color:#4a4332;font-weight:700}
+.mc-lima{margin:0 0 6px;padding:6px 8px;border:3px solid #1b1b1b;background:#fff8e0;font-weight:700}
+@media (max-height:420px){
+  .mc-barra{gap:4px;padding:4px 6px}.mc-barra h2{font-size:12px}
+  .mc-abas button{min-height:34px;padding:3px 4px;font-size:11px;border-width:2px}
+  .mc-fechar{width:34px;height:34px;padding:5px;border-width:2px}
+  .mc-corpo{padding:6px}.mc-aviso{font-size:10px;padding:2px 6px}
+  .mc-plano{min-height:48px;padding:5px}
+}
+@media (max-width:380px){.mc-barra h2{display:none}}
+#marcas3d,#btnMarcas{-webkit-tap-highlight-color:transparent}
