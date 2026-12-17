@@ -1,0 +1,54 @@
+/* Lojas 1000 — Etapa 3.11: painel de Gestão. Linguagem visual do catálogo (cabeçalho azul, corpo bege, moldura azul,
+   botão de fechar laranja). Paisagem: painel lateral à direita, de cima a baixo (D-351, ~1/3 da largura, mínimo legível).
+   Retrato: janela quase em tela cheia. Visual provisório — sem refinamento artístico definitivo. */
+#painelGestao{position:absolute;inset:0;z-index:34;display:flex;justify-content:flex-end;align-items:stretch;
+  background:rgba(14,26,48,0);transition:background .2s ease;touch-action:none;-webkit-tap-highlight-color:transparent;
+  padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));box-sizing:border-box}
+#painelGestao[hidden]{display:none}
+#painelGestao.vis{background:rgba(14,26,48,.35)}
+.pg-janela{display:flex;flex-direction:column;box-sizing:border-box;width:min(100%,max(34vw,360px));height:100%;
+  border:4px solid #1f4f9c;border-radius:18px;overflow:hidden;background:#f6e9cb;box-shadow:0 6px 0 #163b78,0 12px 24px rgba(0,0,0,.35);
+  font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#2d2316}
+@media (orientation:portrait){#painelGestao{justify-content:center}.pg-janela{width:100%}}
+.pg-topo{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:58px;padding:6px 8px;
+  background:linear-gradient(#58b2f2,#3b97e2);border-bottom:3px solid #1f4f9c;box-shadow:inset 0 3px 0 rgba(255,255,255,.35)}
+.pg-topo h2{flex:1;margin:0;text-align:center;font:900 clamp(18px,5.2vw,24px)/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+  -webkit-text-stroke:3px #1a4c92;paint-order:stroke fill;text-shadow:0 2px 0 #1a4c92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-voltar,.pg-fechar{flex:0 0 auto;width:46px;height:46px;padding:0;border:3px solid #1f4f9c;border-radius:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.pg-voltar{background:linear-gradient(#7cc1f5,#4b9fe4);box-shadow:0 3px 0 #1a4c92}
+.pg-fechar{background:linear-gradient(#ffa03a,#ee7d12);box-shadow:0 3px 0 #a8530a,inset 0 2px 0 rgba(255,255,255,.4)}
+.pg-voltar[hidden]{visibility:hidden;display:flex}
+.pg-voltar svg,.pg-fechar svg{width:60%;height:60%}
+.pg-voltar:active,.pg-fechar:active{transform:scale(.94)}
+.pg-corpo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  padding:12px;background:radial-gradient(120% 90% at 50% 0,#fbf0d6,#f4e4c2)}
+.pg-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pg-card{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 10px;text-align:left;cursor:pointer;
+  background:#fffaf0;border:3px solid #1f4f9c;border-radius:14px;box-shadow:0 3px 0 #163b78;color:#2d2316;font:inherit;position:relative;touch-action:manipulation}
+.pg-card:active{transform:translateY(2px);box-shadow:0 1px 0 #163b78}
+.pg-card[disabled]{opacity:.55;cursor:default;filter:grayscale(.4)}
+.pg-card.pg-destaque{background:#fff1d1;border-color:#d97706;box-shadow:0 3px 0 #a8530a}
+.pg-icone{flex:0 0 auto;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:28px;line-height:1}
+.pg-icone svg{width:100%;height:100%}
+.pg-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pg-txt b{font-weight:900;font-size:15px;overflow-wrap:anywhere}
+.pg-txt small{font-weight:600;font-size:12.5px;color:#6b5a40;overflow-wrap:anywhere}
+.pg-badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e0524a;color:#fff;
+  font:900 12px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-sizing:border-box}
+.pg-linhas{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 12px;padding:10px 12px;background:#fffaf0;border:2px solid #d8c39a;border-radius:12px}
+.pg-linhas dt{color:#6b5a40;font-weight:700}
+.pg-linhas dd{margin:0;font-weight:900;text-align:right;overflow-wrap:anywhere}
+.pg-vazio{margin:16px 4px;color:#6b5a40;text-align:center}
+.pg-botao{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:8px 12px;border:3px solid #1f4f9c;border-radius:12px;cursor:pointer;
+  background:linear-gradient(#6cc36a,#47a049);box-shadow:0 3px 0 #2c6e2a;color:#fff;font:900 16px/1.2 system-ui,sans-serif;text-shadow:0 1px 0 #2c6e2a;touch-action:manipulation}
+.pg-botao.pg-perigo{background:linear-gradient(#e0524a,#c03a33);box-shadow:0 3px 0 #7d2420;text-shadow:0 1px 0 #7d2420}
+.pg-botao[disabled]{opacity:.5;cursor:default}
+.pg-botao:active{transform:translateY(2px)}
+.pg-secao{margin:14px 2px 6px;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1f4f9c}
+.pg-nota{margin:6px 2px;color:#6b5a40;font-size:13px}
+.pg-aviso{position:absolute;left:50%;bottom:14px;transform:translate(-50%,20px);margin:0;padding:8px 14px;max-width:86%;border-radius:12px;
+  background:#2d2316;color:#fff;font:700 14px/1.3 system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.pg-janela{position:relative}
+.pg-aviso.on{opacity:1;transform:translate(-50%,0)}
+.pg-card:focus-visible,.pg-botao:focus-visible,.pg-voltar:focus-visible,.pg-fechar:focus-visible{outline:3px solid #ffd44d;outline-offset:2px}
