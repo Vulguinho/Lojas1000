@@ -9,7 +9,7 @@ const id=(marca='panaflash',raridade='simples',produto='televisor')=>chaveOferta
 const marcas=['panaflash','tgl','filcons'];
 function loja({saldo=2000000,planos=marcas.map(marcaId=>({marcaId,raridade:'simples'})),rep=2,catalogo=MARCAS_TESTE,marcos=()=>false}={}) {
   const caixa=criarEconomia({saldoInicial:saldo});
-  const contratos=criarContratos({marcas:catalogo,cobrar:caixa.registrar,temMarco:marcos});
+  const contratos=criarContratos({marcas:catalogo,cobrar:caixa.registrar,temMarco:marcos,entregaNovaNoDiaSeguinte:false});
   for(const o of contratos.ofertas()) contratos.desbloquear(o.id,rep);
   assert.equal(contratos.confirmarMes({mes:1,escolhas:planos,reputacao:rep}).ok,true);
   const estoque=criarEstoque({contratos});
@@ -106,13 +106,16 @@ test('capacidades oficiais TVs e produto desconhecido não recebe capacidade inf
   }
   assert.equal(l.estoque.registrarExpositor({id:'sofa',produtoId:'sofa',raridade:'simples'}).motivo,'capacidade_a_definir');
 });
-test('divisão equitativa de TV premium em 35 vagas: 12/12/11; não aceitar raridade incompatível',()=>{
+// D-653 (regra mudou de propósito: compatibilidade exata -> progressiva). Expositor Premium aceita as 3 raridades
+// das 3 marcas (9 ofertas): 35 vagas = 8 ofertas com 4 e 1 com 3. Expositor Simples recusa oferta Comum.
+test('divisão equitativa em expositor Premium (compatibilidade progressiva D-653); Simples não aceita raridade maior',()=>{
   const l=loja({planos:marcas.map(marcaId=>({marcaId,raridade:'premium'}))});
-  montar(l,'a','premium');abrir(l);assert.equal(reporTudo(l),35);
+  montar(l,'a','premium');abrir(l);reporTudo(l);montar(l,'s','simples');
   const p=l.estoque.painelExpositor('a');
-  assert.equal(p.expostas,35);assert.deepEqual(p.marcas.map(m=>m.parcelaInicial).sort((a,b)=>a-b),[11,12,12]);
-  assert.deepEqual(p.marcas.map(m=>m.expostas).sort((a,b)=>a-b),[11,12,12]);
-  assert.equal(l.estoque.repor({expositorId:'a',ofertaId:id(),quantidade:1}).motivo,'incompativel');
+  assert.equal(p.expostas,35);assert.equal(p.marcas.length,9);
+  assert.deepEqual(p.marcas.map(m=>m.parcelaInicial).sort((a,b)=>a-b),[3,4,4,4,4,4,4,4,4]);
+  assert.equal(l.estoque.repor({expositorId:'s',ofertaId:id('panaflash','comum'),quantidade:1}).motivo,'incompativel');
+  assert.equal(l.estoque.repor({expositorId:'a',ofertaId:id('panaflash','simples'),quantidade:1}).motivo,'estoque_ou_vaga_insuficiente');
 });
 test('expositores compatíveis dividem sem duplicar; espaço não ocupado por marca é remanejado',()=>{
   const l=loja();montar(l,'a');montar(l,'b');abrir(l);assert.equal(reporTudo(l),22);

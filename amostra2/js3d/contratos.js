@@ -4,6 +4,12 @@ export const RARIDADES_COMERCIAIS = Object.freeze(['simples', 'comum', 'premium'
 export const nivelComercial = r => RARIDADES_COMERCIAIS.indexOf(r);
 export const chaveOferta = (marcaId, produtoId, raridade) => JSON.stringify([marcaId, produtoId, raridade]);
 export const mesDoDia = dia => Math.ceil(dia / 10); // D-211
+export const primeiroDiaDoMes = mes => (mes - 1) * 10 + 1;
+export const ultimoDiaDoMes = mes => mes * 10;
+// D-650 (TESTE): valor do contrato avulso = mensalidade × dias com entrega no mês / 10, arredondado ao centavo (meio para cima).
+export const diasComEntrega = (mes, primeiraEntregaDia) => Math.max(0, ultimoDiaDoMes(mes) - Math.max(primeiraEntregaDia, primeiroDiaDoMes(mes)) + 1);
+export const valorAvulso = (mensalidadeCentavos, mes, primeiraEntregaDia) =>
+  Number((BigInt(mensalidadeCentavos) * BigInt(diasComEntrega(mes, primeiraEntregaDia)) + 5n) / 10n);
 const copia = v => structuredClone(v);
 const inteiro = (v, min = 0) => Number.isSafeInteger(v) && v >= min;
 const idValido = v => typeof v === 'string' && v.length > 0;
@@ -12,7 +18,9 @@ export function reputacaoValida(v) {
 }
 const retorno = (motivo, detalhes = {}) => ({ ok: false, motivo, ...detalhes });
 
-export function criarContratos({ marcas = [], cobrar = null, temMarco = () => false } = {}) {
+// `entregaNovaNoDiaSeguinte` (padrão true, D-650): marca NOVA escolhida na confirmação mensal só entrega a partir do dia 2 do mês.
+// Só testes antigos (regra anterior à Etapa 3.11c) passam false.
+export function criarContratos({ marcas = [], cobrar = null, temMarco = () => false, entregaNovaNoDiaSeguinte = true } = {}) {
   const catalogo = new Map(), ofertas = new Map(), desbloqueios = new Set();
   const contratos = new Map(), bloqueios = new Map(), historico = new Map(), assinaturas = new Map();
   let mesAtual = 0, mesFechado = true;
@@ -24,7 +32,7 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
       if (!idValido(o.produtoId) || nivelComercial(o.raridade) < 0) throw Error('Oferta inválida');
       const id = chaveOferta(m.id, o.produtoId, o.raridade);
       if (ofertas.has(id)) throw Error('Oferta duplicada');
-      ofertas.set(id, { ...o, id, marcaId: m.id, nomeMarca: m.nome ?? m.id });
+      ofertas.set(id, { ...o, id, marcaId: m.id, nomeMarca: m.nome ?? m.id, inaugural: m.inaugural === true });
     }
   }
   function debitar(id, origem, centavos) {
@@ -71,7 +79,11 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     if (reputacao < p.reputacaoMinima) return retorno('reputacao_insuficiente', {minima:p.reputacaoMinima});
     const b = bloqueiosAtivos(marcaId,raridade,mes);
     if (b.length) return retorno('bloqueio_contratual', {bloqueios:b});
-    return {ok:true, mensalidadeCentavos:p.mensalidadeCentavos};
+    // D-649 (TESTE): a marca inaugural pode ter mensalidade diferente (ex.: 0) no mês 1.
+    const m1 = p.mensalidadeMes1Centavos;
+    const mensalidade = mes===1 && m1!=null ? m1 : p.mensalidadeCentavos;
+    if (!inteiro(mensalidade,0)) return retorno('plano_a_definir');
+    return {ok:true, mensalidadeCentavos:mensalidade};
   }
   // D-520: nenhuma cobrança ao consultar; renovação vigente entra pré-selecionada.
   function propostaRenovacao(mes, reputacao) {
@@ -80,8 +92,10 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
       const anterior = contratos.get(m.id);
       const planos = RARIDADES_COMERCIAIS.map(r=>({raridade:r,...planoValido(m.id,r,mes,reputacao)}));
       return {marcaId:m.id, nome:m.nome, anterior:anterior?.raridade??null,
-        preSelecionada:anterior?.estado==='ativo' && planos.some(p=>p.raridade===anterior.raridade && p.ok) ? anterior.raridade : null,
-        planos};
+        // D-649: no mês 1 a marca inaugural já vem pré-selecionada (Simples). A confirmação continua explícita.
+        preSelecionada:anterior?.estado==='ativo' && planos.some(p=>p.raridade===anterior.raridade && p.ok) ? anterior.raridade
+          : (m.inaugural===true && mes===1 && !anterior && planos.find(p=>p.raridade==='simples')?.ok ? 'simples' : null),
+        inaugural:m.inaugural===true, planos};
     });
   }
   // A confirmação é explícita e contém no máximo um plano por marca. Ausência = não renovação.
@@ -102,7 +116,12 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     // Ordem explicitamente confirmada define a prioridade de cobrança se o saldo for insuficiente.
     for (const [marcaId, raridade] of escolhasMap) {
       const p = planoValido(marcaId,raridade,mes,reputacao);
-      let c = {marcaId,raridade,mes,estado:'suspenso',mensalidadeCentavos:p.mensalidadeCentavos??null,motivo:p.motivo??null};
+      // D-650: marca NOVA (sem contrato ativo no mês anterior) só recebe a partir do dia seguinte; renovação entrega no 1º dia.
+      // Exceção D-649: a marca inaugural no mês 1 entrega o lote gratuito já no dia 1.
+      const renovacao = contratos.get(marcaId)?.estado==='ativo';
+      const primeiraEntregaDia = !entregaNovaNoDiaSeguinte || renovacao || (catalogo.get(marcaId).inaugural===true && mes===1)
+        ? primeiroDiaDoMes(mes) : primeiroDiaDoMes(mes)+1;
+      let c = {marcaId,raridade,mes,estado:'suspenso',mensalidadeCentavos:p.mensalidadeCentavos??null,motivo:p.motivo??null,primeiraEntregaDia,origem:'mensal'};
       if (p.ok) {
         const pago = debitar('contrato:'+mes+':'+marcaId,'mensalidade-marca',p.mensalidadeCentavos);
         c.estado=pago.ok?'ativo':'suspenso'; c.motivo=pago.motivo??null;
@@ -110,10 +129,38 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
       registros.push(c);
     }
     for (const marcaId of catalogo.keys()) if (!escolhasMap.has(marcaId))
-      registros.push({marcaId,raridade:null,mes,estado:'sem_contrato',mensalidadeCentavos:null,motivo:'nao_renovado'});
+      registros.push({marcaId,raridade:null,mes,estado:'sem_contrato',mensalidadeCentavos:null,motivo:'nao_renovado',primeiraEntregaDia:null,origem:null});
     contratos.clear(); for(const c of registros) contratos.set(c.marcaId,c);
     mesAtual=mes; mesFechado=false; historico.set(mes,copia(registros)); assinaturas.set(mes,assinatura);
     return {ok:true,mes,contratos:copia(registros)};
+  }
+  // D-650: contrato pago no meio do mês (ou antes de abrir o dia). Cobra UMA vez (id idempotente) e ativa agora;
+  // a primeira entrega é decidida pelo chamador (`primeiraEntregaDia`, sempre posterior ao dia de assinatura).
+  function contratarAvulso({mes, marcaId, raridade, reputacao, primeiraEntregaDia}) {
+    if (!inteiro(mes,1) || !reputacaoValida(reputacao) || !inteiro(primeiraEntregaDia,1)) return retorno('contratacao_invalida');
+    if (!catalogo.has(marcaId) || nivelComercial(raridade)<0) return retorno('plano_desconhecido');
+    if (mes!==mesAtual || mesFechado) return retorno('confirmar_contratos');
+    const atual = contratos.get(marcaId);
+    if (atual?.estado==='ativo') return atual.origem==='avulso' && atual.raridade===raridade
+      ? {ok:true,duplicada:true,contrato:copia(atual)} : retorno('contrato_ja_ativo');
+    const p = planoValido(marcaId,raridade,mes,reputacao);
+    if (!p.ok) return p;
+    const dias = diasComEntrega(mes,primeiraEntregaDia);
+    if (dias<1) return retorno('sem_dia_com_entrega');
+    const valor = valorAvulso(p.mensalidadeCentavos,mes,primeiraEntregaDia);
+    const pago = debitar('avulso:'+mes+':'+marcaId,'contrato-avulso',valor);
+    if (!pago.ok) return pago;
+    const c = {marcaId,raridade,mes,estado:'ativo',mensalidadeCentavos:valor,motivo:null,primeiraEntregaDia,origem:'avulso',diasComEntrega:dias};
+    contratos.set(marcaId,c);
+    const h = historico.get(mes); if (h) { const i=h.findIndex(x=>x.marcaId===marcaId); if(i>=0) h[i]=copia(c); else h.push(copia(c)); }
+    return {ok:true,contrato:copia(c),valorCentavos:valor,diasComEntrega:dias};
+  }
+  function planoAvulso(marcaId, raridade, mes, reputacao, primeiraEntregaDia) {
+    const p = planoValido(marcaId,raridade,mes,reputacao);
+    const dias = diasComEntrega(mes,primeiraEntregaDia);
+    if (!p.ok) return {raridade,ok:false,motivo:p.motivo,...(p.minima!=null?{minima:p.minima}:{}),...(p.bloqueios?{bloqueios:p.bloqueios}:{})};
+    if (dias<1) return {raridade,ok:false,motivo:'sem_dia_com_entrega',mensalidadeCentavos:p.mensalidadeCentavos,diasComEntrega:0};
+    return {raridade,ok:true,mensalidadeCentavos:p.mensalidadeCentavos,diasComEntrega:dias,valorCentavos:valorAvulso(p.mensalidadeCentavos,mes,primeiraEntregaDia)};
   }
   // O chamador só deve confirmar após avaliar as metas pendentes e fechar o dia 10.
   function fecharMes(mes) {
@@ -138,7 +185,7 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     return {ok:motivos.length===0,motivos};
   }
   return Object.freeze({
-    desbloquear, propostaRenovacao, confirmarMes, fecharMes, bloquear, acesso,
+    desbloquear, propostaRenovacao, confirmarMes, contratarAvulso, planoAvulso, fecharMes, bloquear, acesso,
     mesAtual:()=>mesAtual, mesFechado:()=>mesFechado,
     oferta:id=>ofertas.has(id)?copia(ofertas.get(id)):null,
     ofertas:()=>copia([...ofertas.values()]),

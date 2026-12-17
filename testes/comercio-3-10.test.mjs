@@ -12,7 +12,7 @@ const tv = (objetoId, versao = 'simples') => ({objetoId, produtoId: 'televisor',
 const todas = r => marcasIds.map(marcaId => ({marcaId, raridade: r}));
 function nova({saldo = 5000000, marcas = MARCAS_TESTE, config = COMERCIO_TESTE, desbloquear = true} = {}) {
   const economia = criarEconomia({saldoInicial: saldo});
-  const c = criarComercio({marcas, economia, config});
+  const c = criarComercio({marcas, economia, config: {...config, entregaNovaNoDiaSeguinte: false}});
   if (desbloquear) for (const m of c.propostaMes().marcas) for (const o of m.ofertas) assert.equal(c.desbloquear(o.ofertaId).ok, true);
   return {c, economia};
 }
@@ -24,7 +24,7 @@ function unidades(c) { // total de unidades no sistema por oferta (geral + expos
 test('dataset TESTE configurado e marcado', () => {
   assert.equal(COMERCIO_TESTE.teste, true);
   assert.equal(COMERCIO_TESTE.reputacaoTeste, 2);
-  assert.deepEqual([...COMERCIO_TESTE.produtosComerciais], ['televisor']);
+  assert.equal(COMERCIO_TESTE.produtosComerciais, undefined); // 3.11c: produtos vêm das ofertas carregadas
 });
 
 test('fluxo dia/mês: confirmação obrigatória no dia 1 e no dia 11; fecha o mês anterior', () => {
@@ -79,7 +79,7 @@ test('saldo insuficiente suspende marca sem lançar exceção; mensalidade só d
 
 test('economia que lança exceção na cobrança vira suspenso, não propaga', () => {
   const economia = {saldo: () => 0, registrar: () => { throw Error('inválido'); }};
-  const c = criarComercio({marcas: MARCAS_TESTE, economia, config: COMERCIO_TESTE});
+  const c = criarComercio({marcas: MARCAS_TESTE, economia, config: {...COMERCIO_TESTE, entregaNovaNoDiaSeguinte: false}});
   for (const m of c.propostaMes().marcas) for (const o of m.ofertas) c.desbloquear(o.ofertaId);
   const r = c.confirmarMes([{marcaId: 'panaflash', raridade: 'simples'}]);
   assert.equal(r.ok, true); assert.equal(r.contratos[0].estado, 'suspenso');
@@ -100,10 +100,10 @@ test('desbloqueio exigido para entrega; propostaMes mostra estado, preço, custo
   assert.equal(c.proximaTarefa().ofertaId, oid());
 });
 
-test('sincronização de expositores: só televisor, registro, remoção e remoção adiada com reserva', () => {
+test('sincronização de expositores: só estruturas de EXPOSITORES (3.11c: objeto fora da tabela é ignorado), registro, remoção e remoção adiada com reserva', () => {
   const {c} = nova();
   c.confirmarMes(todas('premium'));
-  c.sincronizarExpositores([tv('a'), tv('b', 'premium'), {objetoId: 'x', produtoId: 'sofa', versao: 'simples'}, {objetoId: 'y', produtoId: 'televisor', versao: 'inexistente'}]);
+  c.sincronizarExpositores([tv('a'), tv('b', 'premium'), {objetoId: 'x', estruturaId: 'mesa_decorativa', versao: 'simples'}, {objetoId: 'y', produtoId: 'televisor', versao: 'inexistente'}]);
   assert.equal(c.comercial('a'), true); assert.equal(c.comercial('b'), true);
   assert.equal(c.comercial('x'), false); assert.equal(c.comercial('y'), false);
   assert.equal(c.painel('a').capacidade, 15); assert.equal(c.painel('b').capacidade, 35);
@@ -352,7 +352,7 @@ test('estoqueFisico: só ofertas desbloqueadas e nomesCategorias opcional', () =
   const {c} = nova({desbloquear: false});
   assert.deepEqual(c.estoqueFisico().categorias, []);
   const economia = criarEconomia({saldoInicial: 5000000});
-  const c2 = criarComercio({marcas: MARCAS_TESTE, economia, config: {...COMERCIO_TESTE, nomesCategorias: {televisor: 'TVs'}}});
+  const c2 = criarComercio({marcas: MARCAS_TESTE, economia, config: {...COMERCIO_TESTE, entregaNovaNoDiaSeguinte: false, nomesCategorias: {televisor: 'TVs'}}});
   const o = c2.propostaMes().marcas[0].ofertas[0];
   assert.equal(c2.desbloquear(o.ofertaId).ok, true);
   const f = c2.estoqueFisico();

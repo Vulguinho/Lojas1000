@@ -1,28 +1,63 @@
-// Integrador comercial TESTE de televisores (Etapa 3.10). Reutiliza contratos, estoque e economia;
+// Integrador comercial TESTE (Etapas 3.10 e 3.11c). Reutiliza contratos, estoque e economia;
 // não cria relógio, caixa ou inventário próprios. Avança só por chamadas (abrirDia/fecharDia).
-import {criarContratos, mesDoDia, reputacaoValida, RARIDADES_COMERCIAIS} from './contratos.js';
+//
+// API FINAL (3.11c). Valores monetários em centavos inteiros; falhas retornam {ok:false, motivo, ...}.
+//   criarComercio({marcas, economia, config, expositores = EXPOSITORES, loteInaugural = LOTE_INAUGURAL})
+//     config: {ativo, reputacaoTeste, reposicao, nomesCategorias?, entregaNovaNoDiaSeguinte? (padrão true; false só em testes antigos)}.
+//     Produtos comerciais = todos os produtos das ofertas carregadas (config.produtosComerciais é ignorado).
+//   Calendário/contratos:
+//     dia(), mes(), proximoDia(), precisaConfirmar(), diaAberto()
+//     propostaMes()        -> {mes, reputacao, marcas:[{marcaId,nome,inaugural,preSelecionada,planos,ofertas}]}  (mês 1: inaugural pré-selecionada, mensalidade 0)
+//     confirmarMes(escolhas:[{marcaId,raridade}]) -> {ok, mes, contratos, mensalidadesCentavos}  (explícito; cobra 1x)
+//     desbloquear(ofertaId)
+//     propostaAvulsa()     -> {ok, dia, mes, primeiraEntregaDia, marcas:[{marcaId,nome,planos:[{raridade,ok,motivo?,mensalidadeCentavos,diasComEntrega,valorCentavos}]}]}  (marcas sem contrato ativo)
+//     contratarAvulso({marcaId, raridade}) -> {ok, contrato, valorCentavos, diasComEntrega} | {ok:false, motivo}  (cobra 1x; entrega a partir de proximoDia()+1)
+//     abrirDia()           -> {ok, dia, mes, entregas}   (dia 1: a marca inaugural entrega LOTE_INAUGURAL grátis em vez da cota)
+//     fecharDia()          -> {ok, relatorio}; relatorios()
+//   Expositores (objetos do registro da loja {objetoId, estruturaId, versao, produtosPermitidos?}; fora de EXPOSITORES = ignorado):
+//     sincronizarExpositores(objetos)   (mudança de `versao` = evolução sem liquidação, D-654)
+//     definirProdutosExpositor(objetoId, [produtoIds]) / produtosExpositor(objetoId)   (D-120; padrão: todos da categoria)
+//     comercial(objetoId), painel(objetoId)
+//     infoExpositor(estruturaId), custoExpositor(estruturaId, raridade), custoEvolucao(estruturaId, de, para)  (também exportados no módulo)
+//   Venda (NPC): podeAtender(objetoId, produtoId?), reservar(clienteId, objetoId, produtoId?), liberar, liberarAusentes, reservaDe, pagar(clienteId, pagamentoId)
+//   Reposição física: proximaTarefa(excluir?), concluirReposicao(tarefa), tarefasPendentes()
+//   Consulta: resumo() (ofertas com geral/expostas/gratuitas), estoqueFisico() (categorias -> itens {deposito, expostas, gratuitas})
+import {criarContratos, mesDoDia, reputacaoValida, RARIDADES_COMERCIAIS, nivelComercial} from './contratos.js';
 import {criarEstoque} from './estoque.js';
+import {EXPOSITORES, LOTE_INAUGURAL, NOMES_PRODUTOS} from '../dados/balanceamento-teste.js';
+
+export const infoExpositor = (estruturaId, tabela = EXPOSITORES) => tabela[estruturaId] ? structuredClone({id: estruturaId, ...tabela[estruturaId]}) : null;
+export const custoExpositor = (estruturaId, raridade, tabela = EXPOSITORES) => tabela[estruturaId]?.custoCentavos?.[raridade] ?? null;
+// D-654: evolução cobra apenas a diferença de custo entre raridades (nunca devolve; rebaixar = 0).
+export const custoEvolucao = (estruturaId, de, para, tabela = EXPOSITORES) => {
+  const a = custoExpositor(estruturaId, de, tabela), b = custoExpositor(estruturaId, para, tabela);
+  return a == null || b == null || nivelComercial(para) <= nivelComercial(de) ? null : b - a;
+};
 
 const copia = v => structuredClone(v);
 const falha = (motivo, extra = {}) => ({ok: false, motivo, ...extra});
 const soma = xs => xs.reduce((a, b) => a + b, 0);
 const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
-export function criarComercio({marcas, economia, config}) {
+export function criarComercio({marcas, economia, config, expositores: tabelaExpositores = EXPOSITORES, loteInaugural = LOTE_INAUGURAL}) {
   if (!economia?.registrar || !economia?.saldo) throw Error('Economia obrigatória');
   const cfg = config ?? {};
   const reputacao = cfg.reputacaoTeste ?? 2;
   if (!reputacaoValida(reputacao)) throw Error('reputacaoTeste inválida');
   const ativo = cfg.ativo !== false;
-  const produtos = new Set(cfg.produtosComerciais ?? ['televisor']);
 
   // Adaptador de cobrança: economia lança exceção em entrada inválida; aqui vira {ok:false}.
   const cobrar = m => { try { return economia.registrar(m); } catch { return {ok: false}; } };
-  const contratos = criarContratos({marcas, cobrar});
+  const contratos = criarContratos({marcas, cobrar, entregaNovaNoDiaSeguinte: cfg.entregaNovaNoDiaSeguinte !== false});
   const estoque = criarEstoque({contratos});
+  const produtos = new Set(contratos.ofertas().map(o => o.produtoId)); // multi-produto: todos os produtos das ofertas carregadas
+  // D-649: as ofertas Simples da marca inaugural (sem pagamento nem reputação) já nascem liberadas.
+  for (const o of contratos.ofertas()) if (o.inaugural && o.raridade === 'simples' && (o.requisitos?.pagamentoCentavos ?? 1) === 0) contratos.desbloquear(o.id, reputacao);
 
   let dia = 0, aberto = false, entregasAtuais = [], seqReserva = 0;
-  const expositores = new Map();          // objetoId -> raridade registrada
+  const expositores = new Map();          // objetoId -> {estruturaId, raridade}
+  const permitidos = new Map();           // objetoId -> produtos escolhidos (D-120); ausente = todos
+  let loteEntregue = false;               // D-649: lote inaugural é entregue uma única vez por partida
   const remocoesPendentes = new Set();    // objetoIds sumidos cuja remoção falhou (reserva ativa)
   const reservasCliente = new Map();      // clienteId -> {reservaId, ofertaId, objetoId, precoCentavos, custoCentavos}
   const pagamentosFeitos = new Map();     // pagamentoId -> {clienteId, recibo}
@@ -48,7 +83,7 @@ export function criarComercio({marcas, economia, config}) {
     return {mes: m, reputacao, teste: true, marcas: base.map(b => ({
       ...b,
       ofertas: ofertasComerciais().filter(o => o.marcaId === b.marcaId).map(o => ({
-        ofertaId: o.id, produtoId: o.produtoId, raridade: o.raridade, desbloqueada: liberadas.has(o.id),
+        ofertaId: o.id, produtoId: o.produtoId, nomeProduto: NOMES_PRODUTOS[o.produtoId] ?? o.produtoId, raridade: o.raridade, desbloqueada: liberadas.has(o.id),
         custoDesbloqueioCentavos: o.requisitos?.pagamentoCentavos ?? null, pagamentoCentavos: o.requisitos?.pagamentoCentavos ?? null,
         requisitos: copia(o.requisitos ?? null), cotaDiaria: o.cotaDiaria ?? null,
         precoCentavos: o.precoCentavos ?? null, custoCentavos: o.custoCentavos ?? null,
@@ -75,8 +110,14 @@ export function criarComercio({marcas, economia, config}) {
     if (aberto) return {ok: true, duplicado: true, dia, mes: mesDoDia(dia), entregas: copia(entregasAtuais)};
     if (precisaConfirmar()) return falha('confirmar_contratos');
     const d = dia + 1;
-    const r = estoque.iniciarDia({dia: d, reputacao});
+    // D-649: no dia 1 a marca inaugural entrega o lote gratuito (Simples) no lugar da cota; nunca repete.
+    let lotes = null;
+    if (d === 1 && !loteEntregue) {
+      for (const o of contratos.ofertas()) if (o.inaugural) (lotes ??= {})[o.id] = o.raridade === 'simples' ? (loteInaugural[o.produtoId] ?? 0) : 0;
+    }
+    const r = estoque.iniciarDia({dia: d, reputacao, lotes});
     if (!r.ok) return r;
+    if (d === 1) loteEntregue = true;
     dia = d; aberto = true; entregasAtuais = r.itens;
     return {ok: true, dia, mes: mesDoDia(dia), entregas: copia(entregasAtuais)};
   }
@@ -90,43 +131,65 @@ export function criarComercio({marcas, economia, config}) {
     }
     remocoesPendentes.add(id); return false;
   }
+  function estruturaDe(o) {
+    if (typeof o?.estruturaId === 'string' && tabelaExpositores[o.estruturaId]) return o.estruturaId;
+    if (o?.estruturaId) return null; // estrutura conhecida que não é expositor comercial: ignorar
+    // Compatibilidade com objetos antigos sem estruturaId (3.10): procura pelo produto.
+    return Object.keys(tabelaExpositores).find(k => tabelaExpositores[k].produtos.includes(o?.produtoId)) ?? null;
+  }
+  function registrarNovo(id, estruturaId, raridade, escolhidos) {
+    const info = tabelaExpositores[estruturaId];
+    const r = estoque.registrarExpositor({id, estruturaId, produtos: info.produtos, raridade, capacidades: info.capacidade});
+    if (!r.ok) return;
+    expositores.set(id, {estruturaId, raridade});
+    if (escolhidos) { permitidos.set(id, escolhidos); estoque.definirProdutosExpositor(id, escolhidos); }
+  }
   function sincronizarExpositores(objetos) {
     if (!ativo) return;
     const vistos = new Map();
     for (const o of objetos ?? []) {
-      if (produtos.has(o?.produtoId) && RARIDADES_COMERCIAIS.includes(o.versao) && typeof o.objetoId === 'string') vistos.set(o.objetoId, o.versao);
+      const estruturaId = estruturaDe(o);
+      if (estruturaId && RARIDADES_COMERCIAIS.includes(o.versao) && typeof o.objetoId === 'string')
+        vistos.set(o.objetoId, {estruturaId, raridade: o.versao, escolhidos: Array.isArray(o.produtosPermitidos) ? o.produtosPermitidos : null});
     }
-    for (const id of [...expositores.keys()]) {
-      if (!vistos.has(id)) tentarRemover(id);
-      else if (expositores.get(id) !== vistos.get(id)) { // versão mudou: troca se possível
-        if (tentarRemover(id)) { remocoesPendentes.delete(id); }
-      } else remocoesPendentes.delete(id);               // voltou a existir
+    for (const [id, atual] of [...expositores]) {
+      const v = vistos.get(id);
+      if (!v) { if (tentarRemover(id)) permitidos.delete(id); continue; }
+      remocoesPendentes.delete(id);                       // voltou a existir
+      if (v.estruturaId !== atual.estruturaId) { tentarRemover(id); continue; } // outra estrutura com o mesmo id: troca (raro)
+      if (v.raridade !== atual.raridade) {                // D-654: evolução sem liquidação; o expositor permanece
+        if (estoque.alterarRaridadeExpositor(id, v.raridade).ok) atual.raridade = v.raridade;
+      }
+      if (v.escolhidos) definirProdutosExpositor(id, v.escolhidos);
     }
-    for (const [id, raridade] of vistos) {
-      if (expositores.has(id)) continue;
-      const o = objetos.find(x => x.objetoId === id);
-      const r = estoque.registrarExpositor({id, produtoId: o.produtoId, raridade});
-      if (r.ok) expositores.set(id, raridade);
-    }
+    for (const [id, v] of vistos) if (!expositores.has(id)) registrarNovo(id, v.estruturaId, v.raridade, v.escolhidos);
   }
+  // D-120: o jogador escolhe quais produtos ficam na prateleira; padrão = todos os da categoria.
+  function definirProdutosExpositor(objetoId, produtoIds) {
+    if (!expositores.has(objetoId)) return falha('expositor_desconhecido');
+    const r = estoque.definirProdutosExpositor(objetoId, produtoIds);
+    if (r.ok) permitidos.set(objetoId, [...produtoIds]);
+    return r;
+  }
+  const produtosExpositor = id => expositores.has(id) ? {aceitos: [...(estoque.painelExpositor(id)?.categoria ?? [])], ativos: estoque.painelExpositor(id)?.produtos ?? []} : null;
   const comercial = id => expositores.has(id);
   const painel = id => expositores.has(id) ? estoque.painelExpositor(id) : null;
 
   // ---- Venda ----
-  function candidatas(objetoId) {
+  function candidatas(objetoId, produtoId = null) {
     const p = painel(objetoId);
     if (!p) return [];
-    return p.marcas.filter(m => m.livres > 0).map(m => {
+    return p.marcas.filter(m => m.livres > 0 && (produtoId == null || m.produtoId === produtoId)).map(m => {
       const o = contratos.oferta(m.ofertaId);
       return {ofertaId: o.id, marcaId: o.marcaId, lucro: precoEfetivo(o) - o.custoCentavos};
     });
   }
-  function podeAtender(objetoId) {
+  function podeAtender(objetoId, produtoId = null) {
     if (!comercial(objetoId)) return true; // legado
     if (!aberto || remocoesPendentes.has(objetoId)) return false;
-    return candidatas(objetoId).length > 0;
+    return candidatas(objetoId, produtoId).length > 0;
   }
-  function reservar(clienteId, objetoId) {
+  function reservar(clienteId, objetoId, produtoId = null) {
     if (typeof clienteId !== 'string' || !clienteId) return falha('cliente_invalido');
     if (!comercial(objetoId)) return falha('nao_comercial');
     if (!aberto) return falha('dia_fechado');
@@ -136,7 +199,7 @@ export function criarComercio({marcas, economia, config}) {
       if (antiga.objetoId === objetoId) return {ok: true, duplicada: true, reservaId: antiga.reservaId, ofertaId: antiga.ofertaId, precoCentavos: antiga.precoCentavos};
       liberar(clienteId);
     }
-    const c = candidatas(objetoId).sort((a, b) => b.lucro - a.lucro || cmp(a.marcaId, b.marcaId) || cmp(a.ofertaId, b.ofertaId))[0];
+    const c = candidatas(objetoId, produtoId).sort((a, b) => b.lucro - a.lucro || cmp(a.marcaId, b.marcaId) || cmp(a.ofertaId, b.ofertaId))[0];
     if (!c) return falha('sem_unidade_livre');
     const reservaId = 'res-' + clienteId + '-' + (++seqReserva);
     const r = estoque.reservar({id: reservaId, clienteId, expositorId: objetoId, ofertaId: c.ofertaId});
@@ -239,7 +302,7 @@ export function criarComercio({marcas, economia, config}) {
 
   function resumo() {
     const liberadas = desbloqueadas();
-    return {dia, mes: mes(), diaAberto: aberto, precisaConfirmar: precisaConfirmar(), reputacao, teste: true,
+    return {dia, mes: mes(), diaAberto: aberto, precisaConfirmar: precisaConfirmar(), reputacao, teste: true, loteInauguralEntregue: loteEntregue,
       saldoCentavos: economia.saldo(), contratos: copia(contratos.estado().contratos),
       ofertas: ofertasComerciais().map(o => ({...estoque.resumoOferta(o.id), marcaId: o.marcaId, nomeMarca: o.nomeMarca,
         produtoId: o.produtoId, raridade: o.raridade, precoCentavos: o.precoCentavos ?? null, custoCentavos: o.custoCentavos ?? null,
@@ -247,26 +310,53 @@ export function criarComercio({marcas, economia, config}) {
       expositores: [...expositores.keys()].map(id => estoque.painelExpositor(id))};
   }
 
-  // Estoque físico (depósito): somente leitura; saldo GERAL de estoque.js (não exposto). Nomes de categoria TESTE.
+  // ---- Contratos pagos desde o dia 1 (D-650) ----
+  // Contrato avulso: ativo agora; a 1ª entrega é sempre o dia seguinte ao dia da assinatura
+  // (dia aberto d -> d+1; dia ainda fechado N -> conta como assinado em N, entrega em N+1).
+  const primeiraEntregaAvulsa = () => proximoDia() + 1;
+  function propostaAvulsa() {
+    if (precisaConfirmar()) return falha('confirmar_contratos');
+    const m = mes(), primeira = primeiraEntregaAvulsa();
+    const ativas = new Set(contratos.estado().contratos.filter(c => c.estado === 'ativo').map(c => c.marcaId));
+    const base = contratos.propostaRenovacao(m, reputacao).filter(b => !ativas.has(b.marcaId));
+    return {ok: true, dia: proximoDia(), mes: m, primeiraEntregaDia: primeira, reputacao, teste: true,
+      marcas: base.map(b => ({marcaId: b.marcaId, nome: b.nome, inaugural: b.inaugural === true,
+        planos: RARIDADES_COMERCIAIS.map(r => contratos.planoAvulso(b.marcaId, r, m, reputacao, primeira))}))};
+  }
+  function contratarAvulso({marcaId, raridade} = {}) {
+    if (precisaConfirmar()) return falha('confirmar_contratos');
+    const r = contratos.contratarAvulso({mes: mes(), marcaId, raridade, reputacao, primeiraEntregaDia: primeiraEntregaAvulsa()});
+    if (r.ok && !r.duplicada) mensalidadesPorDia.set(proximoDia(), (mensalidadesPorDia.get(proximoDia()) ?? 0) + r.valorCentavos);
+    return r;
+  }
+
+  const estruturaDoProduto = produtoId => Object.values(tabelaExpositores).find(e => e.produtos.includes(produtoId));
+  // Estoque físico: depósito (geral), exposto e grátis por categoria > marca > raridade. Somente leitura.
   function estoqueFisico() {
-    const nomes = {televisor: 'Televisores', ...(cfg.nomesCategorias ?? {})};
+    const nomes = {...NOMES_PRODUTOS, ...(cfg.nomesCategorias ?? {})};
     const liberadas = desbloqueadas();
     const ordem = r => RARIDADES_COMERCIAIS.indexOf(r);
     const itens = ofertasComerciais().filter(o => liberadas.has(o.id)).map(o => {
       const r = estoque.resumoOferta(o.id);
       return {produtoId: o.produtoId, item: {ofertaId: o.id, marcaId: o.marcaId, nomeMarca: o.nomeMarca, raridade: o.raridade,
-        quantidade: r.geral, motivos: copia(r.motivos)}};
+        quantidade: r.geral, deposito: r.geral, expostas: r.expostas, gratuitas: r.gratuitas, motivos: copia(r.motivos)}};
     }).sort((a, b) => cmp(a.item.nomeMarca, b.item.nomeMarca) || cmp(a.item.marcaId, b.item.marcaId) ||
       ordem(a.item.raridade) - ordem(b.item.raridade));
     const porProduto = new Map();
     for (const {produtoId, item} of itens) { if (!porProduto.has(produtoId)) porProduto.set(produtoId, []); porProduto.get(produtoId).push(item); }
     const categorias = [...porProduto].map(([produtoId, its]) => ({produtoId, nome: nomes[produtoId] ?? produtoId,
-      totalUnidades: soma(its.map(i => i.quantidade)), itens: its}));
-    return {teste: true, dia, diaAberto: aberto, totalUnidades: soma(categorias.map(c => c.totalUnidades)), categorias};
+      grupo: estruturaDoProduto(produtoId)?.categoria === 'portateis' ? 'Portáteis' : (nomes[produtoId] ?? produtoId),
+      totalUnidades: soma(its.map(i => i.deposito)), totalDeposito: soma(its.map(i => i.deposito)),
+      totalExpostas: soma(its.map(i => i.expostas)), totalGratuitas: soma(its.map(i => i.gratuitas)), itens: its}));
+    return {teste: true, dia, diaAberto: aberto, totalUnidades: soma(categorias.map(c => c.totalDeposito)),
+      totalExpostas: soma(categorias.map(c => c.totalExpostas)), totalGratuitas: soma(categorias.map(c => c.totalGratuitas)), categorias};
   }
 
   return Object.freeze({dia: () => dia, mes, proximoDia, precisaConfirmar, propostaMes, desbloquear, confirmarMes,
     abrirDia, diaAberto: () => aberto, fecharDia, relatorios: () => copia(listaRelatorios),
+    propostaAvulsa, contratarAvulso, definirProdutosExpositor, produtosExpositor,
+    infoExpositor: id => infoExpositor(id, tabelaExpositores), custoExpositor: (id, r) => custoExpositor(id, r, tabelaExpositores),
+    custoEvolucao: (id, de, para) => custoEvolucao(id, de, para, tabelaExpositores),
     sincronizarExpositores, comercial, painel, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
     proximaTarefa, concluirReposicao, tarefasPendentes, resumo, estoqueFisico});
 }

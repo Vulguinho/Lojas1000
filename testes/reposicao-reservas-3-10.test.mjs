@@ -253,7 +253,7 @@ import {criarEconomia as _ce} from '../amostra2/js3d/economia.js';
 import {MARCAS_TESTE as _mt} from '../amostra2/dados/contratos-teste.js';
 import {criarReposicao as _cr} from '../amostra2/js3d/reposicao-fisica.js';
 test('3.10b reposição ignora prateleira sem acesso e abastece a acessível', () => {
-  const c = _cc({marcas: _mt, economia: _ce({saldoInicial: 5000000}), config: {ativo: true, reputacaoTeste: 2}});
+  const c = _cc({marcas: _mt, economia: _ce({saldoInicial: 5000000}), config: {ativo: true, reputacaoTeste: 2, entregaNovaNoDiaSeguinte: false}});
   for (const m of c.propostaMes().marcas) for (const o of m.ofertas) if (o.raridade === 'simples') c.desbloquear(o.ofertaId);
   c.sincronizarExpositores([{objetoId: 'a', produtoId: 'televisor', versao: 'simples'}, {objetoId: 'b', produtoId: 'televisor', versao: 'simples'}]);
   c.confirmarMes(c.propostaMes().marcas.map(m => ({marcaId: m.marcaId, raridade: 'simples'})));

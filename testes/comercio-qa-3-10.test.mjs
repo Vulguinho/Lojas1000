@@ -20,7 +20,7 @@ const tv = (objetoId, versao = 'simples') => ({objetoId, produtoId: 'televisor',
 const todas = r => ids.map(marcaId => ({marcaId, raridade: r}));
 function nova({saldo = 5000000, expositores = ['tv1'], versao = 'simples', escolhas = todas('simples'), abrir = true} = {}) {
   const economia = criarEconomia({saldoInicial: saldo});
-  const c = criarComercio({marcas: MARCAS_TESTE, economia, config: COMERCIO_TESTE});
+  const c = criarComercio({marcas: MARCAS_TESTE, economia, config: {...COMERCIO_TESTE, entregaNovaNoDiaSeguinte: false}});
   for (const m of c.propostaMes().marcas) for (const o of m.ofertas) assert.equal(c.desbloquear(o.ofertaId).ok, true);
   c.sincronizarExpositores(expositores.map(id => tv(id, versao)));
   const conf = c.confirmarMes(escolhas); assert.equal(conf.ok, true);

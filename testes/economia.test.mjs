@@ -48,13 +48,18 @@ test('fechamento calendário de dez dias, ativos, repetição e inativos',()=>{
  const r=criarRecrutamento({aoFecharMes:mes=>e.fecharMes(mes,ativos)});
  r.avancarDias(8);assert.equal(e.saldo(),1500000);
  r.avancarDia();assert.equal(e.saldo(),1500000);
- r.avancarDia();assert.equal(e.saldo(),1440000);
- e.fecharMes(1,4);assert.equal(e.saldo(),1440000);
- ativos=0;r.avancarMes();assert.equal(e.saldo(),1440000);
- ativos=4;r.avancarMes();assert.equal(e.saldo(),1320000);
+ r.avancarDia();assert.equal(e.saldo(),1470000); // D-648: 2 ativos = 1 paga (o 1º posto é grátis)
+ e.fecharMes(1,4);assert.equal(e.saldo(),1470000);
+ ativos=0;r.avancarMes();assert.equal(e.saldo(),1470000);
+ ativos=4;r.avancarMes();assert.equal(e.saldo(),1380000); // 3 pagas
+});
+test('D-648: só o 1º posto ativo é grátis; folha registra ativos e pagos',()=>{
+ const e=criarEconomia();
+ assert.deepEqual([e.fecharMes(1,1).centavos,e.fecharMes(2,3).centavos,e.fecharMes(3,0).centavos],[0,60000,0]);
+ assert.equal(e.fecharMes(2,3).pagos,2);assert.equal(e.saldo(),1440000);
 });
 test('salário sem saldo registra obrigação sem criar dívida ou cobrança dupla',()=>{
  const e=criarEconomia({saldoInicial:0});
- assert.equal(e.fecharMes(1,1).estado,'pendente_saldo');
- e.fecharMes(1,1);assert.equal(e.estado().folhas.length,1);assert.equal(e.saldo(),0);
+ assert.equal(e.fecharMes(1,2).estado,'pendente_saldo');
+ e.fecharMes(1,2);assert.equal(e.estado().folhas.length,1);assert.equal(e.saldo(),0);
 });

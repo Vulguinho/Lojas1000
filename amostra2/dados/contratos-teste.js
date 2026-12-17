@@ -1,3 +1,4 @@
+import {MARCA_INAUGURAL} from './balanceamento-teste.js';
 // Exclusivamente TESTE do núcleo comercial. Não utilizar estes valores como catálogo oficial.
 // As marcas são os exemplos de D-579; preços, custos, mensalidades, cotas e requisitos
 // abaixo foram escolhidos somente para exercitar invariantes do laboratório.
@@ -17,3 +18,5 @@ export const MARCAS_TESTE = ['panaflash','tgl','filcons'].map((id,i)=>({
   ofertas:[tv('simples',[10,7,5][i],100000,70000,0),
     tv('comum',10,140000,90000,1),tv('premium',15,200000,130000,2)],
 }));
+// 3.11c (D-649): conjunto usado pelo jogo = marca inaugural (primeiro item) + fabricantes TESTE de televisores.
+export const MARCAS_JOGO_TESTE = [structuredClone(MARCA_INAUGURAL), ...MARCAS_TESTE];

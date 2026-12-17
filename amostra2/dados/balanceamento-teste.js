@@ -1,0 +1,79 @@
+// BALANCEAMENTO TESTE da complementação da Etapa 3.11c. Dono: economia-comercial.
+// TODOS os valores abaixo são TESTE (proposta aguardando aprovação do responsável); nenhum é decisão do GDD,
+// exceto onde a decisão está citada. Valores em CENTAVOS inteiros. Nenhum outro módulo deve duplicar estes números.
+
+// D-327: dinheiro inicial R$ 15.000 (aberto para rebalanceamento, D-525/D-649).
+export const SALDO_INICIAL_CENTAVOS = 1500000;
+
+// D-648: equipe inicial gratuita (3 vendedores Simples 2-1-1-1 + operadora do 1º caixa), sem taxa e sem salário.
+export const EQUIPE_INICIAL = Object.freeze({vendedores: 3, status: '2-1-1-1', raridade: 'simples', salario: 0, taxa: 0, operadoraSalario: 0});
+
+// Nomes de exibição por produto (pt-BR, plural) e grupo de agrupamento na UI.
+export const NOMES_PRODUTOS = Object.freeze({
+  televisor: 'Televisores', sofa: 'Sofás', cafeteira: 'Cafeteiras', aspirador: 'Aspiradores', celular: 'Celulares',
+  ar_condicionado: 'Ar-condicionado', cama: 'Camas', lavadora: 'Lavadoras', refrigerador: 'Refrigeradores',
+  liquidificador: 'Liquidificadores', microondas: 'Micro-ondas',
+});
+
+// ---- Marca inaugural (D-649). Formato de MARCAS_TESTE (dados/contratos-teste.js). ----
+// Margem = (preço - custo) / preço. Simples ~8-10%; Comum ~15% (D-649: "um pouco maior").
+const req = (reputacaoMinima, pagamentoCentavos) => ({reputacaoMinima, marcos: [], pagamentoCentavos});
+const oferta = (produtoId, raridade, cota, preco, custo, reputacao, pagamento) => ({
+  produtoId, raridade, cotaDiaria: cota, precoCentavos: preco, custoCentavos: custo,
+  requisitos: req(reputacao, pagamento), reputacaoVendaMinima: reputacao,
+});
+export const MARCA_INAUGURAL = Object.freeze({
+  id: 'inaugural', nome: 'Casa Básica', teste: true, inaugural: true, // nome provisório
+  planos: {
+    // D-649/D-650: mensalidade do mês 1 = 0; demais meses TESTE.
+    simples: {mensalidadeCentavos: 10000, mensalidadeMes1Centavos: 0, reputacaoMinima: 0},
+    comum: {mensalidadeCentavos: 18000, reputacaoMinima: 1},
+  },
+  ofertas: [
+    // Simples: liberadas desde o início (pagamento 0, reputação 0). Margens: TV 8,9%, sofá 8,3%, cafeteira 8,0%, aspirador 8,0%.
+    oferta('televisor', 'simples', 8, 90000, 82000, 0, 0),
+    oferta('sofa', 'simples', 4, 60000, 55000, 0, 0),
+    oferta('cafeteira', 'simples', 8, 15000, 13800, 0, 0),
+    oferta('aspirador', 'simples', 6, 25000, 23000, 0, 0),
+    // Comum: liberáveis por requisitos (reputação + pagamento). Margens ~15%.
+    oferta('televisor', 'comum', 6, 120000, 102000, 1, 60000),
+    oferta('sofa', 'comum', 3, 80000, 68000, 1, 40000),
+    oferta('cafeteira', 'comum', 6, 20000, 17000, 1, 15000),
+    oferta('aspirador', 'comum', 4, 33000, 28000, 1, 20000),
+  ],
+});
+
+// Lote gratuito do dia 1 (unidades Simples; custo 0 na venda; uma única vez por partida).
+export const LOTE_INAUGURAL = Object.freeze({televisor: 6, sofa: 3, cafeteira: 6, aspirador: 4});
+
+// ---- Expositores e áreas de exposição direta (D-651). ----
+// w,h = tamanhos atuais da grade (não mudar). Capacidades: TV = D-581 (15/25/35); demais TESTE.
+// Exposição direta tem custo de implantação MAIOR (D-651). Evolução cobra a diferença entre raridades (custoEvolucao).
+const cap = (simples, comum, premium) => Object.freeze({simples, comum, premium});
+export const EXPOSITORES = Object.freeze({
+  setor_tv: Object.freeze({nome: 'Prateleira de TVs', categoria: 'televisor', produtos: ['televisor'], exposicaoDireta: false, w: 1, h: 2,
+    capacidade: cap(15, 25, 35), custoCentavos: cap(60000, 120000, 200000)}),
+  prateleira_portateis: Object.freeze({nome: 'Prateleira de portáteis', categoria: 'portateis', produtos: ['cafeteira', 'aspirador', 'liquidificador', 'microondas'],
+    exposicaoDireta: false, w: 1, h: 2, capacidade: cap(12, 18, 24), custoCentavos: cap(40000, 80000, 130000)}), // D-356 (1×2); capacidade TESTE
+  expositor_celulares: Object.freeze({nome: 'Expositor de celulares', categoria: 'celular', produtos: ['celular'], exposicaoDireta: false, w: 1, h: 1,
+    capacidade: cap(6, 10, 14), custoCentavos: cap(30000, 60000, 100000)}), // tamanho TESTE 1×1
+  expositor_ar: Object.freeze({nome: 'Expositor de ar-condicionado', categoria: 'ar_condicionado', produtos: ['ar_condicionado'], exposicaoDireta: false, w: 1, h: 2,
+    capacidade: cap(2, 3, 4), custoCentavos: cap(50000, 100000, 160000)}), // tamanho TESTE 1×2
+  // Exposição direta (sem prateleira), área reservada.
+  sofa: Object.freeze({nome: 'Área de sofás', categoria: 'sofa', produtos: ['sofa'], exposicaoDireta: true, w: 2, h: 3,
+    capacidade: cap(3, 4, 6), custoCentavos: cap(90000, 160000, 260000)}), // D-226 (2×3)
+  cama: Object.freeze({nome: 'Área de camas', categoria: 'cama', produtos: ['cama'], exposicaoDireta: true, w: 2, h: 3,
+    capacidade: cap(2, 3, 4), custoCentavos: cap(90000, 160000, 260000)}),
+  lavadora: Object.freeze({nome: 'Área de lavadoras', categoria: 'lavadora', produtos: ['lavadora'], exposicaoDireta: true, w: 2, h: 2,
+    capacidade: cap(2, 3, 4), custoCentavos: cap(80000, 150000, 240000)}),
+  setor_refrigerador: Object.freeze({nome: 'Área de refrigeradores', categoria: 'refrigerador', produtos: ['refrigerador'], exposicaoDireta: true, w: 1, h: 2,
+    capacidade: cap(3, 4, 5), custoCentavos: cap(100000, 180000, 280000)}), // D-225 (1×2)
+});
+
+// D-650 (TESTE, aguardando aprovação): contrato assinado no meio do mês custa mensalidade × dias com entrega / 10,
+// arredondado ao centavo (meio para cima); recusado se não houver dia com entrega no mês (ver contratos.valorAvulso).
+export const CONTRATO_AVULSO = Object.freeze({
+  regra: 'mensalidade × dias com entrega no mês / 10 (arredondado ao centavo)',
+  diasPorMes: 10, // D-211
+  recusaSemDiaComEntrega: true,
+});

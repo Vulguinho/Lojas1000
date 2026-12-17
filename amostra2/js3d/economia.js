@@ -1,6 +1,8 @@
 // D-327, D-400, D-504. Valores internos em centavos; sem receita estimada.
 export const CUSTOS_CAIXAS = [0, 100000, 250000, 500000];
 export const SALARIO_OPERADORA = 30000;
+// D-648: a operadora do 1º caixa (equipe inicial) não recebe salário; só os postos ATIVOS além do primeiro são pagos.
+export const POSTOS_SEM_SALARIO = 1;
 export function criarEconomia({saldoInicial = 1500000, precoOficial = () => null} = {}) {
   if (!Number.isSafeInteger(saldoInicial) || saldoInicial < 0) throw Error('Saldo inicial inválido');
   let saldo = saldoInicial;
@@ -74,9 +76,11 @@ export function criarEconomia({saldoInicial = 1500000, precoOficial = () => null
   function fecharMes(mes, ativos) {
     if(!Number.isSafeInteger(mes) || mes<1 || !Number.isInteger(ativos) || ativos<0 || ativos>4)throw Error('Folha inválida');
     if(folhas.has(mes))return copia(folhas.get(mes));
-    const centavos=ativos*SALARIO_OPERADORA;
+    // `ativos` = postos de caixa ativos (inclui o 1º, grátis: D-648). Cobra-se (ativos - 1) × salário.
+    const pagos=Math.max(0,ativos-POSTOS_SEM_SALARIO);
+    const centavos=pagos*SALARIO_OPERADORA;
     const r=registrar({id:'salarios-operadoras-mes-'+mes,origem:'salarios-operadoras',centavos,tipo:'despesa'});
-    const folha={mes,ativos,centavos,estado:r.ok?'paga':'pendente_saldo'};
+    const folha={mes,ativos,pagos,centavos,estado:r.ok?'paga':'pendente_saldo'};
     folhas.set(mes,folha);return copia(folha);
   }
   return {saldo:()=>saldo,registrar,comprarCaixa,registrarPagamento,fecharMes,programarDespesa,cobrarObrigacoes,
