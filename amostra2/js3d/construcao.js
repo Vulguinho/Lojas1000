@@ -64,7 +64,23 @@ function criarTextura(simbolo, corFundo) {
   return tex;
 }
 
-export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx, grupos = null }) {
+export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx, grupos = null, validarExtra = null }) {
+  // [3.11 D-357] validarExtra(ctx) → {ok, tiles?, motivo?}; opcional. Sem ela o comportamento é idêntico ao anterior.
+  let motivoInvalido = null;
+  const tilesExtra = new THREE.Group(); // tiles vermelhos extras (acessos tapados); reaproveitado
+  tilesExtra.visible = false; scene.add(tilesExtra);
+  function ocultarTilesExtra() { tilesExtra.visible = false; motivoInvalido = null; }
+  function pintarTilesExtra(tiles, mundo, baseY) {
+    while (tilesExtra.children.length < tiles.length) tilesExtra.add(criarTileMesh());
+    tilesExtra.scale.setScalar(mundo.escala);
+    tilesExtra.position.set(mundo.x - ativo.gradeAtual.x * mundo.escala, baseY, mundo.y - ativo.gradeAtual.y * mundo.escala);
+    tilesExtra.children.forEach((t, k) => {
+      t.visible = k < tiles.length;
+      if (k < tiles.length) { t.position.set(tiles[k].x + 0.5, 0.03, tiles[k].y + 0.5); t.material.color.set(0xe74c3c); }
+    });
+    tilesExtra.visible = tiles.length > 0;
+  }
+
   // [M5.2] o móvel construído vive no grupo do seu pavimento: herda a transformação e a ocultação do andar.
   // A grade é local ao piso, como a navegação. Só a prévia e os controles usam o mundo.
   const grupoDo = nome => (grupos && grupos[nome]) || null;
@@ -181,7 +197,12 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     const { def, rotacaoGraus } = ativo;
     const { w, h } = pegadaEfetiva(def, rotacaoGraus);
     const gradeCand = { x: gx, y: gy, w, h };
-    const valido = validar(gradeCand);
+    let valido = validar(gradeCand), extra = null;
+    if (valido && validarExtra) {
+      extra = validarExtra({ def, pavimento: pisoAtivoNome, grade: gradeCand, rotacaoGraus, objetoId: ativo.edicao ? ativo.edicao.entrada.objetoId : undefined });
+      if (extra && extra.ok === false) valido = false; else extra = null;
+    }
+    motivoInvalido = extra ? (extra.motivo || null) : null;
     const baseY = pisoAtivo().y;
     ativo.gradeAtual = gradeCand;
     ativo.valido = valido;
@@ -202,6 +223,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     // sobra de tiles (quando a pegada girada usa menos células que o total alocado — não acontece
     // aqui pois w*h não muda com a rotação de 90°, mas fica defensivo caso catálogo mude no futuro)
     for (; i < ativo.tilesGrupo.children.length; i++) ativo.tilesGrupo.children[i].visible = false;
+    if (extra && extra.tiles && extra.tiles.length) pintarTilesExtra(extra.tiles, mundo, baseY); else tilesExtra.visible = false;
     posicionarBotoes();
   }
 
@@ -359,6 +381,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   function confirmar() {
     if (!ativo || !ativo.valido) return false;
     if (ativo.edicao) return confirmarEdicao();
+    ocultarTilesExtra();
     const { def, gradeAtual, mesh, rotacaoGraus } = ativo;
     mesh.material.transparent = false;
     mesh.material.opacity = 1;
@@ -374,6 +397,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   }
 
   function cancelar() {
+    ocultarTilesExtra();
     if (!ativo) { ocultarBotoes(); return; }
     if (ativo.edicao) { // [M4.9] restaura EXATAMENTE posição, rotação e aparência originais; não toca registro nem navegação
       const { entrada, original } = ativo.edicao, m = entrada.mesh;
@@ -423,6 +447,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   function reaplicarEdicao() { if (ativo && ativo.edicao && ativo.gradeAtual) aplicarCentro(); }
 
   function confirmarEdicao() {
+    ocultarTilesExtra();
     const { def, gradeAtual, mesh, rotacaoGraus, edicao } = ativo;
     const { entrada, original } = edicao;
     const nomeDestino = pisoAtivoNome, nomeOrigem = original.nomePiso;
@@ -442,6 +467,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   // remoção definitiva (a página já pediu a 2ª confirmação ao jogador)
   function removerEditando() {
     if (!ativo || !ativo.edicao) return false;
+    ocultarTilesExtra();
     const { entrada, original } = ativo.edicao;
     const lista = listaPisos.find(p => p.nome === original.nomePiso).objetos, i = lista.indexOf(entrada);
     if (i >= 0) lista.splice(i, 1);
@@ -475,6 +501,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     get gradeAtual() { return ativo ? { ...ativo.gradeAtual } : null; },
     get malha() { return ativo ? ativo.mesh : null; }, // [3.10] leitura da malha da prévia (indicador de frente da prateleira de TV)
     get ativo() { return !!ativo; },
+    get motivoInvalido() { return ativo && !ativo.valido ? motivoInvalido : null; },
     get valido() { return !!ativo && ativo.valido; },
   };
 }

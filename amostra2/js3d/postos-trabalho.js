@@ -13,17 +13,23 @@ export function tilesDaFrente(grade, rotacaoGraus = 0) {
   return c;
 }
 
+// [3.11] candidatos a acesso (antes do filtro de andabilidade): TV = só a frente; demais = perímetro inteiro.
+export function tilesCandidatosAcesso(o) {
+  if (ESTRUTURAS_COM_FRENTE.has(o.estruturaId)) return tilesDaFrente(o.grade, o.rotacaoGraus ?? 0);
+  const { x, y, w, h } = o.grade, c = [];
+  for (let i = 0; i < w; i++) c.push({ x: x + i, y: y + h });
+  for (let j = 0; j < h; j++) c.push({ x: x - 1, y: y + j }, { x: x + w, y: y + j });
+  for (let i = 0; i < w; i++) c.push({ x: x + i, y: y - 1 });
+  return c;
+}
+// mesma regra de acessos() com o critério de "livre" injetável: livre(pavimento, x, y) → boolean
+export function tilesDeAcesso(o, livre) { return tilesCandidatosAcesso(o).filter(t => livre(o.pavimento, t.x, t.y)); }
+
 export function criarPostosTrabalho({ loja, objetos, tabela = POSTO_POR_ESTRUTURA }) {
   let postos = [];
   // tiles andáveis encostados na pegada do objeto (frente = sul primeiro; ordem determinística)
   function acessos(o) {
-    if (ESTRUTURAS_COM_FRENTE.has(o.estruturaId)) // só os tiles da frente; frente bloqueada = sem acessos (posto inacessível)
-      return tilesDaFrente(o.grade, o.rotacaoGraus ?? 0).filter(t => loja.andavelEstatico(o.pavimento, t.x, t.y) && !loja.emAreaProibida(o.pavimento, t.x, t.y));
-    const { x, y, w, h } = o.grade, c = [];
-    for (let i = 0; i < w; i++) c.push({ x: x + i, y: y + h });
-    for (let j = 0; j < h; j++) c.push({ x: x - 1, y: y + j }, { x: x + w, y: y + j });
-    for (let i = 0; i < w; i++) c.push({ x: x + i, y: y - 1 });
-    return c.filter(t => loja.andavelEstatico(o.pavimento, t.x, t.y) && !loja.emAreaProibida(o.pavimento, t.x, t.y));
+    return tilesDeAcesso(o, (pav, x, y) => loja.andavelEstatico(pav, x, y) && !loja.emAreaProibida(pav, x, y));
   }
   function sincronizar() {
     postos = [];
