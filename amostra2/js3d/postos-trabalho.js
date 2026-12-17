@@ -2,10 +2,23 @@
 // construído (não é uma tarefa). Derivado do registro de objetos; recalculado a cada construção/edição/remoção.
 import { POSTO_POR_ESTRUTURA } from '../dados/rotinas-trabalho.js';
 
+// Frente do expositor de TV (mesma convenção de estoque-visual-3d.js): rotação 0° = leste (+x da grade) e gira junto
+// (90° norte -y, 180° oeste -x, 270° sul +y). A pegada 1×2 já vem girada em `grade`, então a frente é sempre uma face longa.
+export const FRENTE_POR_ROTACAO = { 0: { dx: 1, dy: 0 }, 90: { dx: 0, dy: -1 }, 180: { dx: -1, dy: 0 }, 270: { dx: 0, dy: 1 } };
+const ESTRUTURAS_COM_FRENTE = new Set(['setor_tv']);
+export function tilesDaFrente(grade, rotacaoGraus = 0) {
+  const { x, y, w, h } = grade, f = FRENTE_POR_ROTACAO[((Math.round(rotacaoGraus / 90) % 4) + 4) % 4 * 90], c = [];
+  if (f.dx) for (let j = 0; j < h; j++) c.push({ x: f.dx > 0 ? x + w : x - 1, y: y + j });
+  else for (let i = 0; i < w; i++) c.push({ x: x + i, y: f.dy > 0 ? y + h : y - 1 });
+  return c;
+}
+
 export function criarPostosTrabalho({ loja, objetos, tabela = POSTO_POR_ESTRUTURA }) {
   let postos = [];
   // tiles andáveis encostados na pegada do objeto (frente = sul primeiro; ordem determinística)
   function acessos(o) {
+    if (ESTRUTURAS_COM_FRENTE.has(o.estruturaId)) // só os tiles da frente; frente bloqueada = sem acessos (posto inacessível)
+      return tilesDaFrente(o.grade, o.rotacaoGraus ?? 0).filter(t => loja.andavelEstatico(o.pavimento, t.x, t.y) && !loja.emAreaProibida(o.pavimento, t.x, t.y));
     const { x, y, w, h } = o.grade, c = [];
     for (let i = 0; i < w; i++) c.push({ x: x + i, y: y + h });
     for (let j = 0; j < h; j++) c.push({ x: x - 1, y: y + j }, { x: x + w, y: y + j });
