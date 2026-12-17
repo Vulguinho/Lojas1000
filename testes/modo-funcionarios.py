@@ -106,7 +106,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
                 cdp.send('Input.dispatchTouchEvent', dict(type='touchMove' if i else 'touchStart',
                     touchPoints=[dict(x=w/2+j*d,y=h/2,id=j+1) for j in [-1,1]]))
             cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
-            assert executar('t.frames(45);return [__construcaoRef.pisoAtivoNome,__camEstado.zoom]') == [piso,z]
+            # [3.11c, D-647] o zoom máximo passou de 2,6 para 5,2: a pinça de abertura agora vai além de 2,6 (antes ficava preso nele)
+            r = executar('t.frames(45);return [__construcaoRef.pisoAtivoNome,__camEstado.zoom]')
+            assert r == [piso, 1] if z == 1 else (r[0] == piso and 2.6 < r[1] <= p.evaluate('__zoomMax3D')), r
         az=p.evaluate('__camEstado.azimute')
         for i in range(5):
             cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',

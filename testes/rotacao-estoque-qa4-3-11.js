@@ -63,10 +63,11 @@
   ck(v.length()>0.4&&Math.abs(v.x/v.length()-dx)<0.05&&Math.abs(v.z/v.length()-dy)<0.05,'painel de frente da rot '+rot+' aponta para ('+dx+','+dy+'): '+JSON.stringify([v.x,v.z]));
   const tvs=[];mesh.traverse(o=>{if(o.userData&&o.userData.slot!==undefined&&o.parent&&o.parent.parent===mesh)tvs.push(o);});
   for(const tv of tvs){
-   const n=dirEmGrupo(tv,new S.T.Vector3(0,0,1)); // normal da tela (+z da TV)
+   const glb=!!tv.userData.glb; // [3.11c] TV do kit GLB: frente = +X local do modelo e a TV fica dentro da caixa lógica; placeholder: tela = +z local, fora da face
+   const n=dirEmGrupo(tv,glb?new S.T.Vector3(1,0,0):new S.T.Vector3(0,0,1)); // normal da tela
    ck(Math.abs(n.x-dx)<0.05&&Math.abs(n.z-dy)<0.05,'tela da TV na rot '+rot+' voltada para a frente ('+dx+','+dy+') mas é '+JSON.stringify([n.x,n.z]));
    const p=g.worldToLocal(tv.getWorldPosition(new S.T.Vector3())).sub(c);
-   ck(p.x*dx+p.z*dy>=0.5,'TV fora da face (não dentro do móvel) rot '+rot+': proj='+(p.x*dx+p.z*dy));
+   ck(glb?p.x*dx+p.z*dy>0:p.x*dx+p.z*dy>=0.5,'TV fora da face (não dentro do móvel) rot '+rot+': proj='+(p.x*dx+p.z*dy));
   }
   return tvs.length;
  }
