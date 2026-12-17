@@ -828,7 +828,7 @@ const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio });
 let acumComercioVisual = 0;
 // [3.10] estoque físico (depósito): painel próprio, aberto pelo botão Estoque do HUD ou tocando na sala do estoque (superior)
 const estoqueUI = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { if (hud3d) hud3d.marcarEstoque(a); } });
-criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => painelGestao.abrir('estoque', 'deposito'), // [3.11] painel de Gestão (o painel antigo fica nas ferramentas) funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
+criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => painelGestao.abrir('estoque', 'deposito'), /* [3.11] painel de Gestão; o antigo fica nas ferramentas */ funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
   bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || painelGestao?.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto() || mixApresentacao > 0.5) });
 // ---------- [3.11] experiência normal de jogo ----------
 const ARMAZ_DEV = 'lojas1000-ferramentas-dev';
@@ -841,26 +841,32 @@ const ORDEM_SECOES = { expediente: 5, setores: 10, funcionarios: 20, campanhas: 
 let painelGestao = null;
 painelGestao = criarPainelGestao({ raiz: document.getElementById('app'), aoMudar: aberto => { hud3d?.marcarConstruir(aberto); hud3d?.marcarEstoque(false); } });
 { const reg = painelGestao.registrar; painelGestao.registrar = s => reg({ ...s, ordem: ORDEM_SECOES[s.id] ?? s.ordem }); }
+// o laboratório (ferramenta de desenvolvimento) pode recriar o recrutamento: seções e barra leem sempre o atual
+const recAtual = new Proxy({}, { get: (_, k) => { const r = recrUI.api(), v = r[k]; return typeof v === 'function' ? v.bind(r) : v; } });
 const sincronizarEquipe = () => { const st = recrUI.api().estado(); funcLoja.sincronizar(st); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); };
 const expediente = criarExpediente({ fluxo: fluxoTeste, comercio, recrutamento: () => recrUI.api(), clientesPorDia: LABORATORIO_FLUXO_TESTE.totalInicial,
   aoEncerrar: ({ relatorio }) => { sincronizarEquipe(); if (relatorio) painelGestao.abrir('relatorios', 'dia', { dia: relatorio.dia }); } });
 painelGestao.registrar({ id: 'setores', titulo: 'Construir', icone: '🛠️', sub: () => 'Setores e produtos',
   aoEntrar: ctx => { ctx.fechar(); catalogoUI.abrir(); }, telas: { inicio: () => ({ html: '' }) } });
-registrarSecoesEquipe({ painel: painelGestao, recrutamento: recrUI.api(), expediente,
+registrarSecoesEquipe({ painel: painelGestao, recrutamento: recAtual, expediente,
   modoFuncionarios: { entrar: () => { const v = funcLoja.ocupantesRef().find(o => o.funcao === 'vendedor'); if (!v || !modoFunc.selecionar(v.contratadoId)) hud3d?.avisar('Nenhum vendedor na loja.'); } },
   aoMudar: sincronizarEquipe });
 registrarSecoesComercio({ painel: painelGestao, comercio, aoMudar: () => reavaliarRotinas() });
-painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub: () => 'Opções do protótipo',
+let toquesSobre = 0, toquesSobreT = 0;
+painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub: () => 'Sobre o protótipo',
   telas: { inicio: () => ({ titulo: 'Ajustes', html: grade([
-    card({ acao: 'dev', icone: '🧪', titulo: 'Ferramentas de desenvolvimento', sub: devLigado ? 'Ligadas — laboratórios visíveis' : 'Desligadas', destaque: devLigado }),
-    ...(devLigado ? [card({ acao: 'lab', icone: '🧫', titulo: 'Laboratório da equipe e do fluxo' }), card({ acao: 'cartas', icone: '🃏', titulo: 'Cartas de exemplo' }),
-      card({ acao: 'marcasdev', icone: '🗂️', titulo: 'Painel comercial técnico' })] : []) ]) }) },
+    card({ acao: 'sobre', icone: 'ℹ️', titulo: 'Lojas 1000', sub: 'Protótipo jogável · Amostra 2 3D' }),
+    // ferramentas de desenvolvimento: ocultas do jogador; aparecem com ?debug ou após 5 toques rápidos em "Lojas 1000"
+    ...(devLigado ? [card({ acao: 'dev', icone: '🧪', titulo: 'Ferramentas de desenvolvimento', sub: 'Ligadas — toque para desligar', destaque: true }),
+      card({ acao: 'lab', icone: '🧫', titulo: 'Laboratório da equipe e do fluxo' }), card({ acao: 'cartas', icone: '🃏', titulo: 'Cartas de exemplo' }),
+      card({ acao: 'marcasdev', icone: '🗂️', titulo: 'Painel comercial técnico' }), card({ acao: 'estoquedev', icone: '🧾', titulo: 'Estoque físico técnico' })] : []) ]) }) },
   acao: (n, d, ctx) => {
-    if (n === 'dev') { definirDev(!devLigado); return; }
+    if (n === 'sobre') { const t = performance.now(); toquesSobre = t - toquesSobreT < 1200 ? toquesSobre + 1 : 1; toquesSobreT = t; if (toquesSobre >= 5) { toquesSobre = 0; definirDev(true); ctx.avisar('Ferramentas de desenvolvimento ligadas.'); } return; }
+    if (n === 'dev') { definirDev(false); return; }
     ctx.fechar();
-    if (n === 'lab') recrUI.abrir(); else if (n === 'cartas') cartaUI.abrir?.() ?? cartaUI.alternar(); else if (n === 'marcasdev') marcasUI.abrir('contratos');
+    if (n === 'lab') recrUI.abrir(); else if (n === 'cartas') cartaUI.abrir(); else if (n === 'marcasdev') marcasUI.abrir('contratos'); else if (n === 'estoquedev') estoqueUI.abrir();
   } });
-const hudStatus = criarHudStatus({ raiz: document.getElementById('app'), expediente, economia, recrutamento: recrUI.api(), aoAbrirPainel: id => painelGestao.abrir(id) });
+const hudStatus = criarHudStatus({ raiz: document.getElementById('app'), expediente, economia, recrutamento: recAtual, aoAbrirPainel: id => painelGestao.abrir(id) });
 let acumHudStatus = 0;
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';

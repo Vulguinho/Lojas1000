@@ -32,14 +32,13 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,economia=null,
     };
     const paragrafo=texto=>{const p=document.createElement('p');p.textContent=texto;painel.append(p);};
     if(economia){paragrafo('Saldo disponível: '+moeda(economia.saldo()));
-      paragrafo('Sessão de testes: saldo e caixas reiniciam ao recarregar. Pagamentos sem produto e preço reais não geram receita.');
-      paragrafo('Salários no fechamento do mês de 10 dias. Calendário atual: controles de dias das campanhas.');
+      paragrafo('Salários pagos no fechamento de cada mês (10 dias).');
       if(economia.estado().folhas.some(f=>f.estado==='pendente_saldo'))paragrafo('Salário pendente: saldo insuficiente.');}
     if(mensagem)paragrafo(mensagem);
     if(pagina==='inicio'){botao('Contratar caixas','contratar');botao('Melhorias','melhorias');return;}
     botao('Voltar','inicio');
     if(pagina==='melhorias'){
-      paragrafo('Árvore de melhorias · estrutura provisória');
+      paragrafo('Árvore de melhorias');
       paragrafo('Bloqueada: faltam definições ou a melhoria anterior. Disponível: requisitos atendidos. Adquirida: aquisição já registrada.');
       for(const caminho of gestao.melhorias.resumo()){
         const h=document.createElement('h3');h.textContent=caminho.nome;painel.append(h);

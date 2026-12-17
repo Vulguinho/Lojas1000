@@ -41,7 +41,7 @@ export function criarExpediente({ fluxo, comercio, recrutamento = () => null, cl
     const rels = comercio.relatorios(), relatorio = rels.length > antes ? rels.at(-1) : null;
     const rec = recrutamento();
     let eventos = [];
-    if (rec) eventos = rec.avancarDia(); // campanhas revelam, candidatos expiram, salários no fim do mês
+    if (rec && relatorio) eventos = rec.avancarDia(); // só quando o dia comercial fechou: os dois calendários avançam juntos
     aoEncerrar({ relatorio, fechamento, eventos });
     return { ok: true, relatorio, eventos };
   }

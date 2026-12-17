@@ -60,8 +60,9 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
     try { const r = f(p.params ?? {}, ctxDe(s)); return { titulo: r.titulo ?? s.titulo, html: r.html }; }
     catch (e) { console.error(e); return { titulo: s.titulo, html: vazio('Não foi possível carregar esta tela.') }; }
   }
+  let tocando = false; // não refaz a tela entre pointerdown e click (o toque não se perde)
   function desenhar(forcar = false) {
-    if (!aberto) return;
+    if (!aberto || (!forcar && tocando)) return;
     const { titulo, html } = conteudo();
     const chave = titulo + '\u0000' + html;
     if (!forcar && chave === ultimoHtml) return;
@@ -94,6 +95,8 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
     desenhar(true);
   });
   document.addEventListener('keydown', e => { if (aberto && e.key === 'Escape') fechar(); });
+  fundo.addEventListener('pointerdown', () => { tocando = true; }, true);
+  for (const ev of ['pointerup', 'pointercancel']) fundo.addEventListener(ev, () => setTimeout(() => { tocando = false; }, 350), true);
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel'])
     fundo.addEventListener(ev, e => e.stopPropagation()); // gestos do painel não movem a câmera
 
