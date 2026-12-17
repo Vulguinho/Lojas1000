@@ -319,3 +319,44 @@ test('revisão: reserva de cliente ausente é liberada (liberarAusentes)', () =>
   assert.equal(c.reservaDe('cli-1'), null); assert.notEqual(c.reservaDe('cli-2'), null);
   assert.equal(c.painel('a').marcas.reduce((s, m) => s + m.reservadas, 0), 1);
 });
+
+test('estoqueFisico: saldo geral real, sem expostas, somente leitura', () => {
+  const {c} = nova();
+  const vazio = c.estoqueFisico();
+  assert.equal(vazio.teste, true);
+  assert.equal(vazio.totalUnidades, 0);
+  assert.equal(vazio.diaAberto, false);
+  c.confirmarMes(todas('simples'));
+  assert.equal(c.abrirDia().ok, true);
+  c.sincronizarExpositores([tv('e1')]);
+  const antes = c.estoqueFisico();
+  assert.deepEqual(c.estoqueFisico(), antes); // idempotente
+  const cat = antes.categorias.find(x => x.produtoId === 'televisor');
+  assert.equal(cat.nome, 'Televisores');
+  const geral = Object.fromEntries(c.resumo().ofertas.map(o => [o.ofertaId, o.geral]));
+  for (const i of cat.itens) assert.equal(i.quantidade, geral[i.ofertaId]);
+  assert.equal(cat.totalUnidades, cat.itens.reduce((a, i) => a + i.quantidade, 0));
+  assert.equal(antes.totalUnidades, cat.totalUnidades);
+  assert.equal(antes.dia, c.dia());
+  const ord = ['simples', 'comum', 'premium'];
+  for (let k = 1; k < cat.itens.length; k++) {
+    const a = cat.itens[k - 1], b = cat.itens[k];
+    assert.ok(a.nomeMarca < b.nomeMarca || (a.nomeMarca === b.nomeMarca && ord.indexOf(a.raridade) <= ord.indexOf(b.raridade)));
+  }
+  // reposição move do depósito para o expositor: total físico diminui
+  const t = c.proximaTarefa();
+  if (t) { assert.equal(c.concluirReposicao(t).ok, true); assert.ok(c.estoqueFisico().totalUnidades < antes.totalUnidades); }
+});
+
+test('estoqueFisico: só ofertas desbloqueadas e nomesCategorias opcional', () => {
+  const {c} = nova({desbloquear: false});
+  assert.deepEqual(c.estoqueFisico().categorias, []);
+  const economia = criarEconomia({saldoInicial: 5000000});
+  const c2 = criarComercio({marcas: MARCAS_TESTE, economia, config: {...COMERCIO_TESTE, nomesCategorias: {televisor: 'TVs'}}});
+  const o = c2.propostaMes().marcas[0].ofertas[0];
+  assert.equal(c2.desbloquear(o.ofertaId).ok, true);
+  const f = c2.estoqueFisico();
+  assert.equal(f.categorias[0].nome, 'TVs');
+  assert.equal(f.categorias[0].itens.length, 1);
+  assert.equal(f.categorias[0].itens[0].quantidade, 0);
+});

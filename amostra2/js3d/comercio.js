@@ -247,8 +247,26 @@ export function criarComercio({marcas, economia, config}) {
       expositores: [...expositores.keys()].map(id => estoque.painelExpositor(id))};
   }
 
+  // Estoque físico (depósito): somente leitura; saldo GERAL de estoque.js (não exposto). Nomes de categoria TESTE.
+  function estoqueFisico() {
+    const nomes = {televisor: 'Televisores', ...(cfg.nomesCategorias ?? {})};
+    const liberadas = desbloqueadas();
+    const ordem = r => RARIDADES_COMERCIAIS.indexOf(r);
+    const itens = ofertasComerciais().filter(o => liberadas.has(o.id)).map(o => {
+      const r = estoque.resumoOferta(o.id);
+      return {produtoId: o.produtoId, item: {ofertaId: o.id, marcaId: o.marcaId, nomeMarca: o.nomeMarca, raridade: o.raridade,
+        quantidade: r.geral, motivos: copia(r.motivos)}};
+    }).sort((a, b) => cmp(a.item.nomeMarca, b.item.nomeMarca) || cmp(a.item.marcaId, b.item.marcaId) ||
+      ordem(a.item.raridade) - ordem(b.item.raridade));
+    const porProduto = new Map();
+    for (const {produtoId, item} of itens) { if (!porProduto.has(produtoId)) porProduto.set(produtoId, []); porProduto.get(produtoId).push(item); }
+    const categorias = [...porProduto].map(([produtoId, its]) => ({produtoId, nome: nomes[produtoId] ?? produtoId,
+      totalUnidades: soma(its.map(i => i.quantidade)), itens: its}));
+    return {teste: true, dia, diaAberto: aberto, totalUnidades: soma(categorias.map(c => c.totalUnidades)), categorias};
+  }
+
   return Object.freeze({dia: () => dia, mes, proximoDia, precisaConfirmar, propostaMes, desbloquear, confirmarMes,
     abrirDia, diaAberto: () => aberto, fecharDia, relatorios: () => copia(listaRelatorios),
     sincronizarExpositores, comercial, painel, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
-    proximaTarefa, concluirReposicao, tarefasPendentes, resumo});
+    proximaTarefa, concluirReposicao, tarefasPendentes, resumo, estoqueFisico});
 }
