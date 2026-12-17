@@ -1,5 +1,31 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 17/12/2026 — Complementação da Etapa 3.11 (Claude, equipe de agentes)
+
+**Branch:** `feat/complementacao-3-11` (a partir de `feat/hud-gestao-3-11` `360a6d3`). Não mesclada à main. Etapa 3.12 não iniciada. Aguarda validação do responsável no celular.
+**GDD:** D-647 a D-656 registradas na branch `gdd/d-646-horizontal` (rebaseada sobre a main atual), com notas 🔄 nas decisões afetadas e nas regras vigentes; histórico preservado. Aplicar na main depende de autorização.
+
+### Implementado
+- **Zoom (D-647):** máximo 2,6 → 5,2 (TESTE, 2×); troca magnética de pavimento, pinça, arraste e "Ver loja" preservados; HUD e botões flutuantes não crescem.
+- **Equipe inicial (D-648):** causa dos vendedores ausentes: `recrutamento.js` começava vazio e nada concedia a equipe. Agora `concederEquipeInicial()` dá 3 vendedores Simples 2-1-1-1 (taxa 0, salário 0, uma vez por partida, idempotente); a operadora do 1º caixa (D-503) não paga salário (`economia.fecharMes` cobra só os postos além do 1º).
+- **Marca inaugural (D-649):** "Casa Básica" (nome provisório) com TV, sofá, cafeteira e aspirador Simples (margem ~8–9%) e Comum liberáveis (~15%); contrato do mês 1 garantido e gratuito; lote grátis no dia 1, uma vez (unidades grátis vendidas primeiro, CMV 0). Confirmado o mês 1, o dia comercial 1 começa na preparação (lote no depósito antes do 1º expediente).
+- **Contratos pagos desde o dia 1 (D-650):** Marcas → Contratar fabricante: valor = mensalidade × dias com entrega / 10, cobrado uma vez; 1ª entrega no dia seguinte; sem entrega antecipada nem duplicada.
+- **Expositores (D-651):** categoria Expositores no catálogo (prateleira de TVs, de portáteis, expositor de celulares 1×1 e de ar-condicionado 1×2 — tamanhos TESTE); áreas de exposição direta (sofá, cama, lavadora, refrigerador) com custo maior; compra e evolução cobradas do saldo; construção recusada sem saldo ou sem fabricante que venda o produto. GLBs do kit 02 (D-656) na prateleira de TV e nas TVs.
+- **Movimentação real (D-652), compatibilidade progressiva (D-653) e evolução sem liquidação (D-654)** no `estoque.js`/`comercio.js`; liquidações preservadas intactas.
+- **Tutorial do Sr. Lima (D-655):** 9 passos no jogo real (`tutorial-lima.js`), com ações que abrem as telas certas; "Pular passo"/"Pular tutorial"; passo de contratos pagos é manual (não obriga a gastar).
+- **Modo legado:** `?debug` e `?semequipeinicial` mantêm o cenário da 3.10 (sem equipe/tutorial, construção sem cobrança, comércio só de TV com as marcas TESTE) para as suítes antigas. O jogo normal é o que o jogador vê sem parâmetros.
+
+### Validação
+- Node: 383/383.
+- Navegador, 7 resoluções horizontais: 33 suítes exit=0 (regressão anterior + zoom-d647, catalogo-expositores, glb-expositores, tutorial-lima e **partida-nova-3-11c**: partida sem debug com equipe, tutorial completo, lote, compra de expositor e área, conservação depósito/exposto, contrato pago com entrega no dia 2 e cobrança única, evolução sem liquidação).
+- Revisão independente (revisor-gdd): sem bloqueadores; importantes corrigidos (dia da entrega, passo manual, construção sem fabricante, regras vigentes do GDD).
+
+### Pendências / limites
+- Balanceamento (dados/balanceamento-teste.js) é proposta TESTE aguardando aprovação.
+- Reposição continua sem viagem ao depósito (como na 3.10). Liquidificador e micro-ondas ainda não existem no catálogo.
+- Nomes das cartas iniciais vêm do elenco de exemplo (não há elenco oficial).
+- Celular e ar-condicionado: expositores existem, mas nenhuma fabricante vende ainda (construção recusada com aviso).
+
 ## 17/12/2026 — Etapa 3.11 · jogo normal, HUD de Gestão, D-357 e D-646 (Claude, equipe de agentes)
 
 **Branch:** `feat/hud-gestao-3-11` (a partir de `feat/comercio-tvs-3-10` `13fb5df`). Não mesclada à main. GDD: D-646 registrada na branch `gdd/d-646-horizontal` (aplicar na main depende de autorização do responsável).
