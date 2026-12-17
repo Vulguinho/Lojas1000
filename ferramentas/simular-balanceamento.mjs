@@ -71,7 +71,7 @@ function simular({compra, clientes}) {
     }
     const resumoFim = c.resumo();
     const rel = c.fecharDia().relatorio;
-    if (d % 10 === 0) economia.fecharMes(d / 10, 1); // 3.11d: o 1º posto também paga R$ 300/mês
+    if (d % 10 === 0) { economia.fecharMes(d / 10, 1); /* D-661: 1º caixa paga R$ 300/mês */ for (let v = 1; v <= 3; v++) economia.registrar({ id: `salario-vendedor-inicial-${v}-mes-${d / 10}`, origem: 'salario-vendedor', centavos: 30000, tipo: 'despesa' }); } // e os 3 vendedores iniciais
     // requisitos de contrato atingidos ao fim do dia (ignora 'plano anterior' e reputação, ver cabeçalho)
     for (const m of MARCAS_JOGO_TESTE) if (!m.inaugural) for (const r of ['simples', 'comum', 'premium']) {
       const k = m.id + ':' + r;

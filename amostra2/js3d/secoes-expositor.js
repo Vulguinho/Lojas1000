@@ -53,7 +53,7 @@ export function registrarSecaoExpositor({ painel, info, evoluir, saldo = () => n
     acao: (nome, dados, ctx) => {
       if (nome !== 'evoluir') return;
       const r = evoluir(dados.id) || { ok: true };
-      ctx.avisar(r.ok === false ? (r.motivo || 'Não foi possível evoluir agora.') : 'Evoluído com sucesso.');
+      if (r.ok === false) ctx.avisar(r.motivo || 'Não foi possível evoluir agora.'); // o sucesso já é avisado pela HUD
       aoMudar(dados.id);
     },
   });

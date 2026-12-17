@@ -30,6 +30,7 @@ export function montarPassosLima(ganchos = {}, textos = PASSOS_LIMA_TEXTOS) {
     const passo = { id: t.id, texto: t.texto, tom: t.tom ?? 'neutro', concluido: g.concluido ?? (() => false), manual: g.manual ?? (t.manual === true || !g.concluido) };
     if (g.destaque ?? t.destaque) passo.destaque = g.destaque ?? t.destaque;
     if (g.permitir) passo.permitir = g.permitir; // D-657: o que pode ser tocado na etapa (o resto fica bloqueado)
+    if (g.rolar) passo.rolar = g.rolar;
     if (typeof g.executar === 'function' && t.rotuloAcao) passo.acao = { rotulo: t.rotuloAcao, executar: g.executar };
     return passo;
   });

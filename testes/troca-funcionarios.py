@@ -22,7 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
         p.add_init_script("const real=Math.random;Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
-        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
         p.evaluate(teste)
 
         p.evaluate('''()=>{

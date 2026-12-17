@@ -20,7 +20,7 @@ export const custoExpositor = (estruturaId, raridade, dados = EXPOSITORES) => da
 export const capacidadeExpositor = (estruturaId, raridade, dados = EXPOSITORES) => dados[estruturaId]?.capacidade?.[raridade] ?? null;
 // próxima raridade (simples → comum → premium) ou null
 export const proximaRaridade = r => RARIDADES_ORDEM[RARIDADES_ORDEM.indexOf(r) + 1] ?? null;
-// custo da evolução = diferença de custo entre as raridades (D-654: sem liquidação, sem desconto)
+// custo da evolução = custo de construção da raridade de destino (D-658; D-654: sem liquidação, sem desconto)
 export function custoEvolucao(estruturaId, de, para, dados = EXPOSITORES) {
   const a = custoExpositor(estruturaId, de, dados), b = custoExpositor(estruturaId, para, dados);
   return a == null || b == null || RARIDADES_ORDEM.indexOf(para) <= RARIDADES_ORDEM.indexOf(de) ? null : b; // D-658: custa o mesmo que construir na raridade de destino

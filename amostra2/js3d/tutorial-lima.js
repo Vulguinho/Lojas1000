@@ -2,7 +2,7 @@
 // Cada passo = { id, texto, tom?:'neutro'|'bravo', acao?:{rotulo, executar()}, concluido():bool, destaque?:seletorCSS, manual?:bool }.
 // O tutorial avança sozinho quando `concluido()` fica verdadeiro (verificado em `atualizar()`, chamada pelo laço do jogo).
 // D-657 (tutorial guiado): `destaque` (seletor CSS, lista de seletores ou função → elementos) recebe brilho pulsante; `permitir`
-// (lista de seletores) define o que pode ser tocado na etapa — todo o resto é bloqueado (captura de pointer/touch/mouse/click/wheel)
+// (lista de seletores) acrescenta o que pode ser tocado além do próprio destaque (sempre tocável); `rolar` libera só a rolagem — todo o resto é bloqueado (captura de pointer/touch/mouse/click/wheel)
 // e o balão "chama" o jogador. Não há "pular passo": só avança fazendo a ação (passos manuais têm "Entendi"). Ao concluir ou sair
 // do tutorial (confirmação em dois toques), o bloqueio é removido e tudo volta ao normal.
 // API: criarTutorialLima({raiz, passos, aoConcluir, armazenamento?, chave?}) → {iniciar, estado, pular, avancar, atualizar, reiniciar}
@@ -24,8 +24,12 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
     if (!alvo || !(alvo instanceof Element)) return true;
     if (el && el.contains(alvo)) return true;
     if (alvo.closest?.('#avisoOrientacao, .ao-raiz')) return true; // aviso de girar o aparelho tem prioridade própria
-    const lista = passo()?.permitir ?? [];
-    return lista.some(sel => { try { return !!alvo.closest(sel); } catch { return false; } });
+    if (marcados.some(n => n === alvo || n.contains(alvo))) return true; // o que está destacado é sempre tocável
+    const p = passo(), lista = p?.permitir ?? [];
+    if (lista.some(sel => { try { return !!alvo.closest(sel); } catch { return false; } })) return true;
+    // `rolar`: áreas onde só arrastar/rolar é livre (toques em botões e cartões continuam bloqueados)
+    const interativo = alvo.closest('button,a,input,select,label,[data-ir],[data-acao],[role="button"]');
+    return !interativo && (p?.rolar ?? []).some(sel => { try { return !!alvo.closest(sel); } catch { return false; } });
   }
   function filtro(ev) {
     if (!ativo || permitido(ev.target)) return;

@@ -31,7 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         erros = []
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
-        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
         p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"')
         p.evaluate('()=>{for(let i=0;i<5;i++)passo()}')
         pts = p.evaluate(PONTOS); assert pts
