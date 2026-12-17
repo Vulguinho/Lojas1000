@@ -1,5 +1,28 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 17/12/2026 — Etapa 3.11 · jogo normal, HUD de Gestão, D-357 e D-646 (Claude, equipe de agentes)
+
+**Branch:** `feat/hud-gestao-3-11` (a partir de `feat/comercio-tvs-3-10` `13fb5df`). Não mesclada à main. GDD: D-646 registrada na branch `gdd/d-646-horizontal` (aplicar na main depende de autorização do responsável).
+
+### Implementado
+- **D-357 (mecanicas-npcs):** `js3d/validacao-acessos.js` (`verificarAcessos`) + gancho `validarExtra` em `construcao.js`: na construção, arraste, giro, edição e troca de pavimento, a posição que deixa um expositor sem nenhum tile de acesso (o próprio candidato — TV só pela frente — ou outro expositor do pavimento que tinha acesso) fica inválida, os tiles afetados aparecem em vermelho e Confirmar mostra o motivo. Objetos que não são expositores não exigem acesso, mas não podem tapar o de um expositor. Limite: verifica existência de tile de acesso, não um caminho até a entrada (P-43).
+- **Experiência normal de jogo (coordenador):** botões "Cartas (teste)", "Campanhas (teste)" e "MARCAS" e os painéis técnicos saem da interface do jogador; ficam em **Ajustes → Ferramentas de desenvolvimento** (aparecem com `?debug` ou 5 toques rápidos em "Lojas 1000" em Ajustes; escolha salva no aparelho). Textos técnicos/TESTE removidos da gestão dos caixas. Comum/Premium do catálogo seguem bloqueados; nada de eventos/reputação simulados.
+- **Painel de Gestão (núcleo do coordenador + seções dos agentes):** `painel-gestao.js` (telas que se substituem, Voltar/Fechar padronizados — D-130; cards no estilo do catálogo). Seções: Expediente, Construir (abre o catálogo), Funcionários, Campanhas, Marcas, Estoque (Depósito/Prateleiras), Relatórios, Ajustes. **Construir** abre o painel (D-321); **Estoque** → Estoque; **+ Vendedor** → Campanhas; **+ Caixa** → gestão dos caixas; toque na sala do estoque → Estoque/Depósito.
+- **Barra superior (`hud-status.js`):** Dia/Mês, saldo, equipe e um botão principal: Abrir loja / Encerrar dia / Contratos do mês.
+- **Expediente (`expediente.js`):** um dia = turno de 210 s (TESTE; D-203 prevê 5 min) com 12 compradores (referência 3.7). Abrir exige os contratos do mês (D-520); Encerrar só após a saída dos clientes; fecha o dia comercial, abre o relatório e avança o calendário da equipe **junto** (mês de 10 dias, D-211). Todo turno com contratos confirmados é um dia comercial (antes: só com TV).
+- **Cobrança (autorizada em 17/12):** no jogo, campanhas e contratações descontam do saldo com os valores provisórios atuais (modo "jogo" do recrutamento); o laboratório mantém o modo "TESTE sem cobrança". Valores continuam provisórios.
+- **D-646 — só horizontal:** `aviso-orientacao.js` + `orientacao3d.css` (tela "Gire o aparelho" na vertical, bloqueia toques; tenta travar a orientação). Matriz de regressão trocada para 7 resoluções horizontais: 844×390, 640×360, 932×430, 740×360, 1280×800, 1024×768, 1180×820 (AGENTS.md atualizado). Adaptação das janelas à horizontal: ver entrega.
+
+### Validação
+- Node: ver entrega (343+ testes, incluindo `expediente-3-11`, `validacao-acessos-3-11`).
+- Navegador: ver entrega (regressão completa na matriz horizontal).
+- Revisão independente (revisor-gdd): 1 bloqueador (cobrança) resolvido por decisão do responsável; itens importantes corrigidos em `6934b37`.
+
+### Pendências
+- Aplicar D-646 na main (branch `gdd/d-646-horizontal`).
+- D-357 sem verificação de caminho até a entrada.
+- Seção Ajustes e o expediente manual são decisões de interface do protótipo (registrar no GDD se aprovadas).
+
 ## 17/12/2026 — Etapa 3.10 · comércio TESTE de televisores integrado à Amostra 2 3D (Claude, equipe de agentes)
 
 **Branch:** `feat/comercio-tvs-3-10` (a partir de `config/equipe-agentes` `c09a136` = 3.9 `3053ae2` + configuração dos agentes). Não mesclada à main. GDD oficial: main, até D-645 (não alterado).
