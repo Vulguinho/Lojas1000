@@ -78,7 +78,7 @@
   .pg-aviso{bottom:8px;font-size:13px;padding:6px 10px}
 }
 
-/* D-659: abas de fabricantes na tela Marcas (rolagem horizontal) */
-#painelGestao .pg-abas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;scrollbar-width:thin}
+/* D-659: abas de fabricantes na tela Marcas (quebram em linhas: sem rolagem lateral) */
+#painelGestao .pg-abas{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%;box-sizing:border-box;padding:2px 0 8px;margin-bottom:4px}
 #painelGestao .pg-aba{flex:none;min-height:40px;padding:4px 12px;border:2px solid #1f4f9c;border-radius:20px;background:#fffaf0;color:#1f2a3d;font:700 13px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 #painelGestao .pg-aba.on{background:#1f4f9c;border-color:#1f4f9c;color:#fff}

@@ -65,7 +65,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
     if (!m) return vazio('Fabricante não encontrada.');
     const c = ativos.get(id), sel = rascunho.get(id) ?? null, dia = ler('resumo', {}).dia ?? 0;
     const av = ler('propostaAvulsa', null), mAv = (av?.marcas ?? []).find(x => x.marcaId === id);
-    let h = linhas([['Contrato do mês', c ? `${escHtml(ESTADO[c.estado] || c.estado)}${c.raridade ? ' · ' + escHtml(rot(c.raridade)) : ''}${c.primeiraEntregaDia > dia ? ` · entrega no dia ${c.primeiraEntregaDia}` : ''}` : 'Sem contrato']]);
+    let h = pc('Contrato do mês: ' + (c ? `${ESTADO[c.estado] || c.estado}${c.raridade ? ' · ' + rot(c.raridade) : ''}${c.primeiraEntregaDia > Math.max(dia, 1) ? ` · entrega a partir do dia ${c.primeiraEntregaDia}` : ''}` : 'sem contrato'));
     h += secao(precisa ? 'Contratos · mês ' + prop.mes : 'Contratos') + grade((m.planos ?? []).map(p => {
       const pend = (p.requisitos ?? []).filter(r => !r.ok).map(r => r.rotulo);
       if (p.bloqueado) return card({ ir: 'requisitos', params: { marca: id, rar: p.raridade }, icone: '🔒', titulo: rot(p.raridade), sub: 'Falta: ' + (pend.join(' · ') || 'requisitos') });
