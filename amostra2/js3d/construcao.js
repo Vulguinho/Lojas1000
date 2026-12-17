@@ -473,6 +473,7 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
     get rotacaoGraus() { return ativo ? ativo.rotacaoGraus : null; },
     get gradeMundo() { return gradeMundo(); },
     get gradeAtual() { return ativo ? { ...ativo.gradeAtual } : null; },
+    get malha() { return ativo ? ativo.mesh : null; }, // [3.10] leitura da malha da prévia (indicador de frente da prateleira de TV)
     get ativo() { return !!ativo; },
     get valido() { return !!ativo && ativo.valido; },
   };

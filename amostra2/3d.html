@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/edicao3d.css">
 <link rel="stylesheet" href="css/modo-funcionarios.css">
 <link rel="stylesheet" href="css/marcas3d.css">
+<link rel="stylesheet" href="css/estoque-fisico3d.css">
 </head>
 <body>
 <div id="app">
@@ -79,6 +80,8 @@ import { MARCAS_TESTE } from './dados/contratos-teste.js';
 import { criarReposicao } from './js3d/reposicao-fisica.js';
 import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
 import { criarMarcasUI } from './js3d/marcas-ui.js';
+import { criarEstoqueFisicoUI } from './js3d/estoque-fisico-ui.js';
+import { criarToqueEstoque } from './js3d/toque-estoque.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -420,6 +423,7 @@ function iniciarConstrucao(def) {
   defConstrucao = def;
   precisaEnquadrar = true;
   construcao.iniciar(def);
+  if ((def.estruturaId || def.tipo) === 'setor_tv' && construcao.malha) estoqueVisual.marcarFrente(construcao.malha); // [3.10] frente visível antes de confirmar
   if (!inspecao || inspecao.fase === 'retorno') {
     // pose inicial = câmera exatamente como está (nada se move até o jogador soltar o móvel)
     inspecao = { fase: 'construcao', poseAlvo: camEstado.alvo.clone(), poseZoom: camEstado.zoom, zoomRef: camEstado.zoom, tween: null };
@@ -779,7 +783,7 @@ const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, refeitorio: re
 const gestaoCaixasUI=criarGestaoCaixasUI({
   raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,economia,
   funcionarioNoPonto:(pt,viewport)=>func3d.selecionarNoPonto(pt,cam,funcLoja.ocupantesRef(),viewport),
-  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || marcasUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || marcasUI.aberto() || estoqueUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   aoMudar:()=>{funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();}
 });
 modoFunc = criarModoFuncionarios({
@@ -789,7 +793,7 @@ modoFunc = criarModoFuncionarios({
   clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
   aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
   recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
-  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || marcasUI.aberto() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || marcasUI.aberto() || estoqueUI.aberto() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   mudarPiso: pav => {
     const mix = pav === 'terreo' ? 1 : 0;
     mixApresentacao = mix;
@@ -804,11 +808,16 @@ if (new URLSearchParams(location.search).has('debug')) criarControlesCaixasTeste
 const marcasUI = criarMarcasUI({ raiz: document.getElementById('app'), comercio, aoMudar: () => { reavaliarRotinas(); } });
 const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio });
 let acumComercioVisual = 0;
+// [3.10] estoque físico (depósito): painel próprio, aberto pelo botão Estoque do HUD ou tocando na sala do estoque (superior)
+const estoqueUI = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { if (hud3d) hud3d.marcarEstoque(a); } });
+criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => estoqueUI.abrir(),
+  bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto() || mixApresentacao > 0.5) });
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
 document.getElementById('app').appendChild(bCamp);
 hud3d = criarHud3D({
+  aoEstoque: () => estoqueUI.alternar(),
   aoConstruir: MODO_DEBUG ? null : (btn => catalogoUI.alternar(btn)),
   raiz: document.getElementById('app'),
   catalogo: CATALOGO_LOJA,
@@ -860,7 +869,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
-    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); } // [3.10]
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
   }
   fluxoTeste.verificarSaidas();
@@ -959,7 +968,7 @@ window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
 window.__caminhadaTesteRef = caminhadaTeste;
-window.__comercioRef = comercio; window.__reposicaoRef = reposicao; window.__marcasUIRef = marcasUI; window.__estoqueVisualRef = estoqueVisual; window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
+window.__comercioRef = comercio; window.__estoqueUIRef = estoqueUI; window.__reposicaoRef = reposicao; window.__marcasUIRef = marcasUI; window.__estoqueVisualRef = estoqueVisual; window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };
