@@ -209,6 +209,17 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
             } else m.posicao = novo;
           }
         }
+        // atendimento: se o integrante começa a OSCILAR (passo atual inverte o anterior — separação mínima × parede/canto), ou já
+        // chegou ao lugar, fica PARADO até o fim da negociação (inclui a 2ª chance). O grupo não anda durante a conversa (3.8).
+        if (vend && !m.transito) {
+          const ant = m.ultimoPasso, dx = m.posicao.x - (m.posAnt?.x ?? m.posicao.x), dy = m.posicao.y - (m.posAnt?.y ?? m.posicao.y);
+          if (m.fixoAtend && m.fixoAtend.pav === m.pavimento) m.posicao = { x: m.fixoAtend.x, y: m.fixoAtend.y };
+          else if ((emFormacao && Math.hypot(m.posicao.x - T.x, m.posicao.y - T.y) < 0.05) || (ant && dx * ant.x + dy * ant.y < -1e-4))
+            m.fixoAtend = { pav: m.pavimento, x: m.posicao.x, y: m.posicao.y };
+          m.ultimoPasso = { x: dx, y: dy };
+          const fx = vend.posicao.x - m.posicao.x, fy = vend.posicao.y - m.posicao.y; if (fx || fy) m.direcao = { dx: fx, dy: fy };
+        } else { m.fixoAtend = null; m.ultimoPasso = null; }
+        m.posAnt = { x: m.posicao.x, y: m.posicao.y };
         m.emFormacao = emFormacao; m.alvoDbg = emFormacao ? { x: T.x, y: T.y } : null;
         if (!o && m.s >= g.sFinal - 0.02 && Math.hypot(m.posicao.x - a.x, m.posicao.y - a.y) < 0.3) { g.membros.splice(mi, 1); acomp.splice(acomp.indexOf(m), 1); } // chegou à saída: sai com o comprador
       }
