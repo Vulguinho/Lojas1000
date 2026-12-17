@@ -47,7 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             ok(r and r['w'] > 0, f'{tag} {nome}: ausente'); ok(r['x'] >= 0 and r['y'] >= 0 and r['x'] + r['w'] <= w + 1 and r['y'] + r['h'] <= h + 1, f'{tag} {nome}: fora da tela {r}')
             p.touchscreen.tap(r['x'] + r['w'] / 2, r['y'] + r['h'] / 2); p.wait_for_timeout(150); passos(2)
         def tocar_texto(sel, inicio, nome):
-            i = ev('([s,t])=>[...document.querySelectorAll(s)].findIndex(e=>e.offsetParent&&e.innerText.trim().startsWith(t))', [sel, inicio])
+            i = ev('([s,t])=>[...document.querySelectorAll(s)].findIndex(e=>e.offsetParent&&(e.innerText.trim().startsWith(t)||(e.querySelector("b")?.innerText.trim().startsWith(t))))', [sel, inicio])
             ok(i >= 0, f'{tag} {nome}: "{inicio}" ausente em {sel}')
             ev('([s,i])=>document.querySelectorAll(s)[i].setAttribute("data-alvo-pn","1")', [sel, i])
             tocar_sel('[data-alvo-pn]', nome); ev('()=>document.querySelector("[data-alvo-pn]")?.removeAttribute("data-alvo-pn")')
@@ -115,8 +115,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ok(saldo() == s2 - val and val > 0, f'{tag} cobrança avulsa {s2 - saldo()} != {val}')
         pana = lambda: sum(i['deposito'] + i['expostas'] for c in fis()['categorias'] for i in c['itens'] if i['marcaId'] == 'panaflash')
         ok(pana() == 0, f'{tag} Panaflash entregou no dia 1')
+        # a linha Simples da Panaflash precisa ser desbloqueada (regra existente da 3.10)
+        ev('(()=>{for(const m of __comercioRef.propostaMes().marcas)for(const o of m.ofertas)if(m.marcaId==="panaflash"&&o.raridade==="simples")__comercioRef.desbloquear(o.ofertaId)})()')
+        s2 = saldo(); ok(pana() == 0, f'{tag} Panaflash entregou no dia 1 após desbloqueio')
         r = ev('__comercioRef.contratarAvulso({marcaId:"panaflash",raridade:"simples"})'); ok(not r['ok'] or r.get('duplicada'), f'{tag} segundo contrato {r}')
-        ok(saldo() == s2 - val, f'{tag} cobrança duplicada')
+        ok(saldo() == s2, f'{tag} cobrança duplicada')
         ok(tut()['passoId'] == 'primeiro-expediente', f'{tag} {tut()}'); ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 7) abrir o primeiro expediente pelo Sr. Lima
@@ -133,11 +136,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ok(fis()['totalGratuitas'] <= 19, f'{tag} lote grátis repetiu')
 
         # 9) evolução sem liquidação: Comum autorizada, unidades e preços preservados, capacidade maior, visual imediato
-        ev('(()=>{for(const m of __comercioRef.propostaMes().marcas)for(const o of m.ofertas)if(o.marcaId==="inaugural"&&o.produtoId==="televisor"&&o.raridade==="comum")__comercioRef.desbloquear(o.ofertaId)})()')
+        ev('(()=>{for(const m of __comercioRef.propostaMes().marcas)for(const o of m.ofertas)if(m.marcaId==="inaugural"&&o.produtoId==="televisor"&&o.raridade==="comum")__comercioRef.desbloquear(o.ofertaId)})()')
         e0 = ev(f'__comercioRef.painel({json.dumps(tv)})'); pr0 = ev('__comercioRef.resumo().ofertas.map(o=>[o.ofertaId,o.precoCentavos])')
         ok(ev('__ganchosCatalogo.podeConstruirRaridade("setor_tv","comum")'), f'{tag} Comum não liberou')
-        s3 = saldo(); r = ev(f'__ganchosCatalogo.aoEvoluir({json.dumps(tv)},"comum")'); ok(r['ok'], f'{tag} evoluir {r}')
-        ev(f'(()=>{{__amostra2_3d.lojaConstruida.definirVersao({json.dumps(tv)},"comum")}})()'); tick(6)
+        ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
+        s3 = saldo(); ev(f'__q.editar({json.dumps(tv)})'); passos(2)
+        be = ev('__q.barraEdicao()'); ok(be['evoluir'] and not be['evoluirDesab'], f'{tag} barra {be}')
+        tocar_sel('#barraEdicao .ed-evoluir', 'Evoluir'); tick(6)
+        ok(ev(f'__q.visual({json.dumps(tv)})')['modelo'] == 'expositor_tv_comum', f'{tag} visual não evoluiu v={ev(f"__q.versao({json.dumps(tv)})")} gasto={s3-saldo()} aviso={ev("document.querySelector(\"#aviso3d,.hud-aviso,.aviso\")?.innerText")}')
         e1 = ev(f'__comercioRef.painel({json.dumps(tv)})')
         ok(e1['raridade'] == 'comum' and e1['expostas'] == e0['expostas'] and e1['capacidade'] > e0['capacidade'], f'{tag} evolução {e0} -> {e1}')
         ok(ev('__comercioRef.resumo().ofertas.map(o=>[o.ofertaId,o.precoCentavos])') == pr0, f'{tag} preço mudou na evolução')
