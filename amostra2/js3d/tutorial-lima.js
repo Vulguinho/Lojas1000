@@ -1,0 +1,114 @@
+// Lojas 1000 — Complementação 3.11 (D-092, D-389, D-655): componente do tutorial do Sr. Lima. SÓ interface: não conhece o jogo.
+// Cada passo = { id, texto, tom?:'neutro'|'bravo', acao?:{rotulo, executar()}, concluido():bool, destaque?:seletorCSS, manual?:bool }.
+// O tutorial avança sozinho quando `concluido()` fica verdadeiro (verificado em `atualizar()`, chamada pelo laço do jogo) e NUNCA bloqueia
+// o jogo: o contêiner ignora toques, só o balão os recebe; "Pular tutorial" sempre existe.
+// API: criarTutorialLima({raiz, passos, aoConcluir, armazenamento?, chave?}) → {iniciar, estado, pular, avancar, atualizar, reiniciar}
+//  - iniciar(): mostra o balão no passo salvo (ou no 1º). Devolve false se já foi concluído/pulado (armazenamento) ou se não há passos.
+//  - atualizar(): avança enquanto o passo atual estiver concluído; reaplica o destaque. Seguro para chamar a cada quadro.
+//  - avancar(): vai ao próximo passo manualmente (ao fim, conclui). pular(): encerra. reiniciar(): apaga o progresso salvo e recomeça.
+//  - aoConcluir({pulado, passosConcluidos}) é chamado uma única vez.
+// `armazenamento` (opcional) = { getItem, setItem, removeItem? } (ex.: localStorage); sem ele, o estado vive só na memória.
+const CHAVE_PADRAO = 'lojas1000-tutorial-lima';
+const LIMITE_CASCATA = 20;
+
+export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, armazenamento = null, chave = CHAVE_PADRAO } = {}) {
+  if (!raiz) throw new Error('raiz obrigatória');
+  let el = null, ativo = false, finalizado = false, pulado = false, indice = 0, recolhido = false, avisado = false;
+  const feitos = new Set();
+  let marcados = [];
+
+  const ler = () => { try { const s = armazenamento?.getItem(chave); return s ? JSON.parse(s) : null; } catch { return null; } };
+  const gravar = () => { try { armazenamento?.setItem(chave, JSON.stringify({ indice, finalizado, pulado, feitos: [...feitos] })); } catch { /* sem armazenamento */ } };
+  const seguro = (fn, padrao = false) => { try { return fn() ?? padrao; } catch { return padrao; } };
+  const passo = () => passos[indice] ?? null;
+
+  function montar() {
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'tutorialLima'; el.className = 'tl-raiz'; el.hidden = true;
+    el.innerHTML = `<div class="tl-balao" role="status" aria-live="polite">
+      <div class="tl-rosto" aria-hidden="true"><i class="tl-cabelo"></i></div>
+      <div class="tl-corpo">
+        <div class="tl-topo"><b class="tl-nome">Sr. Lima</b><span class="tl-prog"></span><button type="button" class="tl-recolher" aria-label="Recolher balão" data-tl="recolher">–</button></div>
+        <p class="tl-texto"></p>
+        <div class="tl-botoes">
+          <button type="button" class="tl-acao" data-tl="acao" hidden></button>
+          <button type="button" class="tl-ok" data-tl="ok" hidden>Entendi</button>
+          <button type="button" class="tl-link" data-tl="passo">Pular passo</button>
+          <button type="button" class="tl-link" data-tl="pular">Pular tutorial</button>
+        </div>
+      </div></div>`;
+    raiz.appendChild(el);
+    el.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-tl]'); if (!b) return;
+      const a = b.dataset.tl;
+      if (a === 'acao') { const p = passo(); if (p?.acao?.executar) seguro(() => p.acao.executar()); desenhar(); atualizar(); }
+      else if (a === 'ok' || a === 'passo') avancar();
+      else if (a === 'pular') pular();
+      else if (a === 'recolher') { recolhido = !recolhido; desenhar(); }
+    });
+  }
+  function limparDestaque() { for (const n of marcados) n.classList.remove('tl-destaque'); marcados = []; }
+  function destacar() {
+    limparDestaque();
+    const sel = passo()?.destaque; if (!sel || !ativo) return;
+    try { marcados = [...document.querySelectorAll(sel)]; } catch { marcados = []; }
+    for (const n of marcados) n.classList.add('tl-destaque');
+  }
+  function desenhar() {
+    if (!el) return;
+    el.hidden = !ativo;
+    if (!ativo) { limparDestaque(); return; }
+    const p = passo(); if (!p) return;
+    const balao = el.querySelector('.tl-balao');
+    balao.classList.toggle('tl-bravo', p.tom === 'bravo');
+    balao.classList.toggle('tl-recolhido', recolhido);
+    el.querySelector('.tl-texto').textContent = p.texto ?? '';
+    el.querySelector('.tl-prog').textContent = `${indice + 1}/${passos.length}`;
+    const bAcao = el.querySelector('[data-tl="acao"]'), bOk = el.querySelector('[data-tl="ok"]');
+    bAcao.hidden = !p.acao; if (p.acao) bAcao.textContent = p.acao.rotulo ?? 'Mostrar';
+    bOk.hidden = !(p.manual === true);
+    el.querySelector('.tl-recolher').textContent = recolhido ? '+' : '–';
+    destacar();
+  }
+  function encerrar(foiPulado) {
+    if (finalizado) return;
+    finalizado = true; pulado = !!foiPulado; ativo = false; gravar(); desenhar();
+    aoConcluir({ pulado, passosConcluidos: [...feitos] });
+  }
+  function irPara(i) {
+    if (i >= passos.length) { encerrar(false); return; }
+    indice = i; gravar(); desenhar();
+  }
+  function avancar() {
+    if (!ativo) return false;
+    const p = passo(); if (p) feitos.add(p.id);
+    irPara(indice + 1); return true;
+  }
+  function pular() { if (finalizado) return false; encerrar(true); return true; }
+  function atualizar() {
+    if (!ativo) return;
+    for (let n = 0; n < LIMITE_CASCATA && ativo; n++) {
+      const p = passo(); if (!p) break;
+      if (p.manual === true || !seguro(() => p.concluido?.())) break;
+      feitos.add(p.id); irPara(indice + 1);
+    }
+    if (ativo) destacar();
+  }
+  function iniciar() {
+    if (!passos.length) return false;
+    const salvo = ler();
+    if (salvo?.finalizado) { finalizado = true; pulado = !!salvo.pulado; return false; }
+    if (salvo) { indice = Math.min(Math.max(0, salvo.indice | 0), passos.length - 1); (salvo.feitos ?? []).forEach(id => feitos.add(id)); }
+    finalizado = false; ativo = true; montar(); desenhar(); atualizar();
+    return true;
+  }
+  function reiniciar() {
+    try { armazenamento?.removeItem?.(chave); } catch { /* ignora */ }
+    feitos.clear(); indice = 0; finalizado = false; pulado = false; recolhido = false; ativo = false;
+    return iniciar();
+  }
+  const estado = () => ({ ativo, finalizado, pulado, indice, total: passos.length, passoId: passo()?.id ?? null, texto: passo()?.texto ?? null,
+    tom: passo()?.tom ?? 'neutro', concluidos: [...feitos], recolhido });
+  return { iniciar, estado, pular, avancar, atualizar, reiniciar };
+}
