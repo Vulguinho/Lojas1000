@@ -1,5 +1,26 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 17/12/2026 — Ajustes 2 da Etapa 3.11 (3.11d) (Claude, equipe de agentes)
+
+**Branch:** `feat/complementacao-3-11` (continua). Não mesclada à main; Etapa 3.12 não iniciada; aguarda validação no celular.
+**GDD:** D-657 a D-662 na branch `gdd/d-646-horizontal`, com notas 🔄 em D-648, D-651, D-655, D-251, D-352, D-382, D-385, D-504.
+
+### Implementado
+- **Tutorial guiado (D-657):** destaque pulsante no próximo toque; tudo fora da etapa fica bloqueado (o destacado, fechar janelas, rolar e, nas obras, a cena continuam livres); não há "pular passo", só avança com a ação; ao terminar, o bloqueio sai. "Pular tutorial" continua, com confirmação em dois toques.
+- **Painel do expositor (D-658):** toque curto em prateleira, expositor ou área direta abre nome/categoria, raridade, depósito, expostas, capacidade, próxima raridade, custo e requisitos, com "Evoluir". Evolução custa o valor de construção da raridade de destino (catálogo, barra de edição e painel).
+- **Marcas por fabricante (D-659):** uma aba por fabricante (Casa Básica, Panaflash, TGL, Filcons, KING, Samzurb, Mimdia, LV, Pamponic), cada uma só com seus contratos e linhas.
+- **Progressão de contratos (D-660):** requisitos por plano (reputação, vendas, vendas por produto, faturamento acumulado, marcos, plano anterior) com estatísticas acumuladas no comércio; bloqueados com 🔒, "Falta: …" e tela de requisitos. No início: Casa Básica (garantida) e Panaflash Simples. Valores TESTE em `dados/contratos-teste.js`.
+- **Salários (D-661):** equipe inicial com contratação grátis e salário normal de R$ 300/mês (vendedores pela folha do recrutamento; 1º caixa pela folha dos caixas).
+- **Indicador de frente (D-662):** seta no piso durante construção/edição de expositores e áreas, gira junto, some ao confirmar.
+
+### Validação
+- Node: 394/394. Navegador: ver entrega (matriz de 7 resoluções).
+- Revisão independente: sem bloqueadores; importantes corrigidos (bloqueio por etapa mais estreito, painel não prende no tutorial, histórico de D-661).
+
+### Pendências
+- Valores de fabricantes, requisitos e preços: proposta TESTE aguardando aprovação.
+- Confirmar se "Pular tutorial" (2 toques) deve existir.
+
 ## 17/12/2026 — Complementação da Etapa 3.11 (Claude, equipe de agentes)
 
 **Branch:** `feat/complementacao-3-11` (a partir de `feat/hud-gestao-3-11` `360a6d3`). Não mesclada à main. Etapa 3.12 não iniciada. Aguarda validação do responsável no celular.
