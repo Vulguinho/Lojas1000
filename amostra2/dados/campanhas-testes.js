@@ -1,6 +1,7 @@
 // ⚠ VALORES DE TESTE — NÃO OFICIAIS (M4.3). Servem só para exercitar a mecânica das campanhas.
 // Custos são ILUSTRATIVOS e inventados para teste. Prazos 5/3/1 dias e validade de 2 dias foram apenas
-// "sugeridos para teste" no GDD (D-467). Nada aqui é decisão de balanceamento nem deve ir para o jogo.
+// "sugeridos para teste" no GDD (D-467). Nada aqui é decisão de balanceamento. 3.11 (autorizado em 17/12/2026): o modo "jogo"
+// usa estes valores provisórios COBRANDO do saldo; o modo "teste" do laboratório não cobra.
 import { CONFIG_OFICIAL } from './campanhas-recrutamento.js';
 export const VALORES_TESTE = {
   validadeOfertaDias: 2,

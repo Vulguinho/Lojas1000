@@ -78,6 +78,10 @@ export function criarRecrutamentoUI({ raiz, caminhadaTeste = null, espontaneas =
     // 'teste' mantém o laboratório antigo sem cobrança. Os valores continuam provisórios (não são balanceamento final).
     cfg = teste ? { ...configComValoresTeste(), teste: modo === 'teste' } : CONFIG_OFICIAL;
     cfgC = teste ? { ...contratacaoComValoresTeste(), teste: modo === 'teste' } : CONTRATACAO_OFICIAL;
+    if (modo === 'jogo') { // a Lendária tem salário/taxa FICTÍCIOS no laboratório: no jogo ficam "A definir" (sem contratação), como no oficial
+      cfgC = { ...cfgC, salarioPorRaridade: { ...cfgC.salarioPorRaridade, lendaria: CONTRATACAO_OFICIAL.salarioPorRaridade.lendaria ?? null },
+        taxaPorRaridade: { ...cfgC.taxaPorRaridade, lendaria: CONTRATACAO_OFICIAL.taxaPorRaridade.lendaria ?? null } };
+    }
     rec = criarRecrutamento({ economia, estado:anterior, aoFecharMes, config: cfg, pesos: teste ? PESOS_TESTE : null, contratacao: cfgC });
     rec.definirHumorAleatorio(!!q('.rc-humor')?.checked);
     log = []; q('.rc-msg').textContent = '';

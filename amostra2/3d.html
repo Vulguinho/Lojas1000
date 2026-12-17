@@ -838,7 +838,7 @@ const ARMAZ_DEV = 'lojas1000-ferramentas-dev';
 const lerDev = () => { try { return localStorage.getItem(ARMAZ_DEV) === '1'; } catch { return false; } };
 let devLigado = MODO_DEBUG || lerDev();
 function ferramentasDev() { return devLigado; }
-function definirDev(v) { devLigado = !!v; try { localStorage.setItem(ARMAZ_DEV, v ? '1' : '0'); } catch {} document.getElementById('app').classList.toggle('ferramentas-dev', devLigado); }
+function definirDev(v) { devLigado = !!v; if (!devLigado) { const sel = document.querySelector('.rc-dados'); if (sel && sel.value !== 'jogo') { sel.value = 'jogo'; sel.dispatchEvent(new Event('change')); } } try { localStorage.setItem(ARMAZ_DEV, v ? '1' : '0'); } catch {} document.getElementById('app').classList.toggle('ferramentas-dev', devLigado); }
 document.getElementById('app').classList.toggle('ferramentas-dev', devLigado);
 const ORDEM_SECOES = { expediente: 5, setores: 10, funcionarios: 20, campanhas: 30, marcas: 40, estoque: 50, relatorios: 60, ajustes: 90 };
 let painelGestao = null;
@@ -870,7 +870,13 @@ painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub:
     if (n === 'lab') recrUI.abrir(); else if (n === 'cartas') cartaUI.abrir(); else if (n === 'marcasdev') marcasUI.abrir('contratos'); else if (n === 'estoquedev') estoqueUI.abrir();
   } });
 // [D-646] jogo exclusivamente horizontal: na vertical, tela pedindo para girar o aparelho
-const avisoOrientacao = criarAvisoOrientacao({ raiz: document.body });
+let pausadoPelaOrientacao = false;
+const avisoOrientacao = criarAvisoOrientacao({ raiz: document.body, aoMudar: vertical => {
+  // na vertical o tempo do expediente para (clientes, estamina, turno) e volta ao girar para a horizontal
+  const e = fluxoTeste.resumo().estado;
+  if (vertical && e === 'executando') { fluxoTeste.alternarPausa(); pausadoPelaOrientacao = true; }
+  else if (!vertical && pausadoPelaOrientacao) { if (fluxoTeste.resumo().estado === 'pausado') fluxoTeste.alternarPausa(); pausadoPelaOrientacao = false; }
+} });
 window.__avisoOrientacaoRef = avisoOrientacao;
 const hudStatus = criarHudStatus({ raiz: document.getElementById('app'), expediente, economia, recrutamento: recAtual, aoAbrirPainel: id => painelGestao.abrir(id) });
 let acumHudStatus = 0;

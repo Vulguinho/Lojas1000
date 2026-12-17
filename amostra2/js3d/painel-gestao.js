@@ -76,11 +76,11 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
   function abrir(secaoId = null, tela = 'inicio', params = {}) {
     pilha = [];
     if (secaoId && secaoDe(secaoId)) { if (tela !== 'inicio') pilha.push({ secaoId, tela: 'inicio', params: {} }); pilha.push({ secaoId, tela, params }); } // Voltar sobe um nível
-    aberto = true; fundo.hidden = false; ultimoHtml = ''; desenhar(true);
+    aberto = true; tocando = false; fundo.hidden = false; ultimoHtml = ''; desenhar(true);
     requestAnimationFrame?.(() => fundo.classList.add('vis'));
     aoMudar(true);
   }
-  function fechar() { if (!aberto) return; aberto = false; fundo.classList.remove('vis'); fundo.hidden = true; pilha = []; aoMudar(false); }
+  function fechar() { if (!aberto) return; aberto = false; tocando = false; fundo.classList.remove('vis'); fundo.hidden = true; pilha = []; aoMudar(false); }
   function voltar() { if (pilha.length) { pilha.pop(); desenhar(true); } else fechar(); }
 
   fundo.addEventListener('click', e => {

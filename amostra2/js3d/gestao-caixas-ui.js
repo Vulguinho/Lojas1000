@@ -115,7 +115,7 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,economia=null,
       botao('Desbloquear próximo caixa','comprar',!economia || economia.saldo()<d.custo*100);
       if(confirmacao===d.proximo)botao('Confirmar compra por '+moeda(d.custo*100),'confirmar-'+d.proximo);
       if(economia && economia.saldo()<d.custo*100)paragrafo('Saldo insuficiente.');
-      paragrafo(economia?'Custos provisórios oficiais. A compra desconta o saldo e ativa o próximo caixa.':'Compra indisponível: depende do saldo financeiro real.');
+      paragrafo(economia?'A compra desconta o saldo e ativa o próximo caixa.':'Compra indisponível: depende do saldo financeiro real.');
     }else paragrafo('Todos os quatro caixas já estão desbloqueados.');
     const postos=document.createElement('div');postos.className='gc-postos';corpo.append(postos);
     for(const p of d.postos){

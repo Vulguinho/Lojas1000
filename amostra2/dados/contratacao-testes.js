@@ -1,6 +1,7 @@
 // ⚠ VALORES DE TESTE — NÃO OFICIAIS (M4.4). Só para exercitar a mecânica de contratação.
 // As taxas usam os multiplicadores da P-14 (Simples ×1, Comum ×2, Épica ×5 do salário) que são apenas PROPOSTA no GDD.
-// Salário e taxa da Lendária são FICTÍCIOS. Nada aqui é decisão de balanceamento nem deve ir para o jogo.
+// Salário e taxa da Lendária são FICTÍCIOS (no modo "jogo" ficam "A definir"). Nada aqui é decisão de balanceamento.
+// 3.11 (autorizado em 17/12/2026): o modo "jogo" cobra as taxas provisórias de Simples/Comum/Épica.
 import { CONTRATACAO_OFICIAL } from './contratacao.js';
 
 export const VALORES_TESTE_CONTRATACAO = {
