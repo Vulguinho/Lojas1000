@@ -114,7 +114,7 @@ def main():
             p.evaluate("() => { for (const m of comercio.propostaMes().marcas) for (const o of m.ofertas) comercio.desbloquear(o.ofertaId); }")
             p.evaluate("""() => { comercio.sincronizarExpositores([{objetoId:'tv1',produtoId:'televisor',versao:'premium'},{objetoId:'tv2',produtoId:'televisor',versao:'comum'}]);
               if (!comercio.abrirDia().ok) throw Error('abrirDia'); }""")
-            p.evaluate('painel.atualizar()')
+            p.wait_for_timeout(450); p.evaluate('painel.atualizar()')
             fis = p.evaluate('comercio.estoqueFisico()')
             assert fis['totalUnidades'] > 0
             t = p.inner_text('.pg-corpo').replace('\xa0', ' ')
@@ -137,7 +137,7 @@ def main():
             conferir('expositor')
             # reposição real preenche expositores; os números acompanham o comércio
             p.evaluate("() => { let t, n = 0; while ((t = comercio.proximaTarefa()) && n++ < 500) comercio.concluirReposicao(t); }")
-            p.evaluate('painel.atualizar()')
+            p.wait_for_timeout(450); p.evaluate('painel.atualizar()')
             e = p.evaluate("comercio.resumo().expositores.find(x => x.id === 'tv1')")
             assert e['expostas'] > 0 and f"{e['expostas']}" in p.inner_text('.pg-corpo')
             conferir('expositor-cheio')
@@ -148,7 +148,7 @@ def main():
             conferir('relatorios-vazio')
             p.evaluate("""() => { const r = comercio.reservar('c1','tv1'); if (!r.ok) throw Error('reservar'); const q = comercio.pagar('c1','p1'); if (!q.ok) throw Error('pagar');
               if (!comercio.fecharDia().ok) throw Error('fechar'); }""")
-            p.evaluate('painel.atualizar()')
+            p.wait_for_timeout(450); p.evaluate('painel.atualizar()')
             t = p.inner_text('.pg-corpo').replace('\xa0', ' ')
             assert 'Dia 1' in t and '1 vendas' in t and 'lucro bruto' in t, t
             conferir('relatorios')

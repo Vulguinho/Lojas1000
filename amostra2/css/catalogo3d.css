@@ -15,7 +15,15 @@
   box-shadow:0 6px 0 #163b78,0 12px 24px rgba(0,0,0,.35);
   opacity:0;transform:scale(.35);transition:transform .3s cubic-bezier(.2,1.25,.4,1),opacity .2s ease}
 #catalogo3d.vis .cat-janela{opacity:1;transform:scale(1)}
-@media (orientation:landscape){.cat-janela{--lado:min(88vw,84vh)}}
+/* D-646: jogo só na horizontal. A janela (sempre ~quadrada) encosta à direita, como o painel de Gestão, e usa quase toda a altura:
+   a loja continua visível à esquerda. Em alturas baixas a margem diminui. */
+#catalogo3d{justify-content:flex-end}
+#catalogo3d.vis{background:rgba(14,26,48,.22)}
+.cat-janela{--lado:min(62vw,calc((100vh - 36px)/1.04),600px)}
+@media (max-height:440px){
+  #catalogo3d{padding:max(6px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .cat-janela{--lado:min(62vw,calc((100vh - 12px)/1.04))}
+}
 
 .cat-topo{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
   height:17cqh;background:linear-gradient(#58b2f2,#3b97e2);border-bottom:.7cqmin solid #1f4f9c;

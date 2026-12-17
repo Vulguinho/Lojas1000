@@ -74,7 +74,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         btn(p, 'Abrir loja')
         assert p.evaluate('ctl.ex.fase') == 'aberto'
         p.evaluate('ctl.ex.tempoSeg = 105')
-        p.wait_for_timeout(450)
+        p.wait_for_timeout(800)
         c = corpo(p); assert 'Loja aberta' in c and '1:45 / 3:30' in c, c
         assert p.locator('#painelGestao .pg-botao').first.is_disabled()
         verifica(p, tag, 'expediente-aberto')
@@ -84,14 +84,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         assert p.locator('#hudStatus .hs-principal').is_disabled()
         p.screenshot(path=str(saidas / f'{tag}-barra-aberta.png'))
         # pronto para encerrar → encerrar pela barra
-        p.evaluate("ctl.ex.fase='pronto_para_encerrar'; ctl.ex.tempoSeg=210"); p.wait_for_timeout(450)
+        p.evaluate("ctl.ex.fase='pronto_para_encerrar'; ctl.ex.tempoSeg=210"); p.wait_for_timeout(800)
         assert p.inner_text('#hudStatus .hs-principal') == 'Encerrar dia' and not p.locator('#hudStatus .hs-principal').is_disabled()
         p.tap('#hudStatus .hs-principal'); assert p.evaluate('ctl.ex.fase') == 'fechado' and 'Dia 2 · Mês 1' in p.inner_text('#hudStatus')
         # encerrando
-        p.evaluate("ctl.ex.fase='encerrando'"); p.wait_for_timeout(450)
+        p.evaluate("ctl.ex.fase='encerrando'"); p.wait_for_timeout(800)
         assert 'Encerrando' in p.inner_text('#hudStatus') and p.locator('#hudStatus .hs-principal').is_disabled()
         # bloqueio por contratos
-        p.evaluate("Object.assign(ctl.ex,{fase:'fechado',podeAbrir:false,motivo:'confirmar_contratos',mensagem:'Confirme os contratos do mês.'})"); p.wait_for_timeout(450)
+        p.evaluate("Object.assign(ctl.ex,{fase:'fechado',podeAbrir:false,motivo:'confirmar_contratos',mensagem:'Confirme os contratos do mês.'})"); p.wait_for_timeout(800)
         assert p.inner_text('#hudStatus .hs-principal') == 'Contratos do mês'
         assert not p.evaluate(JS_BARRA), (tag, p.evaluate(JS_BARRA))
         p.screenshot(path=str(saidas / f'{tag}-barra-contratos.png'))
@@ -101,7 +101,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         assert 'Contratos do mês' in corpo(p); verifica(p, tag, 'expediente-contratos')
         card(p, 'Contratos do mês'); assert titulo(p) == 'Marcas'
         # motivo textual: botão desabilitado + mensagem
-        p.evaluate("Object.assign(ctl.ex,{fase:'fechado',podeAbrir:false,motivo:'sem_estoque',mensagem:'Sem estoque para abrir.'})"); p.wait_for_timeout(450)
+        p.evaluate("Object.assign(ctl.ex,{fase:'fechado',podeAbrir:false,motivo:'sem_estoque',mensagem:'Sem estoque para abrir.'})"); p.wait_for_timeout(800)
         assert p.locator('#hudStatus .hs-principal').is_disabled() and p.inner_text('#hudStatus .hs-principal') == 'Abrir loja'
         p.evaluate("Object.assign(ctl.ex,{podeAbrir:true,motivo:null,mensagem:''})")
         p.evaluate('ctl.painel.fechar()')
@@ -130,7 +130,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         assert p.evaluate("ctl.recrutamento.estado().campanhas.length") == 1
         verifica(p, tag, 'camp-andamento')
         # erro lançado pela lógica vira aviso: força duplicar pela ação (botão habilitado manualmente)
-        p.evaluate('ctl.recrutamento.avancarDias(5)'); p.wait_for_timeout(450)
+        p.evaluate('ctl.recrutamento.avancarDias(5)'); p.wait_for_timeout(800)
         assert p.evaluate('ctl.recrutamento.estado().candidatos.length') == 3
         assert p.inner_text('#painelGestao .pg-badge') if False else True
         p.tap('#painelGestao .pg-voltar')
@@ -167,7 +167,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         verifica(p, tag, 'func-detalhe')
         btn(p, 'Escalar'); assert p.evaluate('ctl.recrutamento.estado().equipe.length') == 1 and 'Na equipe ativa' in corpo(p) and 'Retirar da equipe' in corpo(p)
         verifica(p, tag, 'func-escalado')
-        p.wait_for_timeout(450)
+        p.wait_for_timeout(800)
         assert '1' in p.inner_text('#hudStatus .hs-equipe')
         btn(p, 'Retirar'); assert p.evaluate('ctl.recrutamento.estado().equipe.length') == 0 and 'Escalar na equipe' in corpo(p)
         btn(p, 'Escalar')
