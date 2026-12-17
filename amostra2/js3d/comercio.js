@@ -99,6 +99,11 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
       const f = contratos.fecharMes(atual); // metas não existem nesta etapa
       if (!f.ok) return f;
     }
+    // D-649: no mês 1 o contrato inicial com a marca inaugural é garantido (entra mesmo se o jogador não marcar).
+    if (m === 1 && Array.isArray(escolhas)) {
+      const inaug = (marcas ?? []).filter(x => x.inaugural && !escolhas.some(e => e?.marcaId === x.id));
+      escolhas = [...inaug.map(x => ({marcaId: x.id, raridade: 'simples'})), ...escolhas];
+    }
     const r = contratos.confirmarMes({mes: m, escolhas, reputacao});
     if (!r.ok) return r;
     const cobradas = r.duplicada ? 0 : soma(r.contratos.filter(c => c.estado === 'ativo').map(c => c.mensalidadeCentavos));

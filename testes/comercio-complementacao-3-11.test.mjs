@@ -91,15 +91,15 @@ test('D-649: dia 1 entrega o lote grátis (uma vez por partida); dia 2 usa a cot
   assert.equal(c.resumo().ofertas.find(o => o.ofertaId === tv).gratuitas, 0);
 });
 
-test('D-649: lote inaugural não é entregue se o jogador não contratar a inaugural; nunca depois do dia 1', () => {
+test('D-649: lote inaugural só no dia 1 (contrato garantido); depois, cota normal sem grátis', () => {
   const {c} = jogo({confirmar: false});
   c.confirmarMes([]);
   c.abrirDia();
-  assert.equal(c.resumo().ofertas.every(o => o.geral === 0 && o.gratuitas === 0), true);
-  assert.equal(c.contratarAvulso({marcaId: 'inaugural', raridade: 'simples'}).ok, true);
-  c.fecharDia(); c.abrirDia(); // dia 2: cota normal, sem lote grátis
+  const r1 = c.resumo().ofertas.find(o => o.ofertaId === oid('inaugural', 'televisor'));
+  assert.equal(r1.gratuitas, 6);
+  c.fecharDia(); c.abrirDia(); // dia 2: completa a cota, sem novo lote grátis
   const r = c.resumo().ofertas.find(o => o.ofertaId === oid('inaugural', 'televisor'));
-  assert.equal(r.geral, 8); assert.equal(r.gratuitas, 0);
+  assert.equal(r.geral, 8); assert.equal(r.gratuitas, 6);
 });
 
 test('multi-produto: prateleira de portáteis aceita cafeteira e aspirador; D-120 escolha de produtos; conservação', () => {
@@ -382,4 +382,17 @@ test('conservação em ciclo multi-produto: vendas, evolução, escolha de produ
 test('equipe inicial: dados de balanceamento sem taxa e sem salário (consumido por TUT/coordenador)', () => {
   assert.equal(EQUIPE_INICIAL.salario, 0); assert.equal(EQUIPE_INICIAL.taxa, 0); assert.equal(EQUIPE_INICIAL.operadoraSalario, 0);
   assert.equal(MARCAS_TESTE.some(m => m.inaugural), false); assert.equal(MARCAS_JOGO_TESTE[0].id, 'inaugural');
+});
+
+test('D-649: no mês 1 a marca inaugural é garantida mesmo sem ser marcada', async () => {
+  const { criarComercio } = await import('../amostra2/js3d/comercio.js');
+  const { criarEconomia } = await import('../amostra2/js3d/economia.js');
+  const { MARCAS_JOGO_TESTE } = await import('../amostra2/dados/contratos-teste.js');
+  const { COMERCIO_TESTE } = await import('../amostra2/dados/comercio-teste.js');
+  const c = criarComercio({ marcas: MARCAS_JOGO_TESTE, economia: criarEconomia(), config: COMERCIO_TESTE });
+  const r = c.confirmarMes([]);
+  assert.ok(r.ok);
+  assert.equal(r.contratos.find(x => x.marcaId === 'inaugural').estado, 'ativo');
+  assert.ok(c.abrirDia().ok);
+  assert.ok(c.estoqueFisico().totalUnidades > 0);
 });
