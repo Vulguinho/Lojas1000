@@ -254,11 +254,14 @@ Object.assign(ganchosCatalogo, {
     if (MODO_LEGADO) return { ok: true };
     const c = comercio.custoExpositor(estruturaId, versao || 'simples');
     if (c == null) return { ok: true }; // estrutura sem custo (fora da tabela)
+    const info = comercio.infoExpositor(estruturaId);
+    if (info && !comercio.resumo().ofertas.some(o => info.produtos.includes(o.produtoId))) return { ok: false, motivo: 'Nenhuma fabricante vende este produto ainda.' };
     if (economia.saldo() < c) return { ok: false, motivo: `Saldo insuficiente para comprar (${(c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).` };
     const r = economia.registrar({ id: 'compra-expositor-' + (++seqCompra), origem: 'compra-expositor', centavos: c, tipo: 'despesa' });
     return r?.ok ? { ok: true } : { ok: false, motivo: 'Saldo insuficiente para comprar.' };
   },
   aoEvoluir: (objetoId, nova) => {
+    if (MODO_LEGADO) return { ok: true };
     const reg = lojaConstruida.obter(objetoId); if (!reg) return { ok: false, motivo: 'Objeto não encontrado.' };
     const c = comercio.custoEvolucao(reg.estruturaId, reg.versao || 'simples', nova);
     if (c == null) return { ok: false, motivo: 'Evolução indisponível.' };
@@ -1006,7 +1009,7 @@ const tutorialLima = criarTutorialLima({ raiz: document.getElementById('app'), a
     expositores: { concluido: () => lojaConstruida.lista().some(ehExpositor), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); } },
     abastecer: { concluido: () => lojaConstruida.lista().some(o => ehExpositor(o) && (comercio.painel(o.objetoId)?.expostas ?? 0) > 0) },
     'sem-prateleira': { concluido: () => lojaConstruida.lista().some(ehAreaDireta), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); } },
-    'contratos-pagos': { concluido: () => (comercio.resumo().contratos ?? []).some(c => c.estado === 'ativo' && c.marcaId !== 'inaugural'), executar: () => painelGestao.abrir('marcas', 'avulso') },
+    'contratos-pagos': { executar: () => painelGestao.abrir('marcas', 'avulso') }, // manual: ensina sem obrigar a gastar
     'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente') },
   }) });
 if (PARTIDA_NORMAL && !PARAMS.has('semtutorial')) tutorialLima.iniciar();

@@ -22,7 +22,8 @@ const MOTIVOS = {
   linha_nao_desbloqueada: 'linha não desbloqueada', sem_contrato_ativo: 'sem contrato ativo', categoria_nao_contratada: 'categoria não contratada',
   carencia_reposicao: 'carência de reposição', sem_estoque: 'sem estoque', unidades_reservadas: 'unidades reservadas', nao_renovado: 'não renovado',
   mes_ja_confirmado: 'mês já confirmado', mes_anterior_nao_fechado: 'mês anterior não fechado', confirmacao_invalida: 'confirmação inválida',
-  escolha_invalida_ou_duplicada: 'escolha inválida', oferta_desconhecida: 'linha desconhecida', financeiro_nao_integrado: 'financeiro indisponível',
+  escolha_invalida_ou_duplicada: 'escolha inválida', sem_dia_com_entrega: 'não há mais dias de entrega neste mês', contrato_ja_ativo: 'contrato já ativo',
+  confirmar_contratos: 'confirme primeiro os contratos do mês', contratacao_invalida: 'contratação inválida', entrega_a_partir_do_dia: 'entrega a partir do dia seguinte', oferta_desconhecida: 'linha desconhecida', financeiro_nao_integrado: 'financeiro indisponível',
 };
 function motivo(m) {
   if (!m) return '';
@@ -76,7 +77,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
           const c = ativos.get(m.marcaId), esc = rascunho.get(m.marcaId);
           const sub = precisa ? (esc ? `Escolhido: ${rot(esc)}` : 'Sem plano escolhido')
             : (c?.estado === 'ativo' ? `${rot(c.raridade)} · ativo` : c?.estado === 'suspenso' ? `${rot(c.raridade)} · suspenso` : 'Sem contrato neste mês');
-          return card({ ir: 'marca', params: { id: m.marcaId }, icone: m.inaugural ? '🏠' : '🏭', titulo: m.nome, sub: sub + (c?.entregaAPartirDoDia > (ler('resumo', {}).dia ?? 0) ? ` · entrega no dia ${c.entregaAPartirDoDia}` : ''), badge: precisa ? '!' : null });
+          return card({ ir: 'marca', params: { id: m.marcaId }, icone: m.inaugural ? '🏠' : '🏭', titulo: m.nome, sub: sub + (c?.primeiraEntregaDia > (ler('resumo', {}).dia ?? 0) ? ` · entrega no dia ${c.primeiraEntregaDia}` : ''), badge: precisa ? '!' : null });
         }));
         return { titulo: 'Marcas', html: h };
       },
@@ -133,7 +134,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
           const ok = pl.ok !== false && num(pl.valorCentavos) !== null;
           return card({ ir: ok ? 'avulsoConfirmar' : null, params: { marca: m.marcaId, rar: pl.raridade }, icone: ok ? ICONE_RAR[pl.raridade] : '🔒',
             titulo: `${m.nome} · ${rot(pl.raridade)}`, desabilitado: !ok,
-            sub: ok ? `${brl(pl.valorCentavos)} agora · entrega a partir do dia ${pl.entregaAPartirDoDia ?? p.entregaAPartirDoDia ?? '—'}` : `Indisponível: ${motivo(pl.motivo ? { codigo: pl.motivo, minima: pl.minima } : null) || 'indisponível'}` });
+            sub: ok ? `${brl(pl.valorCentavos)} agora · entrega a partir do dia ${pl.primeiraEntregaDia ?? p.primeiraEntregaDia ?? '—'}` : `Indisponível: ${motivo(pl.motivo ? { codigo: pl.motivo, minima: pl.minima } : null) || 'indisponível'}` });
         })));
         return { titulo: 'Contratar fabricante', html: h };
       },
@@ -141,7 +142,9 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         const p = ler('propostaAvulsa', null), m = (p?.marcas ?? []).find(x => x.marcaId === marca), pl = (m?.planos ?? []).find(x => x.raridade === rar);
         if (!pl) return { titulo: 'Contratar', html: vazio('Plano indisponível.') };
         let h = linhas([['Fabricante', escHtml(m.nome)], ['Plano', escHtml(rot(rar))], ['Valor agora', escHtml(dinheiro(pl.valorCentavos))],
-          ['Primeira entrega', `dia ${escHtml(String(pl.entregaAPartirDoDia ?? p.entregaAPartirDoDia ?? '—'))}`], ['Saldo atual', escHtml(brl(ler('resumo', {}).saldoCentavos))]]);
+          ['Primeira entrega', `dia ${escHtml(String(pl.primeiraEntregaDia ?? p.primeiraEntregaDia ?? '—'))}`], ['Saldo atual', escHtml(brl(ler('resumo', {}).saldoCentavos))]]);
+        const linhas0 = (ler('propostaMes', { marcas: [] }).marcas.find(x => x.marcaId === marca)?.ofertas ?? []).filter(o => ({ simples: 1, comum: 2, premium: 3 })[o.raridade] <= ({ simples: 1, comum: 2, premium: 3 })[rar]);
+        if (linhas0.length && !linhas0.some(o => o.desbloqueada)) h += pc('Atenção: nenhuma linha desta fabricante está desbloqueada. Desbloqueie uma linha na tela da marca para receber mercadorias.');
         h += botao({ acao: 'avulso', dados: { marca, rar }, texto: `Contratar · ${dinheiro(pl.valorCentavos)}` });
         return { titulo: `Contratar ${m.nome}`, html: h };
       },
@@ -166,7 +169,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         aoMudar();
       } else if (nome === 'avulso') {
         let r; try { r = comercio.contratarAvulso({ marcaId: d.marca, raridade: d.rar }); } catch (e) { r = { ok: false, motivo: 'erro' }; }
-        if (r?.ok) { ctx.avisar(`Contrato assinado. Mercadorias a partir do dia ${r.entregaAPartirDoDia ?? r.contrato?.entregaAPartirDoDia ?? 'seguinte'}.`); ctx.voltar(); ctx.voltar(); aoMudar(); }
+        if (r?.ok) { ctx.avisar(`Contrato assinado. Mercadorias a partir do dia ${r.primeiraEntregaDia ?? r.contrato?.primeiraEntregaDia ?? 'seguinte'}.`); ctx.voltar(); ctx.voltar(); aoMudar(); }
         else ctx.avisar('Não contratado: ' + (motivo(r?.motivo ? { codigo: r.motivo, minima: r.minima } : null) || 'erro'));
       } else if (nome === 'confirmar') {
         const lista = [...rascunho].map(([marcaId, raridade]) => ({ marcaId, raridade }));
