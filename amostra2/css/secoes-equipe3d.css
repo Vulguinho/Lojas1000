@@ -1,0 +1,3 @@
+/* Lojas 1000 — Etapa 3.11: ajustes das seções de equipe. Listas em coluna única (nomes e valores sem quebra no meio da palavra). */
+.se-col .pg-grade{grid-template-columns:1fr}
+.se-col .pg-txt b{overflow-wrap:break-word}

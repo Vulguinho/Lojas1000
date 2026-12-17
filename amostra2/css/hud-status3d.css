@@ -1,0 +1,22 @@
+/* Lojas 1000 — Etapa 3.11: barra superior de status. Centralizada, compacta; nunca cobre #selo (esquerda) nem #marca (direita).
+   Retrato/telas estreitas: fica logo abaixo da linha do selo e da marca. Telas largas: na mesma linha, entre os dois. */
+#hudStatus{position:absolute;z-index:20;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 40px);box-sizing:border-box;
+  max-width:calc(100% - 12px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;padding:4px 8px 7px;
+  background:rgba(20,27,39,.88);color:var(--tx,#e8eef8);border:1px solid #33445f;border-radius:16px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media (min-width:700px) and (min-height:340px){#hudStatus{top:calc(env(safe-area-inset-top,0px) + 6px);max-width:min(560px,calc(100% - 330px))}}
+#hudStatus .hs-dia{padding:6px 8px;min-height:32px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+#hudStatus .hs-dia:active{background:rgba(255,255,255,.12)}
+#hudStatus .hs-saldo{color:#7bd88f;white-space:nowrap}
+#hudStatus .hs-equipe{white-space:nowrap;color:var(--mu,#aab6c8)}
+#hudStatus .hs-principal{min-height:34px;padding:4px 12px;border:2px solid #1f4f9c;border-radius:12px;cursor:pointer;background:linear-gradient(#6cc36a,#47a049);
+  box-shadow:0 2px 0 #2c6e2a;color:#fff;font:900 13px/1.1 system-ui,sans-serif;text-shadow:0 1px 0 #2c6e2a;white-space:nowrap;touch-action:manipulation}
+#hudStatus .hs-principal.hs-alerta{background:linear-gradient(#ffa03a,#ee7d12);box-shadow:0 2px 0 #a8530a;text-shadow:0 1px 0 #a8530a}
+#hudStatus .hs-principal[disabled]{opacity:.55;cursor:default}
+#hudStatus .hs-principal:active:not([disabled]){transform:translateY(1px)}
+#hudStatus .hs-tempo{position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.15)}
+#hudStatus .hs-tempo[hidden]{display:none}
+#hudStatus .hs-tempo i{display:block;height:100%;width:0;background:#58b2f2;transition:width .3s linear}
+#hudStatus .hs-msg{position:absolute;left:0;right:0;top:100%;margin-top:4px;text-align:center;pointer-events:none;opacity:0;font-size:12px;background:#2d2316;color:#fff;border-radius:10px;padding:6px 8px}
+#hudStatus .hs-msg.on{opacity:1}
+#hudStatus button:focus-visible{outline:3px solid #ffd44d;outline-offset:1px}
