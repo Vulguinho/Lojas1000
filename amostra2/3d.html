@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/catalogo3d.css">
 <link rel="stylesheet" href="css/carta3d.css">
 <link rel="stylesheet" href="css/recrutamento3d.css">
+<link rel="stylesheet" href="css/tutorial3d.css">
 <link rel="stylesheet" href="css/edicao3d.css">
 <link rel="stylesheet" href="css/modo-funcionarios.css">
 <link rel="stylesheet" href="css/marcas3d.css">
@@ -83,7 +84,12 @@ import { PRODUTOS_POR_CATEGORIA } from './js3d/catalogo-produtos.js';
 // [3.10] comércio TESTE de televisores: contratos, estoque, reposição física, venda paga e relatório diário
 import { criarComercio } from './js3d/comercio.js';
 import { COMERCIO_TESTE } from './dados/comercio-teste.js';
-import { MARCAS_TESTE } from './dados/contratos-teste.js';
+import { MARCAS_JOGO_TESTE } from './dados/contratos-teste.js'; // [3.11c] marca inaugural (D-649) + fabricantes pagas
+import { POSTOS_COMPLEMENTO_3_11 } from './js3d/reposicao-fisica.js';
+import { POSTO_POR_ESTRUTURA } from './dados/rotinas-trabalho.js';
+import { criarTutorialLima } from './js3d/tutorial-lima.js';
+import { montarPassosLima } from './dados/tutorial-lima.js';
+import { SALDO_INICIAL_CENTAVOS } from './dados/balanceamento-teste.js';
 import { criarReposicao } from './js3d/reposicao-fisica.js';
 import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
 import { criarMarcasUI } from './js3d/marcas-ui.js';
@@ -229,8 +235,35 @@ const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX =
 const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * Math.min(z, ZOOM_MAX_ANTERIOR) / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX); // [3.11c] não cresce além do zoom máximo anterior
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const operadorasFixas = criarOperadorasFixas();
-const economia = criarEconomia();
-const comercio = criarComercio({ marcas: MARCAS_TESTE, economia, config: COMERCIO_TESTE }); // [3.10] TESTE
+const economia = criarEconomia({ saldoInicial: SALDO_INICIAL_CENTAVOS });
+const comercio = criarComercio({ marcas: MARCAS_JOGO_TESTE, economia, config: COMERCIO_TESTE }); // [3.10/3.11c] valores provisórios
+// [3.11c] ganchos reais do catálogo: compra e evolução cobram do saldo; Comum/Premium só com autorização de alguma marca (D-534/D-653)
+const NOME_RAR = { simples: 'Simples', comum: 'Comum', premium: 'Premium' };
+Object.assign(ganchosCatalogo, {
+  podeConstruirRaridade: (estruturaId, raridade) => {
+    if (raridade === 'simples') return true;
+    const info = comercio.infoExpositor(estruturaId); if (!info) return false;
+    return comercio.resumo().ofertas.some(o => o.desbloqueada && o.raridade === raridade && info.produtos.includes(o.produtoId));
+  },
+  aoComprar: ({ estruturaId, versao }) => {
+    const c = comercio.custoExpositor(estruturaId, versao || 'simples');
+    if (c == null) return { ok: true }; // estrutura sem custo (fora da tabela)
+    if (economia.saldo() < c) return { ok: false, motivo: `Saldo insuficiente para comprar (${(c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).` };
+    const r = economia.registrar({ id: 'compra-expositor-' + (++seqCompra), origem: 'compra-expositor', centavos: c, tipo: 'despesa' });
+    return r?.ok ? { ok: true } : { ok: false, motivo: 'Saldo insuficiente para comprar.' };
+  },
+  aoEvoluir: (objetoId, nova) => {
+    const reg = lojaConstruida.obter(objetoId); if (!reg) return { ok: false, motivo: 'Objeto não encontrado.' };
+    const c = comercio.custoEvolucao(reg.estruturaId, reg.versao || 'simples', nova);
+    if (c == null) return { ok: false, motivo: 'Evolução indisponível.' };
+    if (economia.saldo() < c) return { ok: false, motivo: `Saldo insuficiente para evoluir para ${NOME_RAR[nova]}.` };
+    const r = economia.registrar({ id: 'evolucao-' + objetoId + '-' + nova, origem: 'evolucao-expositor', centavos: c, tipo: 'despesa' });
+    return r?.ok ? { ok: true } : { ok: false, motivo: 'Saldo insuficiente para evoluir.' };
+  },
+  produtosExpositor: id => comercio.produtosExpositor(id)?.ativos ?? null,
+  definirProdutosExpositor: (id, lista) => { const r = comercio.definirProdutosExpositor(id, lista); return r?.ok ? { ok: true } : { ok: false, motivo: 'Não foi possível trocar os produtos.' }; },
+});
+let seqCompra = 0;
 // o produto exposto vem do catálogo de origem (a estrutura do setor não guarda produtoId)
 const objetosComerciais = () => lojaConstruida.lista().map(o => ({ ...o, produtoId: o.produtoId ?? o.origemCatalogo ?? null }));
 let armazenamentoMelhorias;
@@ -247,7 +280,7 @@ const caminhadaTeste = criarCaminhadaTeste();
 const movLoja = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multiplicador, loja: funcLoja, lotacao, ligacoes: LIGACOES_ESCADA });
 const movCli = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multiplicador, loja: clientes.loja, lotacao, ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
-const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista() }); // [M5.0] postos de trabalho (setores/expositores)
+const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista(), tabela: { ...POSTO_POR_ESTRUTURA, ...POSTOS_COMPLEMENTO_3_11 } }); // [M5.0] postos de trabalho (setores/expositores)
 const espontaneas = criarEspontaneas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s) });
 const estamina = criarEstamina({ vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), expedienteAtivo: () => ['executando', 'encerrando'].includes(fluxoTeste.resumo().estado), pausado: o => refeitorioRotina.descansando(o.contratadoId) || (!!o.aguardandoVaga && !o.atendimento),
   aoEstado: (o, f) => { if (!func3d.falaDe(o.contratadoId) && !o.atendimento) func3d.balao(o.contratadoId, f.emoji); }, // emoji breve, sem cobrir balões em uso
@@ -299,6 +332,7 @@ const construcao = criarConstrucao({
     objetos: lojaConstruida.lista(),
     andavel: (pav, x, y) => funcLoja.andavelEstatico(pav, x, y),
     proibida: (pav, x, y) => funcLoja.emAreaProibida(pav, x, y),
+    tabela: { ...POSTO_POR_ESTRUTURA, ...POSTOS_COMPLEMENTO_3_11 }, // [3.11c] expositores de celulares e de ar também têm acesso protegido
   }),
   // [3.11c] compra: sem saldo (ou recusa do coordenador) nada é construído e o motivo aparece para o jogador
   antesDeConfirmar: ({ def }) => {
@@ -947,6 +981,29 @@ registrarSecoesEquipe({ painel: painelGestao, recrutamento: recAtual, expediente
   modoFuncionarios: { entrar: () => { const v = funcLoja.ocupantesRef().find(o => o.funcao === 'vendedor'); if (!v || !modoFunc.selecionar(v.contratadoId)) hud3d?.avisar('Nenhum vendedor na loja.'); } },
   aoMudar: sincronizarEquipe });
 registrarSecoesComercio({ painel: painelGestao, comercio, aoMudar: () => reavaliarRotinas() });
+// [3.11c] D-648: toda partida nova recebe 3 vendedores e a operadora do 1º caixa, sem taxa e sem salário (uma única vez)
+recrUI.api().concederEquipeInicial?.(); sincronizarEquipe();
+// [3.11c] D-649: confirmado o contrato do mês 1, o dia comercial 1 começa já na preparação (lote grátis no depósito),
+// para o jogador montar e abastecer a loja antes de abrir o primeiro expediente
+function prepararDia1() { if (comercio.dia() === 0 && !comercio.precisaConfirmar() && !comercio.diaAberto()) { const d = comercio.abrirDia(); if (d.ok) reavaliarRotinas(); } }
+// [3.11c] D-655: tutorial do Sr. Lima no jogo real (sem ?debug ou ?semtutorial)
+const ehExpositor = o => { const i = comercio.infoExpositor(o.estruturaId); return i && !i.exposicaoDireta; };
+const ehAreaDireta = o => comercio.infoExpositor(o.estruturaId)?.exposicaoDireta === true;
+const tutorialLima = criarTutorialLima({ raiz: document.getElementById('app'), aoConcluir: () => {},
+  passos: montarPassosLima({
+    equipe: { executar: () => painelGestao.abrir('funcionarios') },
+    contrato: { concluido: () => !comercio.precisaConfirmar(), executar: () => painelGestao.abrir('marcas', 'confirmar') },
+    estoque: { executar: () => painelGestao.abrir('estoque', 'deposito') },
+    expositores: { concluido: () => lojaConstruida.lista().some(ehExpositor), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); } },
+    abastecer: { concluido: () => lojaConstruida.lista().some(o => ehExpositor(o) && (comercio.painel(o.objetoId)?.expostas ?? 0) > 0) },
+    'sem-prateleira': { concluido: () => lojaConstruida.lista().some(ehAreaDireta), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); } },
+    'contratos-pagos': { concluido: () => (comercio.resumo().contratos ?? []).some(c => c.estado === 'ativo' && c.marcaId !== 'inaugural'), executar: () => painelGestao.abrir('marcas', 'avulso') },
+    'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente') },
+  }) });
+const PARAMS = new URLSearchParams(location.search);
+if (!MODO_DEBUG && !PARAMS.has('semtutorial')) tutorialLima.iniciar();
+window.__tutorialLimaRef = tutorialLima;
+let acumTutorial = 0;
 let toquesSobre = 0, toquesSobreT = 0;
 painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub: () => 'Sobre o protótipo',
   telas: { inicio: () => ({ titulo: 'Ajustes', html: grade([
@@ -1033,7 +1090,7 @@ function animar() {
   const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal));
   if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; hudStatus.atualizar(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
-    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
   }
   fluxoTeste.verificarSaidas();
