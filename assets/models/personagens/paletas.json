@@ -1,0 +1,11 @@
+{
+  "unidade_modelo": "tile",
+  "cores_srgb_hex": {
+    "skin": ["#F0C9A8","#E5B090","#D49A6B","#BC8057","#A66D49","#945A3E","#744D3A","#65432E","#4E3327"],
+    "hair": ["#201D1C","#382622","#533628","#80543A","#B38154","#D2AD70","#A5A1A0"],
+    "shirt_casual": ["#6C8B70","#3C94B8","#C56881","#6C718D","#E3AF49","#4A657E","#9B56A0","#F4E6D4"],
+    "pants_casual": ["#526681","#364C71","#585353","#565477","#E5B95A","#3F413F"],
+    "uniformes": {"vendedor":{"shirt":"#ED927E","accent":"#263F66","pants":"#30323B"},"caixa":{"shirt":"#292B30","accent":"#ED927E","pants":"#34363C"},"auxiliar_proposta":{"shirt":"#3A5676","pants":"#42464B"}}
+  },
+  "regras_visuais": ["Clonar materiais por paleta antes de editar; reutilizar variantes iguais.","Uniformes de vendedor e caixa preservam as cores oficiais.","Cores do auxiliar são proposta; conferir decisão vigente antes de integrar.","Cabelo, pele, idade, corpo, gênero e roupas não determinam perfil comercial, atributos ou comportamento.","Crianças usam presets específicos com escala-base incluída; nunca reaplicar escala infantil sem compensar."]
+}
