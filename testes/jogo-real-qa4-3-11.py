@@ -163,15 +163,15 @@ def parte_a_b_c_e(browser, porta, w, h, erros):
     # Marcas: desbloquear linhas e confirmar contratos
     abrir_gestao(p)
     tocar_card(p, 'Marcas'); assert titulo(p) == 'Marcas'; painel_ok(p, tag, 'marcas')
-    marcas = [m for m in cards(p) if not m.startswith('Confirmar')]; assert len(marcas) == 3, (tag, marcas)
+    marcas = [t.replace('🔒', '').replace('✓', '').strip() for t in p.locator('#painelGestao .pg-aba').all_inner_texts()]; assert len(marcas) == 3, (tag, marcas)  # D-659: abas
     desbloq_gasto = 0
     for m in marcas:
-        tocar_card(p, m); painel_ok(p, tag, 'marca-' + m)
+        p.locator('#painelGestao .pg-aba').filter(has_text=m).first.tap(); fr(p, 4); painel_ok(p, tag, 'marca-' + m)
         tocar_card(p, 'TV Simples'); painel_ok(p, tag, 'oferta')
         a = saldo(p); tocar_botao(p, r'^Desbloquear'); desbloq_gasto += a - saldo(p)
         assert p.evaluate('__comercioRef.resumo().ofertas.filter(o=>o.nomeMarca===arguments[0]&&o.raridade==="simples")[0]?.desbloqueada'.replace('arguments[0]', json.dumps(m))), (tag, 'linha não desbloqueou', m)
-        p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3)   # volta à marca
-        tocar_card(p, 'Simples'); p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3)
+        p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3)   # volta a Marcas (aba da marca)
+        tocar_card(p, 'Simples')
         assert titulo(p) == 'Marcas', (tag, titulo(p))
     foto(p, tag, 'c-marcas')
     s1 = saldo(p)
