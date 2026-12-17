@@ -29,6 +29,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             assert p.locator('#gestaoCaixas').is_visible()
 
 
+        p.evaluate('window.__definirFerramentasDev(true)')  # 3.11: o laboratório de Campanhas virou ferramenta de desenvolvimento
         p.locator('#btnCampanhas').tap()
         assert 'Saldo real:' in p.locator('.rc-financeiro').inner_text()
         p.locator('[data-mod=panfletagem]').tap()

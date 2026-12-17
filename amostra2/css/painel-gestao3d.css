@@ -52,3 +52,5 @@
 .pg-janela{position:relative}
 .pg-aviso.on{opacity:1;transform:translate(-50%,0)}
 .pg-card:focus-visible,.pg-botao:focus-visible,.pg-voltar:focus-visible,.pg-fechar:focus-visible{outline:3px solid #ffd44d;outline-offset:2px}
+/* Modo jogador: ferramentas de desenvolvimento (laboratórios antigos) ficam ocultas; ligadas em Ajustes ou com ?debug */
+#app:not(.ferramentas-dev) #btnCartas,#app:not(.ferramentas-dev) #btnCampanhas,#app:not(.ferramentas-dev) #btnMarcas{display:none!important}

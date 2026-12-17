@@ -1,0 +1,49 @@
+// Lojas 1000 — Etapa 3.11: EXPEDIENTE do jogador. Une o turno de 210 s (cenário de fluxo existente), o dia comercial
+// (contratos/estoque/relatório) e o calendário da equipe (campanhas/salários) num único "dia". Não cria relógio próprio:
+// abrir = iniciar o turno do dia seguinte; encerrar = finalizar o turno depois da saída dos clientes, fechar o dia
+// comercial e avançar o calendário do recrutamento. O mês tem 10 dias (D-211); o dia 1 exige os contratos do mês (D-520).
+export function criarExpediente({ fluxo, comercio, recrutamento = () => null, clientesPorDia, diasPorMes = 10, aoEncerrar = () => {} }) {
+  const fase = () => {
+    const e = fluxo.resumo().estado;
+    if (e === 'executando' || e === 'pausado') return 'aberto';
+    if (e === 'encerrando') return 'encerrando';
+    if (e === 'pronto_finalizar') return 'pronto_para_encerrar';
+    return 'fechado';
+  };
+  function estado() {
+    const f = fase(), r = fluxo.resumo(), aberto = f !== 'fechado';
+    const dia = aberto ? Math.max(1, comercio.dia()) : comercio.proximoDia();
+    const precisa = !aberto && comercio.precisaConfirmar();
+    const podeAbrir = f === 'fechado' && !precisa && fluxo.podeIniciar();
+    return {
+      fase: f, dia, mes: Math.ceil(dia / diasPorMes), diaDoMes: ((dia - 1) % diasPorMes) + 1, diasPorMes,
+      tempoSeg: aberto ? Math.min(r.tempo ?? 0, r.duracao ?? 210) : 0, duracaoSeg: r.duracao ?? 210,
+      clientesPrevistos: aberto ? (r.config?.total ?? clientesPorDia) : clientesPorDia,
+      podeAbrir, motivo: precisa ? 'confirmar_contratos' : null,
+      mensagem: precisa ? 'Confirme os contratos do mês ' + Math.ceil(dia / diasPorMes) + ' em Marcas para abrir a loja.'
+        : f === 'aberto' ? 'Loja aberta.' : f === 'encerrando' ? 'Fim do expediente: aguardando a saída dos clientes.'
+        : f === 'pronto_para_encerrar' ? 'Todos os clientes saíram. Encerre o dia.' : 'Loja fechada.',
+    };
+  }
+  function abrir() {
+    const e = estado();
+    if (e.fase !== 'fechado') return { ok: false, motivo: 'ja_aberto', mensagem: 'O expediente já está em andamento.' };
+    if (e.motivo) return { ok: false, motivo: e.motivo, mensagem: e.mensagem };
+    try { fluxo.iniciar({ total: clientesPorDia, modo: 'ondas', semente: e.dia, velocidade: 1 }); }
+    catch (er) { return { ok: false, motivo: 'erro', mensagem: er.message }; }
+    return { ok: true, dia: e.dia };
+  }
+  function encerrar() {
+    if (fase() !== 'pronto_para_encerrar') return { ok: false, motivo: 'aguarde', mensagem: estado().mensagem };
+    const antes = comercio.relatorios().length;
+    let fechamento;
+    try { fechamento = fluxo.finalizar(); } catch (er) { return { ok: false, motivo: 'erro', mensagem: er.message }; }
+    const rels = comercio.relatorios(), relatorio = rels.length > antes ? rels.at(-1) : null;
+    const rec = recrutamento();
+    let eventos = [];
+    if (rec) eventos = rec.avancarDia(); // campanhas revelam, candidatos expiram, salários no fim do mês
+    aoEncerrar({ relatorio, fechamento, eventos });
+    return { ok: true, relatorio, eventos };
+  }
+  return { estado, abrir, encerrar };
+}

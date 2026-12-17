@@ -12,7 +12,7 @@
 // 3.10: com o callback opcional aoEstoque, o botão "Estoque" também é habilitado (abre o painel do estoque físico).
 // Os demais botões (+ Vendedor, + Caixa) seguem exatamente como no HUD oficial.
 
-export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMudarLayout, aoConstruir = null, aoEstoque = null }) {
+export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMudarLayout, aoConstruir = null, aoEstoque = null, aoVendedor = null, aoCaixa = null }) {
   const L2 = window.L2;
   const $ = s => raiz.querySelector(s);
   const aviso = $('#aviso'), paleta = $('#paleta3d'), selo = $('#selo'), marca = $('#marca');
@@ -35,6 +35,12 @@ export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMu
   // 3.10: botão "Estoque" só é habilitado se houver callback (sem aoEstoque nada muda: segue desativado como no hud.js)
   const btnEstoque = aoEstoque ? barra.querySelector('[data-b="estoque"]') : null;
   if (btnEstoque) { btnEstoque.classList.remove('off'); btnEstoque.removeAttribute('aria-disabled'); btnEstoque.setAttribute('aria-expanded', 'false'); }
+  // 3.11: "+ Vendedor" e "+ Caixa" só são habilitados quando há uma ação real ligada (contratação / gestão dos caixas)
+  const extras = [['vend', aoVendedor], ['oper', aoCaixa]].map(([id, f]) => [barra.querySelector(`[data-b="${id}"]`), f]).filter(([b, f]) => b && f);
+  for (const [b, f] of extras) {
+    b.classList.remove('off'); b.removeAttribute('aria-disabled');
+    barra.addEventListener('click', e => { if (!e.target.closest(`button[data-b="${b.dataset.b}"]`)) return; e.stopPropagation(); f(b); }, true);
+  }
   paleta.innerHTML = catalogo.map((d, i) => `<button type="button" data-i="${i}">${d.nome}<small>${d.w}×${d.h}</small></button>`).join('');
   function paletaAberta() { return !paleta.hidden; }
   function alternarPaleta(abrir = paleta.hidden) {

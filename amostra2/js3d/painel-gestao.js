@@ -4,7 +4,7 @@
 // leem/acionam os sistemas reais (comércio, recrutamento, expediente) — o painel não guarda estado de jogo.
 //
 // Contrato de seção:
-//   registrar({ id, titulo, icone, ordem, sub?:()=>string, badge?:()=>string|null, visivel?:()=>bool,
+//   registrar({ id, titulo, icone, ordem, aoEntrar?(ctx) (card inicial executa ação direta), sub?:()=>string, badge?:()=>string|null, visivel?:()=>bool,
 //               telas: { inicio:(params, ctx)=>({titulo?, html}), outra:(params, ctx)=>({...}) },
 //               acao?: (nome, dados, ctx) => void })
 //   No HTML das telas, elementos com data-acao="nome" (e data-* extras) disparam secao.acao(nome, dataset, ctx);
@@ -74,7 +74,7 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
   }
   function abrir(secaoId = null, tela = 'inicio', params = {}) {
     pilha = [];
-    if (secaoId && secaoDe(secaoId)) pilha.push({ secaoId, tela, params });
+    if (secaoId && secaoDe(secaoId)) { if (tela !== 'inicio') pilha.push({ secaoId, tela: 'inicio', params: {} }); pilha.push({ secaoId, tela, params }); } // Voltar sobe um nível
     aberto = true; fundo.hidden = false; ultimoHtml = ''; desenhar(true);
     requestAnimationFrame?.(() => fundo.classList.add('vis'));
     aoMudar(true);
@@ -87,7 +87,7 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
     if (e.target.closest('.pg-fechar')) { fechar(); return; }
     if (e.target.closest('.pg-voltar')) { voltar(); return; }
     const b = e.target.closest('[data-ir],[data-acao]'); if (!b || b.disabled) return;
-    if (b.dataset.ir === '__secao') { const p = JSON.parse(b.dataset.params); pilha.push({ secaoId: p.id, tela: 'inicio', params: {} }); desenhar(true); return; }
+    if (b.dataset.ir === '__secao') { const p = JSON.parse(b.dataset.params), sec = secaoDe(p.id); if (sec?.aoEntrar) { sec.aoEntrar(ctxDe(sec)); return; } pilha.push({ secaoId: p.id, tela: 'inicio', params: {} }); desenhar(true); return; }
     const p = atual(), s = p ? secaoDe(p.secaoId) : null; if (!s) return;
     if (b.dataset.ir) { pilha.push({ secaoId: s.id, tela: b.dataset.ir, params: b.dataset.params ? JSON.parse(b.dataset.params) : {} }); desenhar(true); return; }
     try { s.acao?.(b.dataset.acao, { ...b.dataset }, ctxDe(s)); } catch (er) { avisar(er.message || 'Ação indisponível.'); }

@@ -14,6 +14,9 @@
 <link rel="stylesheet" href="css/modo-funcionarios.css">
 <link rel="stylesheet" href="css/marcas3d.css">
 <link rel="stylesheet" href="css/estoque-fisico3d.css">
+<link rel="stylesheet" href="css/painel-gestao3d.css">
+<link rel="stylesheet" href="css/secoes-equipe3d.css">
+<link rel="stylesheet" href="css/hud-status3d.css">
 </head>
 <body>
 <div id="app">
@@ -80,6 +83,14 @@ import { MARCAS_TESTE } from './dados/contratos-teste.js';
 import { criarReposicao } from './js3d/reposicao-fisica.js';
 import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
 import { criarMarcasUI } from './js3d/marcas-ui.js';
+import { verificarAcessos } from './js3d/validacao-acessos.js';
+// [3.11] experiência normal de jogo: painel de Gestão (navegação progressiva), barra superior e expediente
+import { criarPainelGestao, card, grade } from './js3d/painel-gestao.js';
+import { registrarSecoesComercio } from './js3d/secoes-comercio.js';
+import { registrarSecoesEquipe } from './js3d/secoes-equipe.js';
+import { criarHudStatus } from './js3d/hud-status.js';
+import { criarExpediente } from './js3d/expediente.js';
+import { LABORATORIO_FLUXO_TESTE } from './dados/ondas-clientes-teste.js';
 import { criarEstoqueFisicoUI } from './js3d/estoque-fisico-ui.js';
 import { criarToqueEstoque } from './js3d/toque-estoque.js';
 
@@ -225,7 +236,7 @@ const rotinaCli = criarRotinaClientes({ clientes, comercio, aoPagar:(pagamento, 
 const fluxoTesteBase = criarCenarioFluxoTeste({
   iniciarOperacao:()=>{
     // [3.10] o turno de 210 s é um dia comercial quando a loja tem expositor de TV (mês de 10 dias, D-211)
-    if (comercio.resumo().expositores.length) { const d = comercio.abrirDia(); if (d.ok) marcasUI?.atualizar(); }
+    if (!comercio.precisaConfirmar()) { const d = comercio.abrirDia(); if (d.ok) marcasUI?.atualizar(); } // [3.11] todo turno com contratos do mês é um dia comercial
     rotinaCli.iniciarTurnoTeste();
     estamina.iniciarExpediente();
     return {negociacoes:rotinaCli.resultados().map(r=>r.clienteId),pagamentos:rotinaCli.caixas?.pagamentos().map(p=>p.id)??[]};
@@ -233,7 +244,7 @@ const fluxoTesteBase = criarCenarioFluxoTeste({
   encerrarOperacao:()=>rotinaCli.encerrarTurnoTeste(),clientesRestantes:()=>clientes.ocupantesRef().length,
   consolidar:inicio=>{
     rotinaCli.organizarTurnoTeste();
-    if (comercio.diaAberto()) { const f = comercio.fecharDia(); if (f.ok) marcasUI?.mostrarRelatorio(f.relatorio); } // [3.10] relatório diário do Sr. Lima
+    if (comercio.diaAberto()) { const f = comercio.fecharDia(); if (f.ok && ferramentasDev()) marcasUI?.mostrarRelatorio(f.relatorio); } // [3.10] relatório diário (no jogo normal, o expediente abre Relatórios)
     return {negociacoes:rotinaCli.resultados().filter(r=>!inicio.negociacoes.includes(r.clienteId)),
       pagamentos:rotinaCli.caixas?.pagamentos().filter(p=>!inicio.pagamentos.includes(p.id))??[],
       encerramentos:rotinaCli.encerramentos(),pendencias:['Calendário oficial','Sistema de reputação','D-443','Fila externa']};
@@ -245,7 +256,7 @@ const fluxoTesteBase = criarCenarioFluxoTeste({
 const fluxoTeste = { ...fluxoTesteBase, iniciar(cfg) {
   comercio.sincronizarExpositores(objetosComerciais());
   if (comercio.resumo().expositores.length && comercio.precisaConfirmar()) {
-    marcasUI?.abrir('contratos');
+    painelGestao?.abrir('marcas');
     throw Error('Confirme os contratos do mês ' + comercio.mes() + ' no painel MARCAS antes de iniciar o dia ' + comercio.proximoDia() + '.');
   }
   return fluxoTesteBase.iniciar(cfg);
@@ -259,6 +270,13 @@ const construcao = criarConstrucao({
   scene, camera: cam, camEstado,
   pisos: [pisos.terreo, pisos.superior],
   limiteInferiorNDC,
+  // [3.11] D-357: tile vermelho e bloqueio quando a posição deixa um expositor sem acesso
+  validarExtra: ctx => verificarAcessos({
+    candidato: { estruturaId: ctx.def.estruturaId || ctx.def.tipo, pavimento: ctx.pavimento, grade: ctx.grade, rotacaoGraus: ctx.rotacaoGraus, objetoId: ctx.objetoId },
+    objetos: lojaConstruida.lista(),
+    andavel: (pav, x, y) => funcLoja.andavelEstatico(pav, x, y),
+    proibida: (pav, x, y) => funcLoja.emAreaProibida(pav, x, y),
+  }),
   aoConfirmar: (nomePiso, grade, info) => {
     grafo.marcarConstruido(nomePiso, grade);
     if (info && info.def) { // [M4.8] registra o objeto (estrutura física separada do produto)
@@ -623,7 +641,7 @@ criarGestos2(renderer.domElement, {
       gestoModo = null;
       if (construcao.ativo) {
         const bt = construcao.testarBotao(x, y);
-        if (bt) { gestoModo = 'botao'; if (bt === 'remover') pedirRemocao(); }
+        if (bt) { gestoModo = 'botao'; if (bt === 'remover') pedirRemocao(); if (bt === 'confirmar' && construcao.ativo && construcao.motivoInvalido) hud3d?.avisar(construcao.motivoInvalido); } // [3.11] D-357: explica o bloqueio
         else if (tocouMovel(x, y) || !(construcao.gradeAtual && construcao.gradeAtual.w)) gestoModo = 'movel';
         else gestoModo = 'camera';
       } else if (modoFunc?.ativo()) gestoModo = 'giro';
@@ -783,7 +801,7 @@ const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, refeitorio: re
 const gestaoCaixasUI=criarGestaoCaixasUI({
   raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,economia,
   funcionarioNoPonto:(pt,viewport)=>func3d.selecionarNoPonto(pt,cam,funcLoja.ocupantesRef(),viewport),
-  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || marcasUI.aberto() || estoqueUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || marcasUI.aberto() || estoqueUI.aberto() || painelGestao?.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   aoMudar:()=>{funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();}
 });
 modoFunc = criarModoFuncionarios({
@@ -793,7 +811,7 @@ modoFunc = criarModoFuncionarios({
   clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
   aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
   recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
-  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || marcasUI.aberto() || estoqueUI.aberto() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || marcasUI.aberto() || estoqueUI.aberto() || painelGestao?.aberto() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   mudarPiso: pav => {
     const mix = pav === 'terreo' ? 1 : 0;
     mixApresentacao = mix;
@@ -810,15 +828,50 @@ const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio });
 let acumComercioVisual = 0;
 // [3.10] estoque físico (depósito): painel próprio, aberto pelo botão Estoque do HUD ou tocando na sala do estoque (superior)
 const estoqueUI = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { if (hud3d) hud3d.marcarEstoque(a); } });
-criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => estoqueUI.abrir(), funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
-  bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto() || mixApresentacao > 0.5) });
+criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => painelGestao.abrir('estoque', 'deposito'), // [3.11] painel de Gestão (o painel antigo fica nas ferramentas) funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
+  bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || painelGestao?.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto() || mixApresentacao > 0.5) });
+// ---------- [3.11] experiência normal de jogo ----------
+const ARMAZ_DEV = 'lojas1000-ferramentas-dev';
+const lerDev = () => { try { return localStorage.getItem(ARMAZ_DEV) === '1'; } catch { return false; } };
+let devLigado = MODO_DEBUG || lerDev();
+function ferramentasDev() { return devLigado; }
+function definirDev(v) { devLigado = !!v; try { localStorage.setItem(ARMAZ_DEV, v ? '1' : '0'); } catch {} document.getElementById('app').classList.toggle('ferramentas-dev', devLigado); }
+document.getElementById('app').classList.toggle('ferramentas-dev', devLigado);
+const ORDEM_SECOES = { expediente: 5, setores: 10, funcionarios: 20, campanhas: 30, marcas: 40, estoque: 50, relatorios: 60, ajustes: 90 };
+let painelGestao = null;
+painelGestao = criarPainelGestao({ raiz: document.getElementById('app'), aoMudar: aberto => { hud3d?.marcarConstruir(aberto); hud3d?.marcarEstoque(false); } });
+{ const reg = painelGestao.registrar; painelGestao.registrar = s => reg({ ...s, ordem: ORDEM_SECOES[s.id] ?? s.ordem }); }
+const sincronizarEquipe = () => { const st = recrUI.api().estado(); funcLoja.sincronizar(st); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); };
+const expediente = criarExpediente({ fluxo: fluxoTeste, comercio, recrutamento: () => recrUI.api(), clientesPorDia: LABORATORIO_FLUXO_TESTE.totalInicial,
+  aoEncerrar: ({ relatorio }) => { sincronizarEquipe(); if (relatorio) painelGestao.abrir('relatorios', 'dia', { dia: relatorio.dia }); } });
+painelGestao.registrar({ id: 'setores', titulo: 'Construir', icone: '🛠️', sub: () => 'Setores e produtos',
+  aoEntrar: ctx => { ctx.fechar(); catalogoUI.abrir(); }, telas: { inicio: () => ({ html: '' }) } });
+registrarSecoesEquipe({ painel: painelGestao, recrutamento: recrUI.api(), expediente,
+  modoFuncionarios: { entrar: () => { const v = funcLoja.ocupantesRef().find(o => o.funcao === 'vendedor'); if (!v || !modoFunc.selecionar(v.contratadoId)) hud3d?.avisar('Nenhum vendedor na loja.'); } },
+  aoMudar: sincronizarEquipe });
+registrarSecoesComercio({ painel: painelGestao, comercio, aoMudar: () => reavaliarRotinas() });
+painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub: () => 'Opções do protótipo',
+  telas: { inicio: () => ({ titulo: 'Ajustes', html: grade([
+    card({ acao: 'dev', icone: '🧪', titulo: 'Ferramentas de desenvolvimento', sub: devLigado ? 'Ligadas — laboratórios visíveis' : 'Desligadas', destaque: devLigado }),
+    ...(devLigado ? [card({ acao: 'lab', icone: '🧫', titulo: 'Laboratório da equipe e do fluxo' }), card({ acao: 'cartas', icone: '🃏', titulo: 'Cartas de exemplo' }),
+      card({ acao: 'marcasdev', icone: '🗂️', titulo: 'Painel comercial técnico' })] : []) ]) }) },
+  acao: (n, d, ctx) => {
+    if (n === 'dev') { definirDev(!devLigado); return; }
+    ctx.fechar();
+    if (n === 'lab') recrUI.abrir(); else if (n === 'cartas') cartaUI.abrir?.() ?? cartaUI.alternar(); else if (n === 'marcasdev') marcasUI.abrir('contratos');
+  } });
+const hudStatus = criarHudStatus({ raiz: document.getElementById('app'), expediente, economia, recrutamento: recrUI.api(), aoAbrirPainel: id => painelGestao.abrir(id) });
+let acumHudStatus = 0;
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
 document.getElementById('app').appendChild(bCamp);
 hud3d = criarHud3D({
-  aoEstoque: () => estoqueUI.alternar(),
-  aoConstruir: MODO_DEBUG ? null : (btn => catalogoUI.alternar(btn)),
+  // [3.11] D-321: Construir abre o painel de Gestão (Setores = catálogo); Estoque, + Vendedor e + Caixa abrem as seções reais
+  aoEstoque: () => painelGestao.alternar('estoque'),
+  aoVendedor: () => painelGestao.alternar('campanhas'),
+  aoCaixa: () => { painelGestao.fechar(); if (!gestaoCaixasUI.abrir()) hud3d.avisar('Feche o que estiver aberto para gerenciar os caixas.'); },
+  aoConstruir: MODO_DEBUG ? null : (() => painelGestao.alternar()),
   raiz: document.getElementById('app'),
   catalogo: CATALOGO_LOJA,
   aoEscolher: def => { verLojaAnim = null; iniciarConstrucao(def); },
@@ -867,7 +920,8 @@ function animar() {
   const dtReal = Math.max(0, (agora - tQuadroAnterior) / 1000);
   const dt = Math.min(0.05, dtReal);
   tQuadroAnterior = agora;
-  const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
+  const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal));
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; hudStatus.atualizar(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
@@ -968,7 +1022,7 @@ window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
 window.__caminhadaTesteRef = caminhadaTeste;
-window.__comercioRef = comercio; window.__estoqueUIRef = estoqueUI; window.__reposicaoRef = reposicao; window.__marcasUIRef = marcasUI; window.__estoqueVisualRef = estoqueVisual; window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
+window.__comercioRef = comercio; window.__painelGestaoRef = painelGestao; window.__expedienteRef = expediente; window.__hudStatusRef = hudStatus; window.__definirFerramentasDev = definirDev; window.__estoqueUIRef = estoqueUI; window.__reposicaoRef = reposicao; window.__marcasUIRef = marcasUI; window.__estoqueVisualRef = estoqueVisual; window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

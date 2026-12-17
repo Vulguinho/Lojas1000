@@ -23,7 +23,7 @@ async()=>{
  R.definirAutomatico(false);
  // sem contratos: turno bloqueado e painel MARCAS aberto
  let bloq=null;try{FT.iniciar({total:12,modo:'ondas',semente:1});}catch(e){bloq=e.message;}
- ck(bloq&&/MARCAS/.test(bloq),'turno exige contratos: '+bloq);ck(UI.aberto(),'painel MARCAS abriu');ck(document.querySelector('#btnMarcas'),'botão MARCAS');
+ ck(bloq&&/MARCAS/.test(bloq),'turno exige contratos: '+bloq);ck(window.__painelGestaoRef.aberto()&&__painelGestaoRef.estado().pilha[0]?.secaoId==='marcas','painel Gestão abriu em Marcas');__painelGestaoRef.fechar();ck(document.querySelector('#btnMarcas'),'botão MARCAS');
  const vis=document.querySelector('[role=dialog]');const rr=vis.getBoundingClientRect();ck(rr.left>=-1&&rr.right<=innerWidth+1&&rr.top>=-1,'painel dentro da tela');
  UI.fechar();
  // desbloqueia as TVs simples e contrata as três marcas no plano simples (TESTE)
@@ -50,7 +50,7 @@ async()=>{
   const fin=FT.finalizar();frames(5);
   ck(!M.diaAberto(),'dia fechado');
   const rel=M.relatorios().at(-1);ck(rel&&rel.dia===d,'relatório do dia '+d);
-  ck(UI.aberto(),'relatório exibido');UI.fechar();
+
   const pagsCom=fin.resultados.pagamentos.filter(p=>!p.teste);
   ck(rel.quantidadeVendida===pagsCom.length,'vendas = pagamentos comerciais '+rel.quantidadeVendida+'/'+pagsCom.length);
   ck(rel.quantidadeVendida<=fin.resultados.negociacoes.filter(n=>n.sucesso).length,'vendas ≤ negociações bem-sucedidas');

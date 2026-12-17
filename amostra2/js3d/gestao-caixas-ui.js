@@ -139,5 +139,7 @@ export function criarGestaoCaixasUI({raiz,canvas,cam,grupo,gestao,economia=null,
     const proxima=JSON.stringify([gestao.resumo(),gestao.melhorias.estado(),economia?.estado()]);
     if(proxima!==assinatura){assinatura=proxima;desenhar();}
   };
-  return {aberto:()=>aberto,pendente:()=>!!toque,atualizar,fechar};
+  // 3.11: abertura direta pelo botão "+ Caixa" do HUD (mesmo efeito do toque na registradora)
+  const abrir=()=>{if(aberto||bloqueado())return false;aberto=true;pagina='inicio';desenhar();fundo.hidden=false;fundo.style.display='grid';return true;};
+  return {aberto:()=>aberto,pendente:()=>!!toque,atualizar,fechar,abrir};
 }
