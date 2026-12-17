@@ -1,0 +1,251 @@
+// Lojas 1000 — Etapa 3.11: seções comerciais do painel de Gestão (Marcas, Estoque e Relatórios).
+// Só leem/acionam js3d/comercio.js. Não calculam cobrança, vendas nem estoque. A única memória local é o RASCUNHO
+// de planos escolhidos para o mês ainda não confirmado (descartado quando o mês muda).
+import { escHtml, brl, card, grade, linhas as linhasBase, vazio, botao } from './painel-gestao.js';
+const linhas = pares => linhasBase(pares.map(([k, v]) => [k, `<span style="white-space:nowrap">${v}</span>`])); // valores não quebram no meio
+
+const ROT = { simples: 'Simples', comum: 'Comum', premium: 'Premium' };
+const ICONE_RAR = { simples: '🥉', comum: '🥈', premium: '🥇' };
+const rot = r => ROT[r] || (r ? String(r) : '—');
+const num = v => Number.isFinite(v) ? v : null;
+const qtd = v => num(v) === null ? '—' : v.toLocaleString('pt-BR');
+const dinheiro = c => num(c) === null ? 'A definir' : brl(c);
+const MOTIVOS = {
+  reputacao_insuficiente: 'reputação insuficiente', requisito_reputacao_a_definir: 'requisito a definir', bloqueio_contratual: 'bloqueio contratual',
+  plano_a_definir: 'plano a definir', plano_desconhecido: 'plano desconhecido', requisitos_a_definir: 'requisitos a definir',
+  marcos_pendentes: 'marcos pendentes', saldo_insuficiente: 'saldo insuficiente', saldo_insuficiente_ou_cobranca_recusada: 'saldo insuficiente',
+  linha_nao_desbloqueada: 'linha não desbloqueada', sem_contrato_ativo: 'sem contrato ativo', categoria_nao_contratada: 'categoria não contratada',
+  carencia_reposicao: 'carência de reposição', sem_estoque: 'sem estoque', unidades_reservadas: 'unidades reservadas', nao_renovado: 'não renovado',
+  mes_ja_confirmado: 'mês já confirmado', mes_anterior_nao_fechado: 'mês anterior não fechado', confirmacao_invalida: 'confirmação inválida',
+  escolha_invalida_ou_duplicada: 'escolha inválida', oferta_desconhecida: 'linha desconhecida', financeiro_nao_integrado: 'financeiro indisponível',
+};
+function motivo(m) {
+  if (!m) return '';
+  const cod = typeof m === 'string' ? m : (m.codigo ?? m.motivo ?? '');
+  let t = MOTIVOS[cod] || String(cod).replace(/_/g, ' ');
+  if (typeof m === 'object') {
+    if (num(m.minima) !== null) t += ` (mínimo ${m.minima})`;
+    if (num(m.ateDia) !== null) t += ` (até o dia ${m.ateDia})`;
+  }
+  return t;
+}
+const motivos = l => (Array.isArray(l) ? l : l ? [l] : []).map(motivo).filter(Boolean).join('; ');
+const ESTADO = { ativo: 'Ativo', suspenso: 'Suspenso', sem_contrato: 'Sem contrato' };
+const pc = (...a) => `<p class="pg-nota">${escHtml(a.join(' '))}</p>`;
+const secao = t => `<h3 class="pg-secao">${escHtml(t)}</h3>`;
+
+export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }) {
+  const ler = (f, padrao = null) => { try { const r = comercio?.[f]?.(); return r ?? padrao; } catch { return padrao; } };
+  // rascunho de planos do mês pendente
+  let mesRascunho = null, rascunho = new Map(), resultado = null;
+  function sincronizarRascunho(prop) {
+    if (!prop || mesRascunho === prop.mes) return;
+    mesRascunho = prop.mes; rascunho = new Map(); resultado = null;
+    for (const m of prop.marcas ?? []) if (m.preSelecionada) rascunho.set(m.marcaId, m.preSelecionada);
+  }
+  const dadosMarcas = () => {
+    const prop = ler('propostaMes', { mes: null, marcas: [] }), r = ler('resumo', {});
+    sincronizarRascunho(prop);
+    const precisa = !!(r.precisaConfirmar ?? ler('precisaConfirmar', false));
+    return { prop, r, precisa, ativos: new Map((r.contratos ?? []).map(c => [c.marcaId, c])) };
+  };
+  const planoDe = (m, rar) => (m?.planos ?? []).find(p => p.raridade === rar);
+  const totalRascunho = prop => [...rascunho].reduce((s, [id, rar]) => s + (planoDe((prop.marcas ?? []).find(m => m.marcaId === id), rar)?.mensalidadeCentavos ?? 0), 0);
+
+  // ============ MARCAS ============
+  const marcas = {
+    id: 'marcas', titulo: 'Marcas', icone: '🏷️', ordem: 30,
+    sub: () => { const { precisa, prop } = dadosMarcas(); return precisa ? `Confirmar contratos do mês ${prop.mes}` : `${(prop.marcas ?? []).length} fabricantes`; },
+    badge: () => dadosMarcas().precisa ? '!' : null,
+    telas: {
+      inicio: () => {
+        const { prop, precisa, ativos } = dadosMarcas();
+        const lista = prop.marcas ?? [];
+        let h = '';
+        if (precisa) h += grade([card({ ir: 'confirmar', icone: '📝', titulo: `Confirmar contratos do mês ${prop.mes}`,
+          sub: rascunho.size ? `${rascunho.size} plano(s) escolhido(s)` : 'Nenhum plano escolhido', destaque: true })]);
+        if (!lista.length) return { html: h + vazio('Nenhuma fabricante disponível.') };
+        h += secao('Fabricantes') + grade(lista.map(m => {
+          const c = ativos.get(m.marcaId), esc = rascunho.get(m.marcaId);
+          const sub = precisa ? (esc ? `Escolhido: ${rot(esc)}` : 'Sem plano escolhido')
+            : (c?.estado === 'ativo' ? `${rot(c.raridade)} · ativo` : c?.estado === 'suspenso' ? `${rot(c.raridade)} · suspenso` : 'Sem contrato neste mês');
+          return card({ ir: 'marca', params: { id: m.marcaId }, icone: '🏭', titulo: m.nome, sub, badge: precisa ? '!' : null });
+        }));
+        return { titulo: 'Marcas', html: h };
+      },
+      marca: ({ id }) => {
+        const { prop, precisa, ativos } = dadosMarcas();
+        const m = (prop.marcas ?? []).find(x => x.marcaId === id);
+        if (!m) return { html: vazio('Fabricante não encontrada.') };
+        const c = ativos.get(id), sel = rascunho.get(id) ?? null;
+        let h = c && !precisa ? linhas([['Contrato do mês', `${escHtml(ESTADO[c.estado] || c.estado)}${c.raridade ? ' · ' + escHtml(rot(c.raridade)) : ''}`]]) : '';
+        h += secao(precisa ? 'Plano do mês ' + prop.mes : 'Planos') + grade((m.planos ?? []).map(p => {
+          const livre = p.ok, bloq = livre ? '' : (motivos(p.bloqueios?.length ? p.bloqueios.map(b => b.codigo ?? b) : (p.motivo ? [{ codigo: p.motivo, minima: p.minima }] : [])) || 'indisponível');
+          const marcado = sel === p.raridade;
+          const sub = !livre ? `Bloqueado: ${bloq}` : precisa ? `${dinheiro(p.mensalidadeCentavos)}/mês · ${marcado ? 'escolhido' : 'toque para escolher'}` : `${dinheiro(p.mensalidadeCentavos)}/mês`;
+          return card({ acao: 'plano', dados: { marca: id, rar: p.raridade }, icone: livre ? ICONE_RAR[p.raridade] : '🔒', titulo: rot(p.raridade), sub,
+            badge: marcado ? '✓' : null, destaque: marcado, desabilitado: !livre || !precisa });
+        }));
+        if (!precisa) h += pc('Os planos só mudam na renovação de cada mês.');
+        else if (sel) h += botao({ acao: 'plano', dados: { marca: id, rar: sel }, texto: 'Remover escolha', perigo: true });
+        if ((m.ofertas ?? []).length) h += secao('Linhas de televisores') + grade(m.ofertas.map(o =>
+          card({ ir: 'oferta', params: { marca: id, oferta: o.ofertaId }, icone: o.desbloqueada ? '📺' : '🔒', titulo: `TV ${rot(o.raridade)}`,
+            sub: o.desbloqueada ? `Desbloqueada · cota ${qtd(o.cotaDiaria)}/dia` : 'Bloqueada' })));
+        return { titulo: m.nome, html: h };
+      },
+      oferta: ({ marca, oferta }) => {
+        const { prop } = dadosMarcas();
+        const m = (prop.marcas ?? []).find(x => x.marcaId === marca), o = (m?.ofertas ?? []).find(x => x.ofertaId === oferta);
+        if (!o) return { html: vazio('Linha não encontrada.') };
+        let h = linhas([
+          ['Situação', o.desbloqueada ? 'Desbloqueada' : 'Bloqueada'],
+          ['Cota diária', qtd(o.cotaDiaria)], ['Preço de venda', dinheiro(o.precoCentavos)], ['Custo por unidade', dinheiro(o.custoCentavos)],
+          ...(o.desbloqueada ? [] : [['Custo do desbloqueio', dinheiro(o.custoDesbloqueioCentavos)],
+            ...(num(o.requisitos?.reputacaoMinima) !== null ? [['Reputação necessária', String(o.requisitos.reputacaoMinima)]] : [])]),
+        ]);
+        if (!o.desbloqueada) h += botao({ acao: 'desbloquear', dados: { oferta: o.ofertaId }, texto: `Desbloquear${num(o.custoDesbloqueioCentavos) !== null ? ' · ' + brl(o.custoDesbloqueioCentavos) : ''}` });
+        return { titulo: `${m.nome} · TV ${rot(o.raridade)}`, html: h };
+      },
+      confirmar: () => {
+        const { prop, precisa } = dadosMarcas();
+        if (!precisa) return { titulo: 'Contratos', html: vazio(`Os contratos do mês ${prop.mes} já estão confirmados.`) };
+        const nomes = prop.marcas ?? [];
+        let h = pc('Cada mensalidade é cobrada no momento da confirmação. Marcas sem plano ficam sem contrato no mês.');
+        h += linhas(nomes.map(m => { const r = rascunho.get(m.marcaId), p = planoDe(m, r); return [m.nome, r ? `${escHtml(rot(r))} · ${escHtml(dinheiro(p?.mensalidadeCentavos))}` : 'Sem contrato']; }));
+        h += linhas([['Total das mensalidades', escHtml(brl(totalRascunho(prop)))], ['Saldo atual', escHtml(brl(ler('resumo', {}).saldoCentavos))]]);
+        if (!rascunho.size) h += pc('Nenhum plano escolhido: a loja ficará sem contratos neste mês.');
+        h += botao({ acao: 'confirmar', texto: `Confirmar mês ${prop.mes}` });
+        return { titulo: `Confirmar mês ${prop.mes}`, html: h };
+      },
+      resultado: () => {
+        const { prop } = dadosMarcas();
+        if (!resultado) return { titulo: 'Contratos', html: vazio('Sem resultado para mostrar.') };
+        const nomes = Object.fromEntries((prop.marcas ?? []).map(m => [m.marcaId, m.nome]));
+        let h = grade((resultado.contratos ?? []).map(c => card({ icone: c.estado === 'ativo' ? '✅' : c.estado === 'suspenso' ? '⛔' : '➖',
+          titulo: nomes[c.marcaId] ?? c.marcaId, desabilitado: false,
+          sub: `${ESTADO[c.estado] || c.estado}${c.raridade ? ' · ' + rot(c.raridade) : ''}${c.estado === 'ativo' && num(c.mensalidadeCentavos) !== null ? ' · ' + brl(c.mensalidadeCentavos) : ''}${c.motivo ? ' · ' + motivo(c.motivo) : ''}` })));
+        h += linhas([['Mensalidades cobradas', escHtml(brl(resultado.mensalidadesCentavos ?? 0))]]);
+        return { titulo: `Contratos do mês ${resultado.mes ?? prop.mes}`, html: h };
+      },
+    },
+    acao: (nome, d, ctx) => {
+      if (nome === 'plano') {
+        const { precisa } = dadosMarcas(); if (!precisa) return;
+        if (rascunho.get(d.marca) === d.rar) rascunho.delete(d.marca); else rascunho.set(d.marca, d.rar);
+      } else if (nome === 'desbloquear') {
+        let r; try { r = comercio.desbloquear(d.oferta); } catch (e) { r = { ok: false, motivo: 'erro' }; }
+        ctx.avisar(r?.ok ? 'Linha desbloqueada.' : 'Não desbloqueou: ' + (motivo(r?.motivo ? { codigo: r.motivo, minima: r.minima } : null) || 'erro'));
+        aoMudar();
+      } else if (nome === 'confirmar') {
+        const lista = [...rascunho].map(([marcaId, raridade]) => ({ marcaId, raridade }));
+        let r; try { r = comercio.confirmarMes(lista); } catch (e) { r = { ok: false, motivo: 'erro' }; }
+        if (r?.ok) { resultado = r; ctx.voltar(); ctx.ir('resultado'); aoMudar(); }
+        else ctx.avisar('Não confirmado: ' + (motivo(r?.motivo) || 'erro'));
+      }
+    },
+  };
+
+  // ============ ESTOQUE ============
+  const nomeExpositor = (e, i) => `TV ${rot(e.raridade)} #${i + 1}`;
+  const estoque = {
+    id: 'estoque', titulo: 'Estoque', icone: '📦', ordem: 40,
+    sub: () => { const f = ler('estoqueFisico'); return f ? `${qtd(f.totalUnidades)} no depósito` : ''; },
+    telas: {
+      inicio: () => {
+        const f = ler('estoqueFisico'), r = ler('resumo', {});
+        return { titulo: 'Estoque', html: grade([
+          card({ ir: 'deposito', icone: '🏬', titulo: 'Depósito', sub: f ? `${qtd(f.totalUnidades)} unidades guardadas` : 'Indisponível' }),
+          card({ ir: 'prateleiras', icone: '🗄️', titulo: 'Prateleiras', sub: `${(r.expositores ?? []).length} expositor(es)` })]) };
+      },
+      deposito: () => {
+        const f = ler('estoqueFisico');
+        if (!f) return { titulo: 'Depósito', html: vazio('Estoque indisponível.') };
+        const nota = pc(`Dia ${f.dia} · ${f.diaAberto ? 'loja aberta' : 'loja fechada'}`);
+        if (!f.categorias.length) return { titulo: 'Depósito', html: nota + vazio('Depósito vazio — as entregas chegam no início do dia.') };
+        return { titulo: 'Depósito', html: nota + grade(f.categorias.map(c => card({ ir: 'categoria', params: { p: c.produtoId }, icone: '📺', titulo: c.nome, sub: `${qtd(c.totalUnidades)} unidades` }))) };
+      },
+      categoria: ({ p }) => {
+        const c = ler('estoqueFisico')?.categorias.find(x => x.produtoId === p);
+        if (!c) return { html: vazio('Categoria indisponível.') };
+        const porMarca = new Map();
+        for (const i of c.itens) { if (!porMarca.has(i.marcaId)) porMarca.set(i.marcaId, { nome: i.nomeMarca, total: 0 }); porMarca.get(i.marcaId).total += i.quantidade; }
+        return { titulo: c.nome, html: grade([...porMarca].map(([id, x]) => card({ ir: 'marcaEstoque', params: { p, m: id }, icone: '🏭', titulo: x.nome, sub: `${qtd(x.total)} unidades` }))) };
+      },
+      marcaEstoque: ({ p, m }) => {
+        const c = ler('estoqueFisico')?.categorias.find(x => x.produtoId === p);
+        const its = (c?.itens ?? []).filter(i => i.marcaId === m);
+        if (!its.length) return { html: vazio('Sem itens desta marca.') };
+        const ordem = ['simples', 'comum', 'premium'];
+        its.sort((a, b) => ordem.indexOf(a.raridade) - ordem.indexOf(b.raridade));
+        return { titulo: its[0].nomeMarca, html: grade(its.map(i => card({ icone: ICONE_RAR[i.raridade] ?? '📺', titulo: rot(i.raridade),
+          sub: i.quantidade > 0 ? `${qtd(i.quantidade)} unidades` : 'Sem estoque' }))) };
+      },
+      prateleiras: () => {
+        const ex = ler('resumo', {}).expositores ?? [];
+        if (!ex.length) return { titulo: 'Prateleiras', html: vazio('Nenhum expositor de televisores construído.') };
+        return { titulo: 'Prateleiras', html: grade(ex.map((e, i) => {
+          const res = (e.marcas ?? []).reduce((s, k) => s + (k.reservadas ?? 0), 0);
+          return card({ ir: 'expositor', params: { id: e.id }, icone: '🗄️', titulo: nomeExpositor(e, i), sub: `${qtd(e.expostas)}/${qtd(e.capacidade)} expostas · ${qtd(e.vagas)} vagas${res ? ` · ${res} reservada(s)` : ''}` });
+        })) };
+      },
+      expositor: ({ id }) => {
+        const ex = ler('resumo', {}).expositores ?? [], i = ex.findIndex(e => e.id === id), e = ex[i];
+        if (!e) return { html: vazio('Expositor não encontrado.') };
+        const res = (e.marcas ?? []).reduce((s, k) => s + (k.reservadas ?? 0), 0);
+        let h = linhas([['Capacidade', qtd(e.capacidade)], ['Expostas', qtd(e.expostas)], ['Vagas', qtd(e.vagas)], ['Reservadas', qtd(res)]]);
+        h += secao('Por marca');
+        h += (e.marcas ?? []).length ? grade(e.marcas.map(k => card({ icone: '🏭', titulo: k.nomeMarca ?? k.marcaId,
+          sub: `${qtd(k.expostas)} expostas · ${qtd(k.reservadas)} reservadas · ${qtd(k.livres)} livres${k.motivos?.length ? ' — ' + motivos(k.motivos) : ''}` }))) : vazio('Sem marcas neste expositor.');
+        return { titulo: nomeExpositor(e, i), html: h };
+      },
+    },
+  };
+
+  // ============ RELATÓRIOS ============
+  const relatorios = {
+    id: 'relatorios', titulo: 'Relatórios', icone: '📊', ordem: 60,
+    sub: () => { const l = ler('relatorios', []); return l.length ? `${l.length} dia(s) fechado(s)` : 'Nenhum dia fechado'; },
+    telas: {
+      inicio: () => {
+        const l = [...ler('relatorios', [])].reverse();
+        if (!l.length) return { titulo: 'Relatórios', html: vazio('Ainda não há dia fechado. O relatório aparece ao fim do expediente.') };
+        return { titulo: 'Relatórios', html: grade(l.map(r => card({ ir: 'dia', params: { dia: r.dia }, icone: '🗓️', titulo: `Dia ${r.dia}`,
+          sub: `${qtd(r.quantidadeVendida)} vendas · lucro bruto ${dinheiro(r.lucroBrutoCentavos)}` }))) };
+      },
+      dia: ({ dia }) => {
+        const r = ler('relatorios', []).find(x => x.dia === dia);
+        if (!r) return { html: vazio('Relatório indisponível.') };
+        const par = [['Unidades vendidas', qtd(r.quantidadeVendida)], ['Faturamento', dinheiro(r.faturamentoCentavos)], ['Custo da mercadoria', dinheiro(r.cmvCentavos)],
+          ['Lucro bruto', dinheiro(r.lucroBrutoCentavos)]];
+        if (num(r.descarteCentavos)) par.push(['Descarte', dinheiro(r.descarteCentavos)]);
+        if (num(r.mensalidadesCentavos) !== null) par.push(['Mensalidades das marcas', dinheiro(r.mensalidadesCentavos)]);
+        if (num(r.saldoCentavos) !== null) par.push(['Saldo ao fechar', dinheiro(r.saldoCentavos)]);
+        return { titulo: `Dia ${r.dia}`, html: linhas(par.map(([k, v]) => [k, escHtml(v)])) + grade([
+          card({ ir: 'vendas', params: { dia }, icone: '🏷️', titulo: 'Vendas por marca', sub: 'Quantidade, faturamento e lucro' }),
+          card({ ir: 'estoqueFinal', params: { dia }, icone: '📦', titulo: 'Estoque ao fechar', sub: 'Depósito e prateleiras' })]) };
+      },
+      vendas: ({ dia }) => {
+        const r = ler('relatorios', []).find(x => x.dia === dia);
+        const po = (r?.porOferta ?? []).filter(o => o.vendidas > 0);
+        if (!po.length) return { titulo: `Vendas · dia ${dia}`, html: vazio('Nenhuma venda de marca neste dia.') };
+        return { titulo: `Vendas · dia ${dia}`, html: grade(po.map(o => card({ ir: 'vendaMarca', params: { dia, oferta: o.ofertaId }, icone: ICONE_RAR[o.raridade] ?? '📺',
+          titulo: `${o.nomeMarca ?? o.marcaId} · ${rot(o.raridade)}`, sub: `${qtd(o.vendidas)} vendas · lucro ${dinheiro(o.lucro)}` }))) };
+      },
+      vendaMarca: ({ dia, oferta }) => {
+        const o = (ler('relatorios', []).find(x => x.dia === dia)?.porOferta ?? []).find(x => x.ofertaId === oferta);
+        if (!o) return { html: vazio('Indisponível.') };
+        return { titulo: `${o.nomeMarca ?? o.marcaId} · ${rot(o.raridade)}`, html: linhas([['Unidades vendidas', qtd(o.vendidas)],
+          ['Faturamento', escHtml(dinheiro(o.faturamento))], ['Custo da mercadoria', escHtml(dinheiro(o.cmv))], ['Lucro', escHtml(dinheiro(o.lucro))]]) };
+      },
+      estoqueFinal: ({ dia }) => {
+        const r = ler('relatorios', []).find(x => x.dia === dia), ef = r?.estoqueFinal ?? [];
+        if (!ef.length) return { titulo: `Estoque · dia ${dia}`, html: vazio('Sem dados de estoque.') };
+        const nome = id => { const o = (r.porOferta ?? []).find(x => x.ofertaId === id); return o ? `${o.nomeMarca ?? o.marcaId} · ${rot(o.raridade)}` : id; };
+        return { titulo: `Estoque · dia ${dia}`, html: grade(ef.map(o => card({ icone: '📺', titulo: nome(o.ofertaId), sub: `Depósito ${qtd(o.geral)} · prateleiras ${qtd(o.expostas)}` }))) };
+      },
+    },
+  };
+
+  for (const s of [marcas, estoque, relatorios]) painel.registrar(s);
+  return { marcas, estoque, relatorios };
+}

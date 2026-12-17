@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teste isolado — seções comerciais do painel de Gestão (3.11)</title>
+<link rel="stylesheet" href="../amostra2/css/estilo.css">
+<link rel="stylesheet" href="../amostra2/css/hud3d.css">
+<link rel="stylesheet" href="../amostra2/css/painel-gestao3d.css">
+</head><body>
+<div id="app"><div id="jogo"></div></div>
+<script type="module">
+import { criarPainelGestao } from '../amostra2/js3d/painel-gestao.js';
+import { registrarSecoesComercio } from '../amostra2/js3d/secoes-comercio.js';
+import { criarComercio } from '../amostra2/js3d/comercio.js';
+import { criarEconomia } from '../amostra2/js3d/economia.js';
+import { MARCAS_TESTE } from '../amostra2/dados/contratos-teste.js';
+import { COMERCIO_TESTE } from '../amostra2/dados/comercio-teste.js';
+// comércio REAL (mesmos módulos do jogo); parâmetros ?rep=0 (reputação baixa) e ?saldo=centavos
+const q = new URLSearchParams(location.search);
+const economia = criarEconomia({ saldoInicial: Number(q.get('saldo') ?? 5000000) });
+const comercio = criarComercio({ marcas: MARCAS_TESTE, economia, config: { ...COMERCIO_TESTE, reputacaoTeste: Number(q.get('rep') ?? 2) } });
+const pista = [];
+const painel = criarPainelGestao({ raiz: document.getElementById('app'), aoMudar: a => pista.push('painel:' + a) });
+const secoes = registrarSecoesComercio({ painel, comercio, aoMudar: () => pista.push('mudou') });
+Object.assign(window, { painel, comercio, economia, secoes, pista, pronto: true });
+</script></body></html>
