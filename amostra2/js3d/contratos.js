@@ -20,7 +20,9 @@ const retorno = (motivo, detalhes = {}) => ({ ok: false, motivo, ...detalhes });
 
 // `entregaNovaNoDiaSeguinte` (padrão true, D-650): marca NOVA escolhida na confirmação mensal só entrega a partir do dia 2 do mês.
 // Só testes antigos (regra anterior à Etapa 3.11c) passam false.
-export function criarContratos({ marcas = [], cobrar = null, temMarco = () => false, entregaNovaNoDiaSeguinte = true } = {}) {
+// 3.11d: `estatisticas()` (opcional) devolve os acumulados da loja {vendasTotais, vendasPorProduto, faturamentoCentavos, diasOperados,
+// mesesConcluidos, marcos[]} usados nos requisitos de contrato por plano (`plano.requisitosContrato`); `nomeProduto(id)` só rotula a UI.
+export function criarContratos({ marcas = [], cobrar = null, temMarco = () => false, entregaNovaNoDiaSeguinte = true, estatisticas = () => ({}), nomeProduto = id => id } = {}) {
   const catalogo = new Map(), ofertas = new Map(), desbloqueios = new Set();
   const contratos = new Map(), bloqueios = new Map(), historico = new Map(), assinaturas = new Map();
   let mesAtual = 0, mesFechado = true;
@@ -71,6 +73,41 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     desbloqueios.add(id);
     return {ok:true, ofertaId:id};
   }
+  // ---- Requisitos de contrato por plano (3.11d; valores TESTE nos dados). Combináveis; ausência de `requisitosContrato` = sem requisitos. ----
+  const brl = c => 'R$ ' + (c / 100).toLocaleString('pt-BR', {minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2});
+  const num = n => n.toLocaleString('pt-BR');
+  const NOME_RAR = {simples: 'Simples', comum: 'Comum', premium: 'Premium'};
+  function marcoAtual(id, s) {
+    let m;
+    if (id === 'primeiro_mes_concluido') return {atual: Math.min(s.mesesConcluidos ?? 0, 1), exigido: 1, rotulo: 'Concluir o 1º mês'};
+    if ((m = /^dias_operados_(\d+)$/.exec(id))) { const n = Number(m[1]); return {atual: Math.min(s.diasOperados ?? 0, n), exigido: n, rotulo: `Operar ${n} dias: ${Math.min(s.diasOperados ?? 0, n)}/${n}`}; }
+    if ((m = /^meses_concluidos_(\d+)$/.exec(id))) { const n = Number(m[1]); return {atual: Math.min(s.mesesConcluidos ?? 0, n), exigido: n, rotulo: n === 1 ? 'Concluir o 1º mês' : `Concluir ${n} meses: ${Math.min(s.mesesConcluidos ?? 0, n)}/${n}`}; }
+    const tem = (s.marcos ?? []).includes(id);
+    return {atual: tem ? 1 : 0, exigido: 1, rotulo: 'Marco: ' + id.replaceAll('_', ' ')};
+  }
+  function contratadoAntes(marcaId, nivelMin) {
+    const regs = [contratos.get(marcaId), ...[...historico.values()].flat().filter(c => c.marcaId === marcaId)];
+    return regs.some(c => c?.estado === 'ativo' && nivelComercial(c.raridade) >= nivelMin);
+  }
+  // → {ok, itens:[{id, rotulo, atual, exigido, ok}]} (ok = todos cumpridos). `reputacao` = reputação atual da loja.
+  function requisitosPlano(marcaId, raridade, reputacao = 0) {
+    const m = catalogo.get(marcaId), p = m?.planos?.[raridade];
+    if (!m || !p || nivelComercial(raridade) < 0) return retorno('plano_desconhecido');
+    const r = p.requisitosContrato ?? {}, s = estatisticas() ?? {}, itens = [];
+    const rep = Math.max(r.reputacaoMinima ?? 0, p.reputacaoMinima ?? 0);
+    if (rep > 0) itens.push({id: 'reputacao', rotulo: `Reputação: ${num(reputacao)}/${num(rep)} corações`, atual: reputacao, exigido: rep, ok: reputacao >= rep});
+    if (r.vendasMinimas != null) { const a = s.vendasTotais ?? 0;
+      itens.push({id: 'vendas', rotulo: `Vendas na loja: ${a}/${r.vendasMinimas}`, atual: a, exigido: r.vendasMinimas, ok: a >= r.vendasMinimas}); }
+    for (const [pid, n] of Object.entries(r.vendasPorProduto ?? {})) { const a = s.vendasPorProduto?.[pid] ?? 0;
+      itens.push({id: 'vendas:' + pid, rotulo: `${nomeProduto(pid)} vendidos: ${a}/${n}`, atual: a, exigido: n, ok: a >= n}); }
+    if (r.faturamentoMinimoCentavos != null) { const a = s.faturamentoCentavos ?? 0;
+      itens.push({id: 'faturamento', rotulo: `Faturamento: ${brl(a)}/${brl(r.faturamentoMinimoCentavos)}`, atual: a, exigido: r.faturamentoMinimoCentavos, ok: a >= r.faturamentoMinimoCentavos}); }
+    for (const id of r.marcos ?? []) { const k = marcoAtual(id, s);
+      itens.push({id: 'marco:' + id, rotulo: k.rotulo, atual: k.atual, exigido: k.exigido, ok: k.atual >= k.exigido}); }
+    if (r.planoAnterior && nivelComercial(raridade) > 0) { const ant = RARIDADES_COMERCIAIS[nivelComercial(raridade) - 1], ok = contratadoAntes(marcaId, nivelComercial(ant));
+      itens.push({id: 'plano_anterior', rotulo: `Já ter contratado o plano ${NOME_RAR[ant]} da ${m.nome ?? m.id}`, atual: ok ? 1 : 0, exigido: 1, ok}); }
+    return {ok: itens.every(i => i.ok), itens};
+  }
   function planoValido(marcaId, raridade, mes, reputacao) {
     const m = catalogo.get(marcaId), p = m?.planos?.[raridade];
     if (!m || nivelComercial(raridade) < 0) return retorno('plano_desconhecido');
@@ -79,18 +116,25 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     if (reputacao < p.reputacaoMinima) return retorno('reputacao_insuficiente', {minima:p.reputacaoMinima});
     const b = bloqueiosAtivos(marcaId,raridade,mes);
     if (b.length) return retorno('bloqueio_contratual', {bloqueios:b});
+    const rq = requisitosPlano(marcaId, raridade, reputacao);
+    if (!rq.ok) return retorno('requisitos_pendentes', {requisitos: rq.itens.filter(i => !i.ok)});
     // D-649 (TESTE): a marca inaugural pode ter mensalidade diferente (ex.: 0) no mês 1.
     const m1 = p.mensalidadeMes1Centavos;
     const mensalidade = mes===1 && m1!=null ? m1 : p.mensalidadeCentavos;
     if (!inteiro(mensalidade,0)) return retorno('plano_a_definir');
     return {ok:true, mensalidadeCentavos:mensalidade};
   }
+  // Para a UI: cada plano traz `bloqueado` (algum requisito pendente) e a lista completa `requisitos` (mesmo formato de requisitosPlano).
+  function infoRequisitos(marcaId, raridade, reputacao) {
+    const q = requisitosPlano(marcaId, raridade, reputacao);
+    return !q.itens ? {bloqueado: false, requisitos: []} : {bloqueado: !q.ok, requisitos: q.itens};
+  }
   // D-520: nenhuma cobrança ao consultar; renovação vigente entra pré-selecionada.
   function propostaRenovacao(mes, reputacao) {
     if (!inteiro(mes,1) || !reputacaoValida(reputacao)) throw Error('Consulta inválida');
     return [...catalogo.values()].map(m => {
       const anterior = contratos.get(m.id);
-      const planos = RARIDADES_COMERCIAIS.map(r=>({raridade:r,...planoValido(m.id,r,mes,reputacao)}));
+      const planos = RARIDADES_COMERCIAIS.map(r=>({raridade:r,...planoValido(m.id,r,mes,reputacao),...infoRequisitos(m.id,r,reputacao)}));
       return {marcaId:m.id, nome:m.nome, anterior:anterior?.raridade??null,
         // D-649: no mês 1 a marca inaugural já vem pré-selecionada (Simples). A confirmação continua explícita.
         preSelecionada:anterior?.estado==='ativo' && planos.some(p=>p.raridade===anterior.raridade && p.ok) ? anterior.raridade
@@ -112,6 +156,11 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     if (historico.has(mes)) return assinaturas.get(mes)===assinatura
       ? {ok:true,duplicada:true,mes,contratos:copia(historico.get(mes))} : retorno('mes_ja_confirmado');
     if (mes!==mesAtual+1 || !mesFechado) return retorno('mes_anterior_nao_fechado');
+    // 3.11d: plano com requisitos de contrato pendentes é recusado por inteiro (sem cobrança nem alteração de estado).
+    for (const [marcaId, raridade] of escolhasMap) {
+      const q = requisitosPlano(marcaId, raridade, reputacao);
+      if (q.itens && !q.ok) return retorno('requisitos_pendentes', {marcaId, raridade, requisitos: q.itens.filter(i => !i.ok)});
+    }
     const registros = [];
     // Ordem explicitamente confirmada define a prioridade de cobrança se o saldo for insuficiente.
     for (const [marcaId, raridade] of escolhasMap) {
@@ -158,9 +207,10 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
   function planoAvulso(marcaId, raridade, mes, reputacao, primeiraEntregaDia) {
     const p = planoValido(marcaId,raridade,mes,reputacao);
     const dias = diasComEntrega(mes,primeiraEntregaDia);
-    if (!p.ok) return {raridade,ok:false,motivo:p.motivo,...(p.minima!=null?{minima:p.minima}:{}),...(p.bloqueios?{bloqueios:p.bloqueios}:{})};
-    if (dias<1) return {raridade,ok:false,motivo:'sem_dia_com_entrega',mensalidadeCentavos:p.mensalidadeCentavos,diasComEntrega:0};
-    return {raridade,ok:true,mensalidadeCentavos:p.mensalidadeCentavos,diasComEntrega:dias,valorCentavos:valorAvulso(p.mensalidadeCentavos,mes,primeiraEntregaDia)};
+    const rq = infoRequisitos(marcaId,raridade,reputacao);
+    if (!p.ok) return {raridade,ok:false,motivo:p.motivo,...(p.minima!=null?{minima:p.minima}:{}),...(p.bloqueios?{bloqueios:p.bloqueios}:{}),...rq};
+    if (dias<1) return {raridade,ok:false,motivo:'sem_dia_com_entrega',mensalidadeCentavos:p.mensalidadeCentavos,diasComEntrega:0,...rq};
+    return {raridade,ok:true,mensalidadeCentavos:p.mensalidadeCentavos,diasComEntrega:dias,valorCentavos:valorAvulso(p.mensalidadeCentavos,mes,primeiraEntregaDia),...rq};
   }
   // O chamador só deve confirmar após avaliar as metas pendentes e fechar o dia 10.
   function fecharMes(mes) {
@@ -185,7 +235,7 @@ export function criarContratos({ marcas = [], cobrar = null, temMarco = () => fa
     return {ok:motivos.length===0,motivos};
   }
   return Object.freeze({
-    desbloquear, propostaRenovacao, confirmarMes, contratarAvulso, planoAvulso, fecharMes, bloquear, acesso,
+    desbloquear, propostaRenovacao, confirmarMes, contratarAvulso, planoAvulso, fecharMes, bloquear, acesso, requisitosPlano,
     mesAtual:()=>mesAtual, mesFechado:()=>mesFechado,
     oferta:id=>ofertas.has(id)?copia(ofertas.get(id)):null,
     ofertas:()=>copia([...ofertas.values()]),
