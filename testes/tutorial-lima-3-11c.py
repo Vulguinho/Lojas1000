@@ -75,7 +75,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(raiz))
         e("__tut.flags.estoque = true; __tut.flags.expositores = true; __tut.tut.atualizar()")
         checar(e('__tut.tut.estado().passoId') == 'abastecer' and e("!!document.querySelector('#tutorialLima .tl-bravo')"), 'passo bravo')
         # pular
-        p.locator('#tutorialLima [data-tl=pular]').tap()
+        p.locator('#tutorialLima [data-tl=pular]').tap(); p.locator('#tutorialLima [data-tl=pular]').tap()  # D-657: sair pede confirmação (2 toques)
         checar(e('__tut.fim()?.pulado') is True and e('__tut.tut.estado().ativo') is False, 'pular')
         checar(e("document.querySelector('#tutorialLima').hidden"), 'oculto após pular')
         checar(e('__tut.tut.atualizar()') is None and e('__tut.tut.iniciar()') is False, 'não reinicia após pular')
