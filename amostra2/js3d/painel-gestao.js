@@ -29,7 +29,7 @@ export const botao = ({ acao, dados = {}, texto, desabilitado = false, perigo = 
 export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
   const secoes = [];
   let pilha = [];      // [{secaoId, tela, params}]; vazia = tela inicial
-  let aberto = false, ultimoHtml = '', avisoTimer = 0;
+  let aberto = false, ultimoHtml = '', avisoTimer = 0, abertoEm = 0;
   const fundo = document.createElement('div');
   fundo.id = 'painelGestao'; fundo.hidden = true;
   fundo.innerHTML = `<div class="pg-janela" role="dialog" aria-modal="true" aria-labelledby="pgTitulo">
@@ -76,7 +76,7 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
   function abrir(secaoId = null, tela = 'inicio', params = {}) {
     pilha = [];
     if (secaoId && secaoDe(secaoId)) { if (tela !== 'inicio') pilha.push({ secaoId, tela: 'inicio', params: {} }); pilha.push({ secaoId, tela, params }); } // Voltar sobe um nível
-    aberto = true; tocando = false; fundo.hidden = false; ultimoHtml = ''; desenhar(true);
+    aberto = true; tocando = false; abertoEm = Date.now(); fundo.hidden = false; ultimoHtml = ''; desenhar(true);
     requestAnimationFrame?.(() => fundo.classList.add('vis'));
     aoMudar(true);
   }
@@ -84,7 +84,7 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
   function voltar() { if (pilha.length) { pilha.pop(); desenhar(true); } else fechar(); }
 
   fundo.addEventListener('click', e => {
-    if (e.target === fundo) { fechar(); return; }
+    if (e.target === fundo) { if (Date.now() - abertoEm > 450) fechar(); return; } // o clique do próprio toque que abriu o painel não o fecha
     if (e.target.closest('.pg-fechar')) { fechar(); return; }
     if (e.target.closest('.pg-voltar')) { voltar(); return; }
     const b = e.target.closest('[data-ir],[data-acao]'); if (!b || b.disabled) return;
