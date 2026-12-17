@@ -7,9 +7,11 @@ import { CONTRATACAO_OFICIAL } from '../dados/contratacao.js';
 import * as ctr from './contratacao.js';
 import * as eq from './equipe-ativa.js';
 import { EQUIPE_ATIVA_CONFIG } from '../dados/equipe-ativa.js';
+import { EQUIPE_INICIAL_CONFIG, OPERADORA_INICIAL_APRESENTACAO } from '../dados/equipe-inicial.js';
+import { ATRIBUTOS_CARTA } from '../dados/cartas-funcionarios.js';
 
 const erro = (msg, extra = {}) => Object.assign(new Error(msg), extra);
-export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0, contratados: [], seqContratado: 0, equipe: [] });
+export const novoEstado = () => ({ dia: 1, campanhas: [], candidatos: [], livro: [], programadas: [], seqCampanha: 0, contratados: [], seqContratado: 0, equipe: [], equipeInicialConcedida: false });
 const completar = e => {
   const st=Object.assign(novoEstado(),e);
   const antigos=new Set(st.contratados.filter(h=>h.funcao==='operadora_caixa').map(h=>h.contratadoId));
@@ -18,7 +20,7 @@ const completar = e => {
   return st;
 }; // aceita estados salvos antes da M4.4
 
-export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG } = {}) {
+export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, config = CONFIG_OFICIAL, pesos = null, rng = Math.random, personagens = undefined, estado = null, contratacao = CONTRATACAO_OFICIAL, equipeConfig = EQUIPE_ATIVA_CONFIG, equipeInicialConfig = EQUIPE_INICIAL_CONFIG } = {}) {
   let humorAleatorio = false; // 3.4 (TESTE, opt-in): Humor individual 1–10 nas cartas geradas
   let st = estado ? completar(structuredClone(estado)) : novoEstado();
   if(economia)st.financeiroId=economia.novoContexto(st.financeiroId);
@@ -86,7 +88,7 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
         for(const h of st.contratados.filter(h=>h.funcao!=='operadora_caixa')) {
           // Salário cadastrado aprovado; não converte salário fictício da Lendária.
           const oficial=CONTRATACAO_OFICIAL.salarioPorRaridade[h.raridade];
-          if(h.salario==null || oficial==null || h.salario!==oficial)continue;
+          if(h.inicial || h.salario==null || oficial==null || h.salario!==oficial)continue;
           economia.programarDespesa({id:chave('salario-'+h.contratadoId+'-mes-'+mes),
             origem:'salario-vendedor',centavos:centavos(h.salario),mes});
         }
@@ -131,7 +133,36 @@ export function criarRecrutamento({ economia = null, aoFecharMes = () => {}, con
   const escalar = id => eq.escalar(st, id, equipeConfig, contratacao);
   const retirar = id => eq.retirar(st, id);
 
+  // D-648: equipe inicial gratuita, uma única vez por partida (flag serializada). Não cobra nada e escala os 3 vendedores.
+  // Idempotente: chamadas seguintes (inclusive após restaurar/serializar) não criam nada. Devolve {criou, contratados}.
+  function concederEquipeInicial() {
+    const iniciais = () => st.contratados.filter(h => h.inicial).map(h => structuredClone(h));
+    if (st.equipeInicialConcedida || st.contratados.some(h => h.inicial)) { st.equipeInicialConcedida = true; return { criou: false, contratados: iniciais() }; }
+    const cfgI = equipeInicialConfig;
+    const gerador = criarGeradorCartas({ rng, prefixoId: 'ini', modalidades: { inicial: { rotulo: 'Equipe inicial', pesos: { [cfgI.raridade]: 1 } } }, ...(personagens ? { personagens } : {}) });
+    const usados = new Set(st.contratados.map(h => h.personagemId));
+    const novos = [];
+    for (let i = 0; i < cfgI.vendedores; i++) {
+      let carta = gerador.gerarCandidato('inicial');
+      for (let t = 0; t < 60 && usados.has(carta.personagemId); t++) carta = gerador.gerarCandidato('inicial'); // personagens diferentes (regra de repetidos)
+      const ids = ATRIBUTOS_CARTA.map(a => a.id), maior = ids[Math.floor(rng() * ids.length)];
+      carta.atributos = Object.fromEntries(ids.map(id => [id, id === maior ? 2 : 1])); // 2-1-1-1 (D-251)
+      carta.origem = 'equipe-inicial'; delete carta.modalidade;
+      usados.add(carta.personagemId);
+      novos.push(ctr.registrarInicial(st, carta));
+    }
+    for (const h of novos) { try { eq.escalar(st, h.contratadoId, equipeConfig, contratacao); } catch { /* fica contratado, sem escala */ } }
+    st.equipeInicialConcedida = true;
+    return { criou: true, contratados: iniciais() };
+  }
+  // Exibição (sem efeito): as 4 cartas prontas — 3 vendedores iniciais + operadora do 1º caixa (D-503).
+  const apresentacaoEquipeInicial = () => [
+    ...st.contratados.filter(h => h.inicial).map(h => ({ tipo: 'vendedor', contratadoId: h.contratadoId, carta: structuredClone(h.carta), taxa: 0, salario: 0 })),
+    { tipo: 'operadora', ...structuredClone(OPERADORA_INICIAL_APRESENTACAO), taxa: 0, salario: 0 },
+  ];
+
   return {
+    concederEquipeInicial, apresentacaoEquipeInicial, equipeInicialConcedida: () => st.equipeInicialConcedida === true,
     escalar, retirar, resumoEquipe: () => eq.resumoEquipe(st),
     contratar, dispensar, contratacao: () => contratacao,
     definirHumorAleatorio: v => { humorAleatorio = !!v; }, humorAleatorio: () => humorAleatorio,
