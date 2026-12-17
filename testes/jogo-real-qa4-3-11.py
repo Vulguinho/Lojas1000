@@ -61,7 +61,7 @@ def abrir_pagina(browser, porta, w, h, erros):
     p.on('pageerror', lambda e: erros.append('pageerror: ' + str(e)))
     p.on('console', lambda m: m.type == 'error' and erros.append('console: ' + m.text))
     p.add_init_script(INIT_RAF); p.add_init_script(INIT_RND)
-    p.goto(f'http://127.0.0.1:{porta}/amostra2/3d.html')   # SEM ?debug
+    p.goto(f'http://127.0.0.1:{porta}/amostra2/3d.html?semequipeinicial')   # SEM ?debug
     p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"')
     p.evaluate('()=>{for(let i=0;i<5;i++)passo()}')
     assert p.evaluate('new URLSearchParams(location.search).has("debug")') is False

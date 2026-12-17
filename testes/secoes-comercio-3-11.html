@@ -16,7 +16,7 @@ import { COMERCIO_TESTE } from '../amostra2/dados/comercio-teste.js';
 // comércio REAL (mesmos módulos do jogo); parâmetros ?rep=0 (reputação baixa) e ?saldo=centavos
 const q = new URLSearchParams(location.search);
 const economia = criarEconomia({ saldoInicial: Number(q.get('saldo') ?? 5000000) });
-const comercio = criarComercio({ marcas: MARCAS_TESTE, economia, config: { ...COMERCIO_TESTE, reputacaoTeste: Number(q.get('rep') ?? 2) } });
+const comercio = criarComercio({ marcas: MARCAS_TESTE, economia, config: { ...COMERCIO_TESTE, reputacaoTeste: Number(q.get('rep') ?? 2), entregaNovaNoDiaSeguinte: false /* cenário 3.11 */ } });
 const pista = [];
 const painel = criarPainelGestao({ raiz: document.getElementById('app'), aoMudar: a => pista.push('painel:' + a) });
 const secoes = registrarSecoesComercio({ painel, comercio, aoMudar: () => pista.push('mudou') });

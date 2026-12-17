@@ -31,7 +31,7 @@ def abrir(browser, servidor, w, h, bloquear_glb=False):
     p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
     p.add_init_script("let seed=320915;Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}")
     if bloquear_glb: p.route('**/modelos/tvs/*.glb', lambda r: r.abort())
-    p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+    p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
     p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"', polling=250)
     if bloquear_glb: p.wait_for_function('Object.keys(__modelosGLBRef.estado().falhas).length===6', timeout=20000, polling=250)
     else: p.wait_for_function('__modelosGLBRef.estado().carregados.length===6', timeout=20000, polling=250)

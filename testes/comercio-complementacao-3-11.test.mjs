@@ -109,7 +109,7 @@ test('multi-produto: prateleira de portáteis aceita cafeteira e aspirador; D-12
   c.abrirDia();
   assert.equal(reporTudo(c), 6 + 4 + 3); // 6 cafeteiras + 4 aspiradores + 3 sofás
   const p = c.painel('p1');
-  assert.deepEqual(p.produtos.sort(), ['aspirador', 'cafeteira', 'liquidificador', 'microondas']);
+  assert.deepEqual(p.produtos.sort(), ['aspirador', 'cafeteira']);
   assert.equal(p.expostas, 10); assert.equal(c.painel('s1').expostas, 3);
   // sofá em prateleira de portáteis? não: a área de sofá só aceita sofá
   assert.equal(c.painel('s1').marcas.every(m => m.produtoId === 'sofa'), true);

@@ -50,7 +50,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         for b in p.locator('[data-contratar]').all():
             assert b.is_disabled()
         p.locator('[data-a=mes]').tap()
-        assert p.evaluate('__economiaRef.saldo()')==1390000 # 800 vendedor + 300 operadora
+        assert p.evaluate('__economiaRef.saldo()')==1420000 # 800 vendedor; o 1º caixa não paga salário (D-648)
         # Fixture isolada para validar confirmação e débito de valor definido.
         p.evaluate('''async()=>{
           const {CONTRATACAO_OFICIAL}=await import('./dados/contratacao.js');
@@ -63,13 +63,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
           r.restaurar(JSON.stringify(st));__recrUIRef.abrir();
         }''')
         p.locator('[data-contratar]').tap()
-        assert p.evaluate('__economiaRef.saldo()')==1390000
+        assert p.evaluate('__economiaRef.saldo()')==1420000
         p.locator('[data-confirmar=contratar]').tap()
-        assert p.evaluate('__economiaRef.saldo()')==1380000
+        assert p.evaluate('__economiaRef.saldo()')==1410000
         assert p.evaluate('__recrUIRef.api().estado().contratados.length')==2
         assert p.locator('[data-confirmar]').count()==0
         p.evaluate('''()=>{
-          __economiaRef.registrar({id:'fixture-debito',origem:'fixture',tipo:'despesa',centavos:1380000});
+          __economiaRef.registrar({id:'fixture-debito',origem:'fixture',tipo:'despesa',centavos:1410000});
           const r=__recrUIRef.api(),st=r.estado();
           const carta=structuredClone(st.contratados[1].carta);carta.personagemId='fixture-sem-saldo';
           st.candidatos=[{candidatoId:'sem-saldo',carta,modalidade:'jornal',reveladoEmDia:st.dia,expiraEmDia:st.dia+10}];

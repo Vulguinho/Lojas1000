@@ -84,7 +84,7 @@ import { PRODUTOS_POR_CATEGORIA } from './js3d/catalogo-produtos.js';
 // [3.10] comércio TESTE de televisores: contratos, estoque, reposição física, venda paga e relatório diário
 import { criarComercio } from './js3d/comercio.js';
 import { COMERCIO_TESTE } from './dados/comercio-teste.js';
-import { MARCAS_JOGO_TESTE } from './dados/contratos-teste.js'; // [3.11c] marca inaugural (D-649) + fabricantes pagas
+import { MARCAS_JOGO_TESTE, MARCAS_TESTE } from './dados/contratos-teste.js'; // [3.11c] marca inaugural (D-649) + fabricantes pagas
 import { POSTOS_COMPLEMENTO_3_11 } from './js3d/reposicao-fisica.js';
 import { POSTO_POR_ESTRUTURA } from './dados/rotinas-trabalho.js';
 import { criarTutorialLima } from './js3d/tutorial-lima.js';
@@ -239,7 +239,9 @@ const economia = criarEconomia({ saldoInicial: SALDO_INICIAL_CENTAVOS });
 // [3.11c] MODO LEGADO (laboratório ?debug e testes antigos com ?semequipeinicial): sem equipe/tutorial/dia de preparação,
 // construção sem cobrança e comércio só nas prateleiras de TV (como na 3.10), para os cenários antigos continuarem reproduzíveis.
 const MODO_LEGADO = MODO_DEBUG || new URLSearchParams(location.search).has('semequipeinicial');
-const comercio = criarComercio({ marcas: MARCAS_JOGO_TESTE, economia, config: COMERCIO_TESTE, ...(MODO_LEGADO ? { expositores: { setor_tv: EXPOSITORES.setor_tv } } : {}) }); // [3.10/3.11c] valores provisórios
+const comercio = criarComercio(MODO_LEGADO
+  ? { marcas: MARCAS_TESTE, economia, config: { ...COMERCIO_TESTE, entregaNovaNoDiaSeguinte: false }, expositores: { setor_tv: EXPOSITORES.setor_tv } }
+  : { marcas: MARCAS_JOGO_TESTE, economia, config: COMERCIO_TESTE }); // [3.10/3.11c] valores provisórios
 // [3.11c] ganchos reais do catálogo: compra e evolução cobram do saldo; Comum/Premium só com autorização de alguma marca (D-534/D-653)
 const NOME_RAR = { simples: 'Simples', comum: 'Comum', premium: 'Premium' };
 Object.assign(ganchosCatalogo, {

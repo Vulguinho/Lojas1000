@@ -35,7 +35,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.on('console', lambda m: m.type == 'error' and erros.append('console: ' + m.text))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
         try:
-            p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+            p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
             p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"', polling=250)
             cdp = p.context.new_cdp_session(p)
             frames = lambda n=3: p.evaluate(f'()=>{{for(let i=0;i<{n};i++)passo()}}')

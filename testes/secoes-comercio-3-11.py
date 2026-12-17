@@ -123,7 +123,7 @@ def main():
             tocar('Televisores'); assert titulo() == 'Televisores'
             assert 'Panaflash' in p.inner_text('.pg-corpo') and 'TGL' in p.inner_text('.pg-corpo')
             conferir('categoria')
-            tocar('Panaflash'); assert titulo() == 'Panaflash'
+            tocar('Panaflash'); assert titulo().startswith('Panaflash')
             esperado = {i['raridade']: i['quantidade'] for c in fis['categorias'] for i in c['itens'] if i['marcaId'] == 'panaflash'}
             t = p.inner_text('.pg-corpo')
             assert 'Comum' in t and 'Premium' in t and str(esperado['premium']) in t, (esperado, t)

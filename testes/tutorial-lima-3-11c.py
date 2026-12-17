@@ -36,7 +36,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(raiz))
     for w, h in [(844,390),(640,360),(932,430),(740,360),(1280,800),(1024,768),(1180,820)]:
         p = b.new_page(viewport=dict(width=w, height=h), has_touch=True, is_mobile=True)
         erros = []; p.on('pageerror', lambda e: erros.append(str(e)))
-        p.goto(f'http://127.0.0.1:{srv.server_port}/amostra2/3d.html'); p.wait_for_timeout(1500)
+        p.goto(f'http://127.0.0.1:{srv.server_port}/amostra2/3d.html?semtutorial'); p.wait_for_timeout(1500)
         checar(p.evaluate(JS) is True, 'iniciar')
         e = lambda x: p.evaluate(x)
         checar(e('__tut.tut.estado().passoId') == 'apresentacao', 'passo 1')

@@ -53,7 +53,7 @@ const cap = (simples, comum, premium) => Object.freeze({simples, comum, premium}
 export const EXPOSITORES = Object.freeze({
   setor_tv: Object.freeze({nome: 'Prateleira de TVs', categoria: 'televisor', produtos: ['televisor'], exposicaoDireta: false, w: 1, h: 2,
     capacidade: cap(15, 25, 35), custoCentavos: cap(60000, 120000, 200000)}),
-  prateleira_portateis: Object.freeze({nome: 'Prateleira de portáteis', categoria: 'portateis', produtos: ['cafeteira', 'aspirador', 'liquidificador', 'microondas'],
+  prateleira_portateis: Object.freeze({nome: 'Prateleira de portáteis', categoria: 'portateis', produtos: ['cafeteira', 'aspirador'] /* liquidificador e micro-ondas entram quando existirem no catálogo */,
     exposicaoDireta: false, w: 1, h: 2, capacidade: cap(12, 18, 24), custoCentavos: cap(40000, 80000, 130000)}), // D-356 (1×2); capacidade TESTE
   expositor_celulares: Object.freeze({nome: 'Expositor de celulares', categoria: 'celular', produtos: ['celular'], exposicaoDireta: false, w: 1, h: 1,
     capacidade: cap(6, 10, 14), custoCentavos: cap(30000, 60000, 100000)}), // tamanho TESTE 1×1
