@@ -55,7 +55,7 @@
  api.visual=id=>{const m=api.malha(id);if(!m)return null;return {modelo:m.getObjectByName('modelo-expositor')?.userData.modelo||null,caixaVisivel:m.material.visible,faixa:!!m.getObjectByName('faixa-versao'),area:!!m.getObjectByName('area-exposicao'),unidades:EV.unidades(id)};};
  api.expor=()=>{ // contratos + dia + reposição física completa dos expositores
   for(const m of M.propostaMes().marcas)for(const o of m.ofertas)if(o.raridade==='simples')M.desbloquear(o.ofertaId);
-  const conf=M.confirmarMes(M.propostaMes().marcas.map(m=>({marcaId:m.marcaId,raridade:'simples'})));ck(conf.ok,'contratos');
+  const conf=M.confirmarMes(M.propostaMes().marcas.filter(m=>m.planos.some(p=>p.raridade==='simples'&&!p.bloqueado)).map(m=>({marcaId:m.marcaId,raridade:'simples'})));ck(conf.ok,'contratos');
   M.sincronizarExpositores(lojaConstruida.lista().map(o=>({...o,produtoId:o.produtoId??o.origemCatalogo??null})));
   ck(M.abrirDia().ok,'abrir dia');
   for(let i=0;i<200;i++){const t=M.proximaTarefa();if(!t)break;M.concluirReposicao(t);}

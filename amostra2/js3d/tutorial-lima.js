@@ -24,7 +24,7 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
     if (!alvo || !(alvo instanceof Element)) return true;
     if (el && el.contains(alvo)) return true;
     if (alvo.closest?.('#avisoOrientacao, .ao-raiz')) return true; // aviso de girar o aparelho tem prioridade própria
-    if (marcados.some(n => n === alvo || n.contains(alvo))) return true; // o que está destacado é sempre tocável
+    if ([...marcados, ...alvosDestaque()].some(n => n === alvo || n.contains(alvo))) { queueMicrotask?.(destacar); return true; } // o destacado (inclusive o recém-aparecido) é sempre tocável
     const p = passo(), lista = p?.permitir ?? [];
     if (lista.some(sel => { try { return !!alvo.closest(sel); } catch { return false; } })) return true;
     // `rolar`: áreas onde só arrastar/rolar é livre (toques em botões e cartões continuam bloqueados)
