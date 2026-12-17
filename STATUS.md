@@ -13,13 +13,15 @@
 - **Cobrança (autorizada em 17/12):** no jogo, campanhas e contratações descontam do saldo com os valores provisórios atuais (modo "jogo" do recrutamento); o laboratório mantém o modo "TESTE sem cobrança". Valores continuam provisórios.
 - **D-646 — só horizontal:** `aviso-orientacao.js` + `orientacao3d.css` (tela "Gire o aparelho" na vertical, bloqueia toques; tenta travar a orientação). Matriz de regressão trocada para 7 resoluções horizontais: 844×390, 640×360, 932×430, 740×360, 1280×800, 1024×768, 1180×820 (AGENTS.md atualizado). Adaptação das janelas à horizontal: ver entrega.
 
-### Validação
-- Node: ver entrega (343+ testes, incluindo `expediente-3-11`, `validacao-acessos-3-11`).
-- Navegador: ver entrega (regressão completa na matriz horizontal).
-- Revisão independente (revisor-gdd): 1 bloqueador (cobrança) resolvido por decisão do responsável; itens importantes corrigidos em `6934b37`.
+### Validação (commit final da etapa)
+- Node: 343/343 (inclui `expediente-3-11`, `validacao-acessos-3-11`, `validacao-acessos-gancho-3-11`).
+- Navegador, matriz horizontal (844×390, 640×360, 932×430, 740×360, 1280×800, 1024×768, 1180×820): 30/30 suítes exit=0 — regressão de 18 + grupos-3-8, estamina-3-2, comercio-integracao-3-10, marcas-ui-3-10, estoque-fisico-ui-3-10, rotacao-estoque-qa4-3-11, secoes-comercio-3-11, secoes-equipe-3-11, modo-funcionarios, gestao-caixas, jogo-real-qa4-3-11 (jogador sem ?debug: sem TESTE, aviso na vertical, fluxo completo com cobranças exatas, calendários juntos, D-357 nos dois pavimentos e na edição) e toque-estoque-qa4-3-11.
+- Revisões independentes (revisor-gdd, 2 rodadas): sem bloqueadores pendentes. Correções em `6934b37` e `99c9d66` (pausa do expediente na vertical; Lendária sem salário/taxa fictícios no jogo; alvos de 40 px; textos). QA final: defeito do toque na sala do estoque corrigido em `063373b`.
+- `rotacao-estoque-qa2-3-10` removido: a D-357 agora impede construir a TV com a frente contra a parede; substituído por `rotacao-estoque-qa4-3-11`.
 
 ### Pendências
-- Aplicar D-646 na main (branch `gdd/d-646-horizontal`).
+- Aplicar D-646 na main (branch `gdd/d-646-horizontal`, 2 commits; push direto na main exige autorização do responsável).
+- Decidir se D-351 (painel com 1/3 da largura, sem rolagem) e D-236 (botões ≤ 1/4) precisam de ajuste na horizontal: hoje o painel de Gestão ocupa 34% a 50% da largura (50% em 640×360) e rola por dentro em telas baixas.
 - D-357 sem verificação de caminho até a entrada.
 - Seção Ajustes e o expediente manual são decisões de interface do protótipo (registrar no GDD se aprovadas).
 
