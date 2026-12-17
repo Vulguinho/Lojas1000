@@ -49,7 +49,7 @@ export function criarComercio({marcas, economia, config}) {
       ...b,
       ofertas: ofertasComerciais().filter(o => o.marcaId === b.marcaId).map(o => ({
         ofertaId: o.id, produtoId: o.produtoId, raridade: o.raridade, desbloqueada: liberadas.has(o.id),
-        custoDesbloqueioCentavos: o.requisitos?.pagamentoCentavos ?? null,
+        custoDesbloqueioCentavos: o.requisitos?.pagamentoCentavos ?? null, pagamentoCentavos: o.requisitos?.pagamentoCentavos ?? null,
         requisitos: copia(o.requisitos ?? null), cotaDiaria: o.cotaDiaria ?? null,
         precoCentavos: o.precoCentavos ?? null, custoCentavos: o.custoCentavos ?? null,
       })),
@@ -174,7 +174,25 @@ export function criarComercio({marcas, economia, config}) {
   }
 
   // ---- Reposição ----
-  const proximaTarefa = () => aberto ? estoque.proximaReposicao() : null;
+  // `excluir`: expositores que já têm repositor a caminho. Permite vários vendedores repondo prateleiras DIFERENTES ao mesmo tempo;
+  // a melhor tarefa continua vindo do estoque (D-583/584) e cada `repor` revalida (sem duplicar unidades).
+  function proximaTarefa(excluir = null) {
+    if (!aberto) return null;
+    const t = estoque.proximaReposicao();
+    if (!t || !excluir?.size || !excluir.has(t.expositorId)) return t;
+    let melhor = null;
+    for (const id of expositores.keys()) {
+      if (excluir.has(id) || remocoesPendentes.has(id)) continue;
+      const p = estoque.painelExpositor(id);
+      if (!p || p.vagas <= 0) continue;
+      for (const m of p.marcas) {
+        if (m.motivos?.length || estoque.resumoOferta(m.ofertaId).geral <= 0) continue;
+        const c = {expositorId: id, ofertaId: m.ofertaId, quantidade: 1, deficit: m.parcelaInicial - m.expostas, ocup: p.expostas / p.capacidade};
+        if (!melhor || c.deficit > melhor.deficit || (c.deficit === melhor.deficit && (c.ocup < melhor.ocup || (c.ocup === melhor.ocup && cmp(c.expositorId + c.ofertaId, melhor.expositorId + melhor.ofertaId) < 0)))) melhor = c;
+      }
+    }
+    return melhor ? {expositorId: melhor.expositorId, ofertaId: melhor.ofertaId, quantidade: 1} : null;
+  }
   const concluirReposicao = t => estoque.repor(t);
   function tarefasPendentes() {
     if (!aberto) return 0;

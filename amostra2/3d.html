@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/recrutamento3d.css">
 <link rel="stylesheet" href="css/edicao3d.css">
 <link rel="stylesheet" href="css/modo-funcionarios.css">
+<link rel="stylesheet" href="css/marcas3d.css">
 </head>
 <body>
 <div id="app">
@@ -71,6 +72,13 @@ import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
 import { criarModoFuncionarios } from './js3d/modo-funcionarios.js';
 import { definicaoParaProduto } from './js3d/construcao-catalogo.js';
+// [3.10] comércio TESTE de televisores: contratos, estoque, reposição física, venda paga e relatório diário
+import { criarComercio } from './js3d/comercio.js';
+import { COMERCIO_TESTE } from './dados/comercio-teste.js';
+import { MARCAS_TESTE } from './dados/contratos-teste.js';
+import { criarReposicao } from './js3d/reposicao-fisica.js';
+import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
+import { criarMarcasUI } from './js3d/marcas-ui.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -185,6 +193,9 @@ const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MI
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const operadorasFixas = criarOperadorasFixas();
 const economia = criarEconomia();
+const comercio = criarComercio({ marcas: MARCAS_TESTE, economia, config: COMERCIO_TESTE }); // [3.10] TESTE
+// o produto exposto vem do catálogo de origem (a estrutura do setor não guarda produtoId)
+const objetosComerciais = () => lojaConstruida.lista().map(o => ({ ...o, produtoId: o.produtoId ?? o.origemCatalogo ?? null }));
 let armazenamentoMelhorias;
 try { armazenamentoMelhorias=window.localStorage; } catch {}
 const persistenciaCaixas=persistenciaMelhorias(operadorasFixas.melhorias,armazenamentoMelhorias);
@@ -205,10 +216,13 @@ const estamina = criarEstamina({ vendedores: () => funcLoja.ocupantesRef().filte
   aoEstado: (o, f) => { if (!func3d.falaDe(o.contratadoId) && !o.atendimento) func3d.balao(o.contratadoId, f.emoji); }, // emoji breve, sem cobrir balões em uso
   emojiOcupado: id => func3d.falaDe(id), ocultarEmoji: id => func3d.balao(id, null) });
 const refeitorioRotina = criarRefeitorio({ loja: funcLoja, movimento: movLoja, refeitorio: dados.superior.refeitorio, moveis: dados.superior.refeitorioMoveis, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), estamina, esperando: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente)), criticos: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente) && (rotinaCli.indicador(c)?.fracao ?? 1) <= estamina.config.clienteCritico) });
-const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina });
-const rotinaCli = criarRotinaClientes({ clientes, aoPagar:economia.registrarPagamento, aoAtendimentoConcluido: (id, ok, grupo) => estamina.registrarAtendimento(id, ok, grupo), aoAtendimentoIniciado: id => estamina.iniciarAtendimento(id), modificadorVenda: id => estamina.modificadorVenda(id), aptoAtender: v => estamina.aptoAtender(v) && !refeitorioRotina.descansando(v.contratadoId), podeNegociar: v => estamina.podeNegociar(v), bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
-const fluxoTeste = criarCenarioFluxoTeste({
+const reposicao = criarReposicao({ loja: funcLoja, movimento: movLoja, postos, comercio, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), config: COMERCIO_TESTE, apto: o => estamina.aptoAtender(o) }); // [3.10]
+const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina, reposicao });
+const rotinaCli = criarRotinaClientes({ clientes, comercio, aoPagar:(pagamento, compra) => compra?.comercial ? comercio.pagar(pagamento.clienteId, pagamento.id) : economia.registrarPagamento(pagamento, compra), aoAtendimentoConcluido: (id, ok, grupo) => estamina.registrarAtendimento(id, ok, grupo), aoAtendimentoIniciado: id => estamina.iniciarAtendimento(id), modificadorVenda: id => estamina.modificadorVenda(id), aptoAtender: v => estamina.aptoAtender(v) && !refeitorioRotina.descansando(v.contratadoId), podeNegociar: v => estamina.podeNegociar(v), bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
+const fluxoTesteBase = criarCenarioFluxoTeste({
   iniciarOperacao:()=>{
+    // [3.10] o turno de 210 s é um dia comercial quando a loja tem expositor de TV (mês de 10 dias, D-211)
+    if (comercio.resumo().expositores.length) { const d = comercio.abrirDia(); if (d.ok) marcasUI?.atualizar(); }
     rotinaCli.iniciarTurnoTeste();
     estamina.iniciarExpediente();
     return {negociacoes:rotinaCli.resultados().map(r=>r.clienteId),pagamentos:rotinaCli.caixas?.pagamentos().map(p=>p.id)??[]};
@@ -216,6 +230,7 @@ const fluxoTeste = criarCenarioFluxoTeste({
   encerrarOperacao:()=>rotinaCli.encerrarTurnoTeste(),clientesRestantes:()=>clientes.ocupantesRef().length,
   consolidar:inicio=>{
     rotinaCli.organizarTurnoTeste();
+    if (comercio.diaAberto()) { const f = comercio.fecharDia(); if (f.ok) marcasUI?.mostrarRelatorio(f.relatorio); } // [3.10] relatório diário do Sr. Lima
     return {negociacoes:rotinaCli.resultados().filter(r=>!inicio.negociacoes.includes(r.clienteId)),
       pagamentos:rotinaCli.caixas?.pagamentos().filter(p=>!inicio.pagamentos.includes(p.id))??[],
       encerramentos:rotinaCli.encerramentos(),pendencias:['Calendário oficial','Sistema de reputação','D-443','Fila externa']};
@@ -223,8 +238,17 @@ const fluxoTeste = criarCenarioFluxoTeste({
   aoVoltar:()=>rotinaCli.liberarTurnoTeste(),
   emitir:()=>rotinaCli.chamar(),autoLegado:rotinaCli.automatico,definirAutoLegado:rotinaCli.definirAutomatico
 });
+// [3.10] com expositor de TV na loja, o dia comercial só abre após confirmar os contratos do mês (D-520). Sem TV, nada muda.
+const fluxoTeste = { ...fluxoTesteBase, iniciar(cfg) {
+  comercio.sincronizarExpositores(objetosComerciais());
+  if (comercio.resumo().expositores.length && comercio.precisaConfirmar()) {
+    marcasUI?.abrir('contratos');
+    throw Error('Confirme os contratos do mês ' + comercio.mes() + ' no painel MARCAS antes de iniciar o dia ' + comercio.proximoDia() + '.');
+  }
+  return fluxoTesteBase.iniciar(cfg);
+} };
 const clientes3d = criarClientes3D({ atendimentosCaixa:()=>rotinaCli.caixas?.atendimentos() || [], objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
-const reavaliarRotinas = () => { lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
+const reavaliarRotinas = () => { comercio.sincronizarExpositores(objetosComerciais()); lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
   grupos: { terreo: grupoTerreo, superior: grupoSuperior }, // [M5.2] móveis construídos vivem no grupo do seu andar
@@ -755,7 +779,7 @@ const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, refeitorio: re
 const gestaoCaixasUI=criarGestaoCaixasUI({
   raiz:document.getElementById('app'),canvas:renderer.domElement,cam,grupo:grupoSuperior,gestao:operadorasFixas,economia,
   funcionarioNoPonto:(pt,viewport)=>func3d.selecionarNoPonto(pt,cam,funcLoja.ocupantesRef(),viewport),
-  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado:()=>!!(modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || marcasUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   aoMudar:()=>{funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();}
 });
 modoFunc = criarModoFuncionarios({
@@ -765,7 +789,7 @@ modoFunc = criarModoFuncionarios({
   clientes: clientes.ocupantesRef, resultados: rotinaCli.resultados,
   aoSelecionar: () => { verLojaAnim = null; cancelarToqueLongo(); },
   recrutamento: () => recrUI.api(), rotinas: () => rotinas.resumo(),
-  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
+  bloqueado: () => !!(gestaoCaixasUI.aberto() || gestaoCaixasUI.pendente() || marcasUI.aberto() || construcao.ativo || inspecao || edicaoAtiva || !modalRemocao.hidden || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto()),
   mudarPiso: pav => {
     const mix = pav === 'terreo' ? 1 : 0;
     mixApresentacao = mix;
@@ -776,6 +800,10 @@ modoFunc = criarModoFuncionarios({
 if (new URLSearchParams(location.search).has('debug')) criarControlesCaixasTeste(document.getElementById('app'),operadorasFixas,()=>{
   funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
 });
+// [3.10] painel MARCAS (contratos, estoque, relatório do Sr. Lima) e indicador visual de estoque nas prateleiras de TV
+const marcasUI = criarMarcasUI({ raiz: document.getElementById('app'), comercio, aoMudar: () => { reavaliarRotinas(); } });
+const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio });
+let acumComercioVisual = 0;
 const bCamp = document.createElement('button');
 bCamp.id = 'btnCampanhas'; bCamp.type = 'button'; bCamp.textContent = 'Campanhas (teste M4.3)';
 bCamp.addEventListener('click', () => recrUI.alternar());
@@ -832,7 +860,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
-    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim);
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; estoqueVisual.atualizar(); marcasUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
   }
   fluxoTeste.verificarSaidas();
@@ -931,7 +959,7 @@ window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
 window.__caminhadaTesteRef = caminhadaTeste;
-window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
+window.__comercioRef = comercio; window.__reposicaoRef = reposicao; window.__marcasUIRef = marcasUI; window.__estoqueVisualRef = estoqueVisual; window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;
 window.__aoSoltarConstrucao = aoSoltarConstrucao;
 window.__inspecao = () => inspecao && { fase: inspecao.fase, zoom: camEstado.zoom, poseZoom: inspecao.poseZoom, zoomRef: inspecao.zoomRef, animando: !!inspecao.tween };

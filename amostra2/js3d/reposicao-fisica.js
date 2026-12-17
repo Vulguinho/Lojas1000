@@ -31,7 +31,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
   function tentar(o) {
     if (!comercio || est.has(o.contratadoId) || !livreDeServico(o) || !parado(o) || !apto(o)) return false;
     if ((recargas.get(o.contratadoId) ?? 0) > 0) return false;
-    const tarefa = comercio.proximaTarefa();
+    const tarefa = comercio.proximaTarefa(new Set([...est.values()].map(e => e.tarefa.expositorId)));
     if (!tarefa) { recargas.set(o.contratadoId, cfg.intervaloTentativaSeg); return false; }
     if (emUso().has(chave(tarefa))) { recargas.set(o.contratadoId, cfg.intervaloTentativaSeg); return false; } // outro vendedor já cuida
     const posto = postoDe(tarefa.expositorId);
@@ -72,7 +72,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
     const r = comercio.concluirReposicao(s.tarefa); // revalida; pode falhar sem efeito
     if (r && r.ok === false) { liberar(id); return false; }
     // continua sem andar se ainda houver tarefa para o mesmo expositor e ninguém a segura
-    const prox = comercio.proximaTarefa();
+    const prox = comercio.proximaTarefa(new Set([...est.entries()].filter(([k]) => k !== id).map(([, e]) => e.tarefa.expositorId)));
     if (prox && prox.expositorId === s.tarefa.expositorId && !emUso(id).has(chave(prox))) {
       s.tarefa = prox; s.chave = chave(prox); s.resta = cfg.duracaoSeg; return true;
     }
