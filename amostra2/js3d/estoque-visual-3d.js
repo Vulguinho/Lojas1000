@@ -9,6 +9,12 @@
 // girar e trocar de andar sem recalcular nada, e nunca ficam dentro do móvel. Os acessos de clientes/vendedores usam a
 // mesma convenção (postos-trabalho.js).
 //
+// 3.11d — INDICADOR DE FRENTE na construção/edição (todos os expositores e áreas de exposição): seta (chevron) no piso, clara com
+// contorno escuro, filha da malha (gira, move e troca de andar junto). Aparece só enquanto o objeto está em prévia/edição
+// (`indicarFrente(malha, def)` chamado a cada quadro) e some ao confirmar/cancelar. Independe do GLB. Não toca em validação/colisão/acesso.
+// FRENTE por estrutura (espaço local da malha): expositores = +x local (como setor_tv e o +X do kit GLB); áreas de exposição direta =
+// lado de acesso principal definido aqui: sofá e cama +z local (frente do sofá; pés da cama), lavadora e refrigerador +x local.
+//
 // 3.11c (D-651/D-653/D-654/D-656) — acrescenta, sem mudar o que já existia:
 //  * GLB do kit 3D 02: a prateleira de TV usa expositor_tv_<versão>.glb e as TVs usam televisor_<raridade>.glb nos slots do modelo
 //    (frente +X do GLB = frente +x da malha, então as 4 rotações funcionam sem conta extra). Sem o GLB: placeholder anterior.
@@ -21,6 +27,8 @@ import { nomeExpositorTV, nomeTelevisor } from './modelos-glb.js';
 const ESTAGIOS = 6; // TESTE: quantidade máxima de TVs desenhadas por prateleira (placeholder; com GLB vale o nº de slots do modelo)
 const COR_UNIDADE = { cafeteira: 0x2a2f3a, aspirador: 0x3f82cc, celular: 0x7c6be0, 'ar-condicionado': 0xf4f6f8 };
 const COR_FAIXA = { comum: 0xc0c7d0, premium: 0xe3b23c }; // faixa de versão (visual provisório)
+const FRENTE_LOCAL = { sofa: [0, 1], cama: [0, 1] }; // [x, z] no espaço local da malha; padrão [1, 0]
+export const frenteLocalDe = estruturaId => FRENTE_LOCAL[estruturaId] ?? [1, 0];
 const COR_AREA = { simples: 0xe9dfc0, comum: 0xd3d9df, premium: 0xe3c46b };
 
 // peças de exposição direta (provisório, mesma linguagem de caixas simples da arte atual); (w,h) = pegada sem rotação
@@ -76,6 +84,41 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
     const painel = new THREE.Mesh(geoFrente, matFrente); painel.scale.set(0.04, alt * 0.8, prof * 0.92); painel.position.set(larg / 2 + 0.02, -alt * 0.04, 0);
     const faixa = new THREE.Mesh(geoFrente, matFaixa); faixa.scale.set(0.05, 0.05, prof * 0.92); faixa.position.set(larg / 2 + 0.02, alt * 0.36 + 0.04, 0);
     g.add(painel, faixa); mesh.add(g); return g;
+  }
+  // ---- indicador de frente (seta no piso) ----
+  const indicadores = new Set();
+  const forma = (pts, k = 1) => { const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x * k, y * k) : sh.moveTo(x * k, y * k)); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; };
+  const PONTA = [[-0.3, -0.5], [0, -0.5], [0.4, 0], [0, 0.5], [-0.3, 0.5], [0.1, 0]]; // chevron ">" apontando para +x
+  const geoSeta = forma(PONTA), geoContorno = forma(PONTA, 1.28);
+  const matSeta = new THREE.MeshBasicMaterial({ color: 0xfff1a8, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true });
+  const matContorno = new THREE.MeshBasicMaterial({ color: 0x1c2430, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true });
+  function criarIndicador(mesh, estruturaId) {
+    const { larg, alt, prof } = dimensoes(mesh), f = frenteLocalDe(estruturaId), ehZ = f[1] === 1;
+    const face = ehZ ? larg : prof, escala = Math.max(0.75, Math.min(1.15, face * 0.8)), recuo = (ehZ ? prof : larg) / 2 + 0.5 * escala;
+    const g = new THREE.Group(); g.name = 'indicador-frente'; g.visible = false;
+    const contorno = new THREE.Mesh(geoContorno, matContorno), seta = new THREE.Mesh(geoSeta, matSeta);
+    contorno.position.x = -0.04; contorno.renderOrder = 1000; seta.renderOrder = 1001;
+    g.add(contorno, seta);
+    g.scale.setScalar(escala);
+    g.position.set(ehZ ? 0 : recuo, -alt / 2 + 0.06, ehZ ? recuo : 0);
+    g.rotation.y = ehZ ? -Math.PI / 2 : 0; // +x do chevron -> +z local
+    mesh.userData.frenteLocal = f;
+    mesh.add(g); indicadores.add(g);
+    return g;
+  }
+  // mostra o indicador SÓ da malha informada (prévia/edição); malha nula esconde todos. Cria sob demanda para expositores/áreas.
+  function indicarFrente(mesh, def) {
+    for (const g of [...indicadores]) { if (!g.parent) indicadores.delete(g); else if (g.parent !== mesh) g.visible = false; }
+    if (!mesh) return null;
+    const id = def?.estruturaId || def?.tipo;
+    if (!id || !infoExpositor(id)) return null;
+    let g = mesh.getObjectByName('indicador-frente'); if (!g) g = criarIndicador(mesh, id);
+    g.visible = true; return g;
+  }
+  // direção MUNDIAL (x, z) da frente do objeto, a partir do espaço local da malha (para testes e conferência)
+  function frenteMundo(mesh) {
+    const f = mesh?.userData.frenteLocal ?? [1, 0]; mesh.updateWorldMatrix(true, false);
+    const v = new THREE.Vector3(f[0], 0, f[1]).transformDirection(mesh.matrixWorld); return [v.x, v.z];
   }
   const estagioDe = (p, maximo = ESTAGIOS) => !p || !p.capacidade || p.expostas <= 0 ? 0 : Math.max(1, Math.min(maximo, Math.ceil(maximo * p.expostas / p.capacidade)));
   function remover(id) {
@@ -209,6 +252,6 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
   }
   // prévia de construção (a malha ainda não está em pisos.*.objetos): veste o modelo e mantém a caixa verde/vermelha visível
   const vestirPrevia = (mesh, def, piso = 'terreo') => { if (mesh && def) vestir({ mesh, def, objetoId: null }, piso, true); };
-  return { atualizar, marcarFrente, vestirPrevia, estagio: id => marcadores.get(id)?.estagio ?? null, quantidade: () => marcadores.size,
+  return { atualizar, marcarFrente, vestirPrevia, indicarFrente, frenteMundo, estagio: id => marcadores.get(id)?.estagio ?? null, quantidade: () => marcadores.size,
     unidades: id => unidades.get(id)?.grupo.children.length ?? 0, usaModeloGLB: id => !!marcadores.get(id)?.glb };
 }

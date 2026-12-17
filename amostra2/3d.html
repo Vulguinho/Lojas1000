@@ -78,7 +78,7 @@ import { GRUPOS_CLIENTES } from './dados/grupos-clientes-teste.js';
 import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
 import { criarModoFuncionarios } from './js3d/modo-funcionarios.js';
-import { definicaoParaProduto, infoExpositor, custoEvolucao, proximaRaridade, brlCentavos, NOME_RARIDADE } from './js3d/construcao-catalogo.js';
+import { definicaoParaProduto, infoExpositor, custoExpositor, proximaRaridade, brlCentavos, NOME_RARIDADE } from './js3d/construcao-catalogo.js';
 import { criarModelosGLB } from './js3d/modelos-glb.js'; // [3.11c] GLBs do kit 3D 02
 import { PRODUTOS_POR_CATEGORIA } from './js3d/catalogo-produtos.js';
 // [3.10] comércio TESTE de televisores: contratos, estoque, reposição física, venda paga e relatório diário
@@ -104,6 +104,8 @@ import { criarAvisoOrientacao } from './js3d/aviso-orientacao.js';
 import { LABORATORIO_FLUXO_TESTE } from './dados/ondas-clientes-teste.js';
 import { criarEstoqueFisicoUI } from './js3d/estoque-fisico-ui.js';
 import { criarToqueEstoque } from './js3d/toque-estoque.js';
+import { criarToqueExpositor } from './js3d/toque-expositor.js';
+import { registrarSecaoExpositor } from './js3d/secoes-expositor.js';
 
 const CFG = window.L2.CFG; // fonte oficial dos parâmetros do zoom magnético (config.js)
 
@@ -263,7 +265,7 @@ Object.assign(ganchosCatalogo, {
   aoEvoluir: (objetoId, nova) => {
     if (MODO_LEGADO) return { ok: true };
     const reg = lojaConstruida.obter(objetoId); if (!reg) return { ok: false, motivo: 'Objeto não encontrado.' };
-    const c = comercio.custoEvolucao(reg.estruturaId, reg.versao || 'simples', nova);
+    const c = comercio.custoExpositor(reg.estruturaId, nova); // [3.11d] evoluir custa o mesmo que construir a raridade de destino
     if (c == null) return { ok: false, motivo: 'Evolução indisponível.' };
     if (economia.saldo() < c) return { ok: false, motivo: `Saldo insuficiente para evoluir para ${NOME_RAR[nova]}.` };
     const r = economia.registrar({ id: 'evolucao-' + objetoId + '-' + nova, origem: 'evolucao-expositor', centavos: c, tipo: 'despesa' });
@@ -629,15 +631,17 @@ function atualizarAcoesExpositor() {
   const prox = info ? proximaRaridade(reg.versao || 'simples') : null;
   btnEv.hidden = !info || !prox;
   if (info && prox) {
-    const custo = custoEvolucao(reg.estruturaId, reg.versao || 'simples', prox), liberado = !!ganchosCatalogo.podeConstruirRaridade(reg.estruturaId, prox);
+    const custo = custoExpositor(reg.estruturaId, prox), liberado = !!ganchosCatalogo.podeConstruirRaridade(reg.estruturaId, prox);
     btnEv.disabled = !liberado;
     btnEv.innerHTML = `<b>Evoluir</b><small>${liberado ? `${NOME_RARIDADE[prox]} · ${brlCentavos(custo)}` : 'Bloqueado'}</small>`;
     btnEv.dataset.versao = prox;
   }
   btnPr.hidden = !(info && !info.exposicaoDireta && info.produtos.length > 1);
 }
-function evoluirEditando() {
-  const e = entradaEmEdicao(), id = e?.objetoId, reg = id && lojaConstruida.obter(id); if (!reg) return { ok: false, motivo: 'Nada em edição.' };
+// [3.11d] evolução única (barra de edição e painel de informações): cobra pelo gancho, grava a versão, visual na hora e reavalia as rotinas
+const entradaDoObjeto = id => id && id !== true ? [pisos.terreo, pisos.superior].flatMap(p => p.objetos).find(o => o.objetoId === id) || null : null;
+function evoluirObjeto(id) {
+  const e = entradaDoObjeto(id), reg = id && lojaConstruida.obter(id); if (!reg || !e) return { ok: false, motivo: 'Objeto não encontrado.' };
   const prox = proximaRaridade(reg.versao || 'simples');
   if (!prox || !infoExpositor(reg.estruturaId)) { hud3d?.avisar('Já está na versão máxima.'); return { ok: false, motivo: 'Já está na versão máxima.' }; }
   if (!ganchosCatalogo.podeConstruirRaridade(reg.estruturaId, prox)) { hud3d?.avisar('Esta versão ainda está bloqueada.'); return { ok: false, motivo: 'Versão bloqueada.' }; }
@@ -645,11 +649,12 @@ function evoluirEditando() {
   if (r.ok === false) { hud3d?.avisar(r.motivo || 'Não foi possível evoluir agora.'); return r; }
   lojaConstruida.definirVersao(id, prox);
   const info = infoExpositor(reg.estruturaId);
-  Object.assign(e.def, { versao: prox, custoCentavos: info.custoCentavos?.[prox] ?? null, capacidade: info.capacidade?.[prox] ?? null }); // mesmo objeto da edição: vale já
-  estoqueVisual.atualizar(); reavaliarRotinas(); atualizarBarraEdicao(); // visual novo NA HORA; o estoque ajusta a capacidade (D-654)
+  if (e.def) Object.assign(e.def, { versao: prox, custoCentavos: info.custoCentavos?.[prox] ?? null, capacidade: info.capacidade?.[prox] ?? null }); // mesmo objeto da edição: vale já
+  estoqueVisual.atualizar(); reavaliarRotinas(); if (construcao.editando === id) atualizarBarraEdicao(); // visual novo NA HORA; o estoque ajusta a capacidade (D-654)
   hud3d?.avisar(`Evoluído para ${NOME_RARIDADE[prox]}.`);
   return { ok: true, versao: prox };
 }
+const evoluirEditando = () => construcao.editando ? evoluirObjeto(construcao.editando) : { ok: false, motivo: 'Nada em edição.' };
 barraEdicao.querySelector('.ed-evoluir').addEventListener('click', () => { evoluirEditando(); });
 function iniciarEdicao(entrada) {
   modoFunc?.sair();
@@ -966,7 +971,7 @@ modelosGLB.precarregar().then(() => estoqueVisual.atualizar()); // [3.11c] sem G
 let acumComercioVisual = 0;
 // [3.10] estoque físico (depósito): painel próprio, aberto pelo botão Estoque do HUD ou tocando na sala do estoque (superior)
 const estoqueUI = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { if (hud3d) hud3d.marcarEstoque(a); } });
-criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => painelGestao.abrir('estoque', 'deposito'), /* [3.11] painel de Gestão; o antigo fica nas ferramentas */ funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
+const toqueEstoque = criarToqueEstoque({ canvas: renderer.domElement, cam, grupo: grupoSuperior, area: dados.superior.estoque, aoTocar: () => painelGestao.abrir('estoque', 'deposito'), /* [3.11] painel de Gestão; o antigo fica nas ferramentas */ funcionarioNoPonto: (pt, viewport) => func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), viewport),
   bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || painelGestao?.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto() || mixApresentacao > 0.5) });
 // ---------- [3.11] experiência normal de jogo ----------
 const ARMAZ_DEV = 'lojas1000-ferramentas-dev';
@@ -990,6 +995,38 @@ registrarSecoesEquipe({ painel: painelGestao, recrutamento: recAtual, expediente
   modoFuncionarios: { entrar: () => { const v = funcLoja.ocupantesRef().find(o => o.funcao === 'vendedor'); if (!v || !modoFunc.selecionar(v.contratadoId)) hud3d?.avisar('Nenhum vendedor na loja.'); } },
   aoMudar: sincronizarEquipe });
 registrarSecoesComercio({ painel: painelGestao, comercio, aoMudar: () => reavaliarRotinas() });
+// [3.11d] toque curto num expositor/área de exposição abre o painel de informações (D-579); toque longo continua editando
+const ROTULO_PRODUTO = { televisor: 'TV' };
+const CATEGORIA_PT = { televisor: 'Televisores', portateis: 'Portáteis', celular: 'Celulares', 'ar-condicionado': 'Ar-condicionado', sofa: 'Sofás', cama: 'Camas', lavadora: 'Lavadoras', refrigerador: 'Refrigeradores' };
+const ORDEM_RARIDADE = ['simples', 'comum', 'premium'];
+// ADAPTADOR (pacote UI2): monta os dados do painel com o que já existe. Quando o comércio (ECON2) tiver `infoPainelExpositor(id)`,
+// basta trocar a linha `const infoPainelExpositor = ...` por `id => comercio.infoPainelExpositor(id)`.
+function infoPainelAdaptador(id) {
+  const reg = lojaConstruida.obter(id), info = reg && comercio.infoExpositor(reg.estruturaId); if (!reg || !info) return null;
+  const raridade = reg.versao || 'simples', p = comercio.painel(id);
+  const ativos = ganchosCatalogo.produtosExpositor?.(id) ?? reg.produtosPermitidos ?? info.produtos;
+  const cabe = r => ORDEM_RARIDADE.indexOf(r) <= ORDEM_RARIDADE.indexOf(raridade); // D-653: aceita a própria raridade e as inferiores
+  let deposito = 0;
+  for (const c of comercio.estoqueFisico().categorias) if (ativos.includes(c.produtoId)) for (const i of c.itens) if (cabe(i.raridade)) deposito += i.deposito;
+  const prox = proximaRaridade(raridade);
+  const nomes = ativos.map(x => ROTULO_PRODUTO[x] ?? nomeDoProduto(x).toLowerCase());
+  const proxima = prox ? (() => {
+    const liberada = !!ganchosCatalogo.podeConstruirRaridade(reg.estruturaId, prox);
+    return { raridade: prox, custoCentavos: comercio.custoExpositor(reg.estruturaId, prox), capacidade: info.capacidade?.[prox] ?? null, liberada,
+      requisitos: [{ rotulo: `Desbloquear uma linha ${NOME_RARIDADE[prox]} de ${nomes.join(' ou ')} em alguma fabricante`, ok: liberada }] };
+  })() : null;
+  return { objetoId: id, estruturaId: reg.estruturaId, nome: info.nome, categoria: CATEGORIA_PT[info.categoria] ?? info.categoria, exposicaoDireta: !!info.exposicaoDireta,
+    raridade, capacidade: p?.capacidade ?? info.capacidade?.[raridade] ?? null, expostas: p?.expostas ?? 0, deposito,
+    produtos: ativos.map(x => ({ produtoId: x, nome: nomeDoProduto(x) })), proxima };
+}
+const infoPainelExpositor = infoPainelAdaptador;
+registrarSecaoExpositor({ painel: painelGestao, info: infoPainelExpositor, evoluir: evoluirObjeto, saldo: () => economia.saldo(), aoMudar: () => reavaliarRotinas() });
+const abrirInfoExpositor = id => { if (!infoPainelExpositor(id)) return false; painelGestao.abrir('expositor', 'info', { id }); return true; };
+criarToqueExpositor({ canvas: renderer.domElement, objetoNoPonto, ehExpositor: o => !!comercio.infoExpositor(o.def?.estruturaId || o.def?.tipo),
+  prioridade: e => { const r = renderer.domElement.getBoundingClientRect(); const pt = { x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 };
+    return func3d.selecionarNoPonto(pt, cam, funcLoja.ocupantesRef(), { largura: r.width, altura: r.height }) != null || toqueEstoque.atingiu(e); },
+  bloqueado: () => !!(estoqueUI.aberto() || marcasUI.aberto() || painelGestao?.aberto() || modoFunc?.ativo() || construcao.ativo || inspecao || edicaoAtiva || recrUI.aberto() || catalogoUI.aberto() || cartaUI.aberto() || gestaoCaixasUI.aberto()),
+  aoTocar: abrirInfoExpositor });
 // [3.11c] D-648: toda partida nova recebe 3 vendedores e a operadora do 1º caixa, sem taxa e sem salário (uma única vez)
 // (o laboratório ?debug e os testes antigos com ?semequipeinicial montam a equipe e o dia por conta própria)
 const PARAMS = new URLSearchParams(location.search);
@@ -1141,6 +1178,7 @@ function animar() {
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo(), clientes.acompanhantes()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
   orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dtSim, rotinaCli.caixas?.atendimentos());
 
+  estoqueVisual.indicarFrente(construcao.ativo ? construcao.malha : null, defConstrucao); // [3.11d] seta de frente só durante construção/edição
   // defesa: construção iniciada por outro caminho que não a paleta também entra no modo inspeção
   if (construcao.ativo && !inspecao) {
     precisaEnquadrar = true;
@@ -1223,7 +1261,7 @@ window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
-window.__tamanhoBotaoPx = tamanhoBotaoPx; window.__modelosGLBRef = modelosGLB; window.__catalogoUIRef = catalogoUI; window.__zoomMax3D = ZOOM_MAX_3D; window.__zoomMaxAnterior = ZOOM_MAX_ANTERIOR; window.__evoluirEditando = evoluirEditando; window.__iniciarEdicao = iniciarEdicao; // [3.11c] ganchos de teste
+window.__tamanhoBotaoPx = tamanhoBotaoPx; window.__modelosGLBRef = modelosGLB; window.__catalogoUIRef = catalogoUI; window.__zoomMax3D = ZOOM_MAX_3D; window.__zoomMaxAnterior = ZOOM_MAX_ANTERIOR; window.__evoluirEditando = evoluirEditando; window.__abrirInfoExpositor = abrirInfoExpositor; window.__infoPainelExpositor = infoPainelExpositor; window.__evoluirObjeto = evoluirObjeto; window.__iniciarEdicao = iniciarEdicao; // [3.11c] ganchos de teste
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
