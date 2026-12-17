@@ -1,0 +1,165 @@
+[
+  {
+    "arquivo": "expositor_tv_simples.glb",
+    "categoria": "expositor",
+    "nivel": "simples",
+    "frente_glb": "+X",
+    "pivot": "centro da base Y=0",
+    "slots_glb": [
+      {
+        "name": "slot_00",
+        "position": [
+          0.095,
+          0.14,
+          0.43
+        ]
+      },
+      {
+        "name": "slot_01",
+        "position": [
+          0.095,
+          0.14,
+          -0.43
+        ]
+      },
+      {
+        "name": "slot_02",
+        "position": [
+          0.095,
+          0.68,
+          0.43
+        ]
+      },
+      {
+        "name": "slot_03",
+        "position": [
+          0.095,
+          0.68,
+          -0.43
+        ]
+      },
+      {
+        "name": "slot_04",
+        "position": [
+          0.095,
+          1.22,
+          0.43
+        ]
+      },
+      {
+        "name": "slot_05",
+        "position": [
+          0.095,
+          1.22,
+          -0.43
+        ]
+      }
+    ],
+    "triangulos": 748,
+    "bytes": 58668,
+    "materiais": 4,
+    "texturas": 0
+  },
+  {
+    "arquivo": "televisor_simples.glb",
+    "categoria": "produto",
+    "nivel": "simples",
+    "frente_glb": "+X",
+    "pivot": "centro da base Y=0",
+    "slots_glb": [],
+    "triangulos": 470,
+    "bytes": 51688,
+    "materiais": 5,
+    "texturas": 1
+  },
+  {
+    "arquivo": "expositor_tv_comum.glb",
+    "categoria": "expositor",
+    "nivel": "comum",
+    "frente_glb": "+X",
+    "pivot": "centro da base Y=0",
+    "slots_glb": [
+      {
+        "name": "slot_00",
+        "position": [
+          0.095,
+          0.14,
+          0
+        ]
+      },
+      {
+        "name": "slot_01",
+        "position": [
+          0.095,
+          0.68,
+          0.43
+        ]
+      },
+      {
+        "name": "slot_02",
+        "position": [
+          0.095,
+          0.68,
+          -0.43
+        ]
+      },
+      {
+        "name": "slot_03",
+        "position": [
+          0.095,
+          1.22,
+          0
+        ]
+      }
+    ],
+    "triangulos": 792,
+    "bytes": 61852,
+    "materiais": 4,
+    "texturas": 0
+  },
+  {
+    "arquivo": "televisor_comum.glb",
+    "categoria": "produto",
+    "nivel": "comum",
+    "frente_glb": "+X",
+    "pivot": "centro da base Y=0",
+    "slots_glb": [],
+    "triangulos": 470,
+    "bytes": 51384,
+    "materiais": 4,
+    "texturas": 1
+  },
+  {
+    "arquivo": "expositor_tv_premium.glb",
+    "categoria": "expositor",
+    "nivel": "premium",
+    "frente_glb": "+X",
+    "pivot": "centro da base Y=0",
+    "slots_glb": [
+      {
+        "name": "slot_00",
+        "position": [
+          0.095,
+          0.308,
+          0
+        ]
+      }
+    ],
+    "triangulos": 308,
+    "bytes": 24624,
+    "materiais": 3,
+    "texturas": 0
+  },
+  {
+    "arquivo": "televisor_premium.glb",
+    "categoria": "produto",
+    "nivel": "premium",
+    "frente_glb": "+X",
+    "pivot": "centro da base Y=0",
+    "slots_glb": [],
+    "triangulos": 506,
+    "bytes": 58512,
+    "materiais": 5,
+    "texturas": 1
+  }
+]
