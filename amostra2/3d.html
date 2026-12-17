@@ -1029,9 +1029,10 @@ const passosLima = montarPassosLima({
   'sem-prateleira': { concluido: () => lojaConstruida.lista().some(ehAreaDireta), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); },
     permitir: PERMITIR_CONSTRUIR, destaque: guiaCatalogo('Salas', 'Sofá') },
   'contratos-pagos': { concluido: () => (comercio.resumo().contratos ?? []).some(c => c.estado === 'ativo' && c.marcaId !== 'inaugural'),
-    executar: () => painelGestao.abrir('marcas', 'avulso'), permitir: ['#painelGestao'],
+    executar: () => painelGestao.abrir('marcas', 'inicio', { aba: 'panaflash' }), permitir: ['#painelGestao'],
     destaque: () => { if (!painelGestao.aberto()) return []; const b = [...document.querySelectorAll('#painelGestao [data-acao="avulso"]')]; if (b.length) return b;
-      return [...document.querySelectorAll('#painelGestao .pg-card[data-ir]')].filter(n => !n.disabled).slice(0, 1); } },
+      const c = [...document.querySelectorAll('#painelGestao .pg-card[data-ir="avulsoConfirmar"]')]; if (c.length) return c.slice(0, 1);
+      return [...document.querySelectorAll('#painelGestao .pg-aba[data-id="panaflash"]')]; } },
   'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente'),
     permitir: ['#painelGestao', '#hudStatus .hs-principal'],
     destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="abrir"]')] : [...document.querySelectorAll('#hudStatus .hs-principal')] },

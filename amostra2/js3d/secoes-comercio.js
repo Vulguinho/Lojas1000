@@ -22,7 +22,7 @@ const MOTIVOS = {
   linha_nao_desbloqueada: 'linha não desbloqueada', sem_contrato_ativo: 'sem contrato ativo', categoria_nao_contratada: 'categoria não contratada',
   carencia_reposicao: 'carência de reposição', sem_estoque: 'sem estoque', unidades_reservadas: 'unidades reservadas', nao_renovado: 'não renovado',
   mes_ja_confirmado: 'mês já confirmado', mes_anterior_nao_fechado: 'mês anterior não fechado', confirmacao_invalida: 'confirmação inválida',
-  escolha_invalida_ou_duplicada: 'escolha inválida', sem_dia_com_entrega: 'não há mais dias de entrega neste mês', contrato_ja_ativo: 'contrato já ativo',
+  escolha_invalida_ou_duplicada: 'escolha inválida', requisitos_pendentes: 'requisitos não atingidos', sem_dia_com_entrega: 'não há mais dias de entrega neste mês', contrato_ja_ativo: 'contrato já ativo',
   confirmar_contratos: 'confirme primeiro os contratos do mês', contratacao_invalida: 'contratação inválida', entrega_a_partir_do_dia: 'entrega a partir do dia seguinte', oferta_desconhecida: 'linha desconhecida', financeiro_nao_integrado: 'financeiro indisponível',
 };
 function motivo(m) {
@@ -58,48 +58,66 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
   const planoDe = (m, rar) => (m?.planos ?? []).find(p => p.raridade === rar);
   const totalRascunho = prop => [...rascunho].reduce((s, [id, rar]) => s + (planoDe((prop.marcas ?? []).find(m => m.marcaId === id), rar)?.mensalidadeCentavos ?? 0), 0);
 
+  let abaMarca = null;
+  function conteudoMarca(id) {
+    const { prop, precisa, ativos } = dadosMarcas();
+    const m = (prop.marcas ?? []).find(x => x.marcaId === id);
+    if (!m) return vazio('Fabricante não encontrada.');
+    const c = ativos.get(id), sel = rascunho.get(id) ?? null, dia = ler('resumo', {}).dia ?? 0;
+    const av = ler('propostaAvulsa', null), mAv = (av?.marcas ?? []).find(x => x.marcaId === id);
+    let h = linhas([['Contrato do mês', c ? `${escHtml(ESTADO[c.estado] || c.estado)}${c.raridade ? ' · ' + escHtml(rot(c.raridade)) : ''}${c.primeiraEntregaDia > dia ? ` · entrega no dia ${c.primeiraEntregaDia}` : ''}` : 'Sem contrato']]);
+    h += secao(precisa ? 'Contratos · mês ' + prop.mes : 'Contratos') + grade((m.planos ?? []).map(p => {
+      const pend = (p.requisitos ?? []).filter(r => !r.ok).map(r => r.rotulo);
+      if (p.bloqueado) return card({ ir: 'requisitos', params: { marca: id, rar: p.raridade }, icone: '🔒', titulo: rot(p.raridade), sub: 'Falta: ' + (pend.join(' · ') || 'requisitos') });
+      const outroBloq = p.ok === false ? (motivos(p.bloqueios?.length ? p.bloqueios.map(b => b.codigo ?? b) : (p.motivo ? [{ codigo: p.motivo, minima: p.minima }] : [])) || 'indisponível') : '';
+      if (precisa) {
+        const marcado = sel === p.raridade;
+        return card({ acao: 'plano', dados: { marca: id, rar: p.raridade }, icone: outroBloq ? '🔒' : ICONE_RAR[p.raridade], titulo: rot(p.raridade), desabilitado: !!outroBloq,
+          sub: outroBloq ? `Bloqueado: ${outroBloq}` : `${dinheiro(p.mensalidadeCentavos)}/mês · ${marcado ? 'escolhido' : 'toque para escolher'}`, badge: marcado ? '✓' : null, destaque: marcado });
+      }
+      if (c?.estado === 'ativo') return card({ icone: ICONE_RAR[p.raridade], titulo: rot(p.raridade), desabilitado: true,
+        sub: c.raridade === p.raridade ? 'Contrato ativo' : 'Muda na renovação do mês' });
+      const pa = (mAv?.planos ?? []).find(x => x.raridade === p.raridade), ok = pa && pa.ok !== false && num(pa.valorCentavos) !== null;
+      return card({ ir: ok ? 'avulsoConfirmar' : null, params: { marca: id, rar: p.raridade }, icone: ok ? ICONE_RAR[p.raridade] : '🔒', titulo: rot(p.raridade), desabilitado: !ok,
+        sub: ok ? `Contratar: ${brl(pa.valorCentavos)} agora · entrega no dia ${pa.primeiraEntregaDia ?? av?.primeiraEntregaDia ?? '—'}` : `Indisponível: ${motivo(pa?.motivo ?? av?.motivo) || 'aguarde a renovação do mês'}` });
+    }));
+    if (!precisa) h += pc('Contrato novo: pago na hora, mercadorias a partir do dia seguinte. Trocar de plano só na renovação do mês.');
+    else if (sel) h += botao({ acao: 'plano', dados: { marca: id, rar: sel }, texto: 'Remover escolha', perigo: true });
+    if ((m.ofertas ?? []).length) h += secao('Linhas de produtos') + grade(m.ofertas.map(o =>
+      card({ ir: 'oferta', params: { marca: id, oferta: o.ofertaId }, icone: o.desbloqueada ? icoProd(o.produtoId) : '🔒', titulo: `${nomeProd(o.produtoId)} ${rot(o.raridade)}`,
+        sub: o.desbloqueada ? `Desbloqueada · cota ${qtd(o.cotaDiaria)}/dia` : 'Bloqueada' })));
+    return h;
+  }
   // ============ MARCAS ============
   const marcas = {
     id: 'marcas', titulo: 'Marcas', icone: '🏷️', ordem: 30,
     sub: () => { const { precisa, prop } = dadosMarcas(); return precisa ? `Confirmar contratos do mês ${prop.mes}` : `${(prop.marcas ?? []).length} fabricantes`; },
     badge: () => dadosMarcas().precisa ? '!' : null,
     telas: {
-      inicio: () => {
+      // D-659: uma aba por fabricante, cada uma só com os seus contratos (planos) e linhas. D-660: cadeado + requisitos pendentes.
+      inicio: ({ aba } = {}) => {
         const { prop, precisa, ativos } = dadosMarcas();
         const lista = prop.marcas ?? [];
+        if (aba && lista.some(m => m.marcaId === aba)) abaMarca = aba;
+        if (!lista.some(m => m.marcaId === abaMarca)) abaMarca = lista[0]?.marcaId ?? null;
         let h = '';
         if (precisa) h += grade([card({ ir: 'confirmar', icone: '📝', titulo: `Confirmar contratos do mês ${prop.mes}`,
           sub: rascunho.size ? `${rascunho.size} plano(s) escolhido(s)` : 'Nenhum plano escolhido', destaque: true })]);
-        if (!precisa && typeof comercio?.propostaAvulsa === 'function') h += grade([card({ ir: 'avulso', icone: '➕', titulo: 'Contratar fabricante',
-          sub: 'Pago agora · mercadorias a partir do dia seguinte' })]);
-        if (!lista.length) return { html: h + vazio('Nenhuma fabricante disponível.') };
-        h += secao('Fabricantes') + grade(lista.map(m => {
-          const c = ativos.get(m.marcaId), esc = rascunho.get(m.marcaId);
-          const sub = precisa ? (esc ? `Escolhido: ${rot(esc)}` : 'Sem plano escolhido')
-            : (c?.estado === 'ativo' ? `${rot(c.raridade)} · ativo` : c?.estado === 'suspenso' ? `${rot(c.raridade)} · suspenso` : 'Sem contrato neste mês');
-          return card({ ir: 'marca', params: { id: m.marcaId }, icone: m.inaugural ? '🏠' : '🏭', titulo: m.nome, sub: sub + (c?.primeiraEntregaDia > (ler('resumo', {}).dia ?? 0) ? ` · entrega no dia ${c.primeiraEntregaDia}` : ''), badge: precisa ? '!' : null });
-        }));
-        return { titulo: 'Marcas', html: h };
+        if (!lista.length) return { titulo: 'Marcas', html: h + vazio('Nenhuma fabricante disponível.') };
+        h += `<div class="pg-abas" role="tablist">${lista.map(m => {
+          const c = ativos.get(m.marcaId), liv = (m.planos ?? []).some(pl => !pl.bloqueado);
+          return `<button type="button" role="tab" class="pg-aba${m.marcaId === abaMarca ? ' on' : ''}" data-acao="aba" data-id="${escHtml(m.marcaId)}" aria-selected="${m.marcaId === abaMarca}">${liv ? '' : '🔒 '}${escHtml(m.nome)}${c?.estado === 'ativo' ? ' ✓' : ''}</button>`;
+        }).join('')}</div>`;
+        return { titulo: 'Marcas', html: h + conteudoMarca(abaMarca) };
       },
-      marca: ({ id }) => {
-        const { prop, precisa, ativos } = dadosMarcas();
-        const m = (prop.marcas ?? []).find(x => x.marcaId === id);
-        if (!m) return { html: vazio('Fabricante não encontrada.') };
-        const c = ativos.get(id), sel = rascunho.get(id) ?? null;
-        let h = c && !precisa ? linhas([['Contrato do mês', `${escHtml(ESTADO[c.estado] || c.estado)}${c.raridade ? ' · ' + escHtml(rot(c.raridade)) : ''}`]]) : '';
-        h += secao(precisa ? 'Plano do mês ' + prop.mes : 'Planos') + grade((m.planos ?? []).map(p => {
-          const livre = p.ok, bloq = livre ? '' : (motivos(p.bloqueios?.length ? p.bloqueios.map(b => b.codigo ?? b) : (p.motivo ? [{ codigo: p.motivo, minima: p.minima }] : [])) || 'indisponível');
-          const marcado = sel === p.raridade;
-          const sub = !livre ? `Bloqueado: ${bloq}` : precisa ? `${dinheiro(p.mensalidadeCentavos)}/mês · ${marcado ? 'escolhido' : 'toque para escolher'}` : `${dinheiro(p.mensalidadeCentavos)}/mês`;
-          return card({ acao: 'plano', dados: { marca: id, rar: p.raridade }, icone: livre ? ICONE_RAR[p.raridade] : '🔒', titulo: rot(p.raridade), sub,
-            badge: marcado ? '✓' : null, destaque: marcado, desabilitado: !livre || !precisa });
-        }));
-        if (!precisa) h += pc('Os planos só mudam na renovação de cada mês.');
-        else if (sel) h += botao({ acao: 'plano', dados: { marca: id, rar: sel }, texto: 'Remover escolha', perigo: true });
-        if ((m.ofertas ?? []).length) h += secao('Linhas de produtos') + grade(m.ofertas.map(o =>
-          card({ ir: 'oferta', params: { marca: id, oferta: o.ofertaId }, icone: o.desbloqueada ? icoProd(o.produtoId) : '🔒', titulo: `${nomeProd(o.produtoId)} ${rot(o.raridade)}`,
-            sub: o.desbloqueada ? `Desbloqueada · cota ${qtd(o.cotaDiaria)}/dia` : 'Bloqueada' })));
-        return { titulo: m.nome, html: h };
+      marca: ({ id }) => { const { prop } = dadosMarcas(); abaMarca = id; const m = (prop.marcas ?? []).find(x => x.marcaId === id); return { titulo: m?.nome ?? 'Marca', html: conteudoMarca(id) }; },
+      requisitos: ({ marca, rar }) => {
+        const { prop } = dadosMarcas(), m = (prop.marcas ?? []).find(x => x.marcaId === marca), pl = planoDe(m, rar);
+        if (!pl) return { titulo: 'Requisitos', html: vazio('Plano não encontrado.') };
+        const itens = pl.requisitos ?? [];
+        let h = pc(pl.bloqueado ? 'Este contrato ainda está bloqueado. Faltam os itens marcados com ✗.' : 'Todos os requisitos foram atingidos.');
+        h += linhas(itens.map(r => [r.ok ? '✓' : '✗', escHtml(r.rotulo)]));
+        return { titulo: `${m.nome} · ${rot(rar)}`, html: h };
       },
       oferta: ({ marca, oferta }) => {
         const { prop } = dadosMarcas();
@@ -125,19 +143,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         h += botao({ acao: 'confirmar', texto: `Confirmar mês ${prop.mes}` });
         return { titulo: `Confirmar mês ${prop.mes}`, html: h };
       },
-      avulso: () => {
-        const p = ler('propostaAvulsa', null);
-        const lista = p?.marcas ?? [];
-        let h = pc('O contrato é cobrado agora, proporcional aos dias que faltam no mês. As mercadorias começam a chegar no dia seguinte.');
-        if (!lista.length) return { titulo: 'Contratar fabricante', html: h + vazio('Nenhuma fabricante disponível para contratar agora.') };
-        h += grade(lista.flatMap(m => (m.planos ?? []).map(pl => {
-          const ok = pl.ok !== false && num(pl.valorCentavos) !== null;
-          return card({ ir: ok ? 'avulsoConfirmar' : null, params: { marca: m.marcaId, rar: pl.raridade }, icone: ok ? ICONE_RAR[pl.raridade] : '🔒',
-            titulo: `${m.nome} · ${rot(pl.raridade)}`, desabilitado: !ok,
-            sub: ok ? `${brl(pl.valorCentavos)} agora · entrega a partir do dia ${pl.primeiraEntregaDia ?? p.primeiraEntregaDia ?? '—'}` : `Indisponível: ${motivo(pl.motivo ? { codigo: pl.motivo, minima: pl.minima } : null) || 'indisponível'}` });
-        })));
-        return { titulo: 'Contratar fabricante', html: h };
-      },
+      avulso: () => ({ titulo: 'Marcas', html: pc('Escolha a fabricante na aba dela, em Marcas.') }), // a lista misturada foi substituída pelas abas (D-659)
       avulsoConfirmar: ({ marca, rar }) => {
         const p = ler('propostaAvulsa', null), m = (p?.marcas ?? []).find(x => x.marcaId === marca), pl = (m?.planos ?? []).find(x => x.raridade === rar);
         if (!pl) return { titulo: 'Contratar', html: vazio('Plano indisponível.') };
@@ -160,6 +166,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
       },
     },
     acao: (nome, d, ctx) => {
+      if (nome === 'aba') { abaMarca = d.id; return; }
       if (nome === 'plano') {
         const { precisa } = dadosMarcas(); if (!precisa) return;
         if (rascunho.get(d.marca) === d.rar) rascunho.delete(d.marca); else rascunho.set(d.marca, d.rar);
@@ -169,7 +176,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         aoMudar();
       } else if (nome === 'avulso') {
         let r; try { r = comercio.contratarAvulso({ marcaId: d.marca, raridade: d.rar }); } catch (e) { r = { ok: false, motivo: 'erro' }; }
-        if (r?.ok) { ctx.avisar(`Contrato assinado. Mercadorias a partir do dia ${r.primeiraEntregaDia ?? r.contrato?.primeiraEntregaDia ?? 'seguinte'}.`); ctx.voltar(); ctx.voltar(); aoMudar(); }
+        if (r?.ok) { ctx.avisar(`Contrato assinado. Mercadorias a partir do dia ${r.primeiraEntregaDia ?? r.contrato?.primeiraEntregaDia ?? 'seguinte'}.`); ctx.voltar(); aoMudar(); }
         else ctx.avisar('Não contratado: ' + (motivo(r?.motivo ? { codigo: r.motivo, minima: r.minima } : null) || 'erro'));
       } else if (nome === 'confirmar') {
         const lista = [...rascunho].map(([marcaId, raridade]) => ({ marcaId, raridade }));
