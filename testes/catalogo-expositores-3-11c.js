@@ -27,7 +27,7 @@
  api.cobranca=(livreTudo=false)=>{
   G.podeConstruirRaridade=(e,r)=>livreTudo||r==='simples';
   G.aoComprar=({estruturaId,versao})=>{const c=bal.EXPOSITORES[estruturaId].custoCentavos[versao];const r=E.registrar({id:'teste-compra-'+(++seq),origem:'construcao-expositor',centavos:c,tipo:'despesa'});return r.ok?{ok:true}:{ok:false,motivo:'Saldo insuficiente'};};
-  G.aoEvoluir=(id,nova)=>{const reg=lojaConstruida.obter(id),a=bal.EXPOSITORES[reg.estruturaId].custoCentavos;const c=a[nova]-a[reg.versao];const r=E.registrar({id:'teste-evol-'+(++seq),origem:'evolucao-expositor',centavos:c,tipo:'despesa'});return r.ok?{ok:true}:{ok:false,motivo:'Saldo insuficiente'};};
+  G.aoEvoluir=(id,nova)=>{const reg=lojaConstruida.obter(id),a=bal.EXPOSITORES[reg.estruturaId].custoCentavos;const c=a[nova];const r=E.registrar({id:'teste-evol-'+(++seq),origem:'evolucao-expositor',centavos:c,tipo:'despesa'});return r.ok?{ok:true}:{ok:false,motivo:'Saldo insuficiente'};};
  };
  api.saldo=()=>E.saldo();
  api.creditar=c=>{ck(E.registrar({id:'teste-credito-'+(++seq),origem:'teste',centavos:c,tipo:'entrada'}).ok,'creditar');return E.saldo();};
