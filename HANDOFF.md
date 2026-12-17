@@ -1,5 +1,32 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 17/12/2026 — Etapa 3.10 · comércio TESTE de televisores integrado à Amostra 2 3D (Claude, equipe de agentes)
+
+**Branch:** `feat/comercio-tvs-3-10` (a partir de `config/equipe-agentes` `c09a136` = 3.9 `3053ae2` + configuração dos agentes). Não mesclada à main. GDD oficial: main, até D-645 (não alterado).
+
+**Equipe:** os agentes de `.claude/agents/` não foram carregados como tipos nesta sessão (sessão iniciada fora do repositório, sem `isolation: worktree`). Seguiu-se o plano B da ORQUESTRACAO: cada especialista rodou como agente genérico (Sonnet; revisor em Opus) com sua definição no prompt, em clone isolado (`/tmp/w-*`), um dono por arquivo; o coordenador integrou por cherry-pick e foi o único editor de `3d.html`.
+
+### Implementado (TESTE)
+- `js3d/comercio.js` + `dados/comercio-teste.js` (economia-comercial): integrador sobre `contratos.js`/`estoque.js`/`economia.js`. Calendário por chamadas: turno de 210 s = 1 dia, mês de 10 dias (D-211); confirmação explícita dos contratos no dia 1 de cada mês (D-520), fechando o mês anterior; mensalidade debitada da economia (saldo insuficiente → contrato suspenso). Expositores comerciais = prateleiras de TV construídas (capacidades D-581/582 15/25/35; hoje só a versão Simples é construível). Venda: oferta de maior lucro bruto (D-593), reserva de 1 unidade ao iniciar a negociação (D-595), pagamento no caixa baixa a unidade e lança receita (`venda-<id>`) e CMV (`cmv-<id>`) uma única vez (D-524), idempotente. Relatório diário do Sr. Lima: unidades, faturamento, CMV, lucro bruto por marca/raridade, mensalidades, saldo e estoque final. Reputação fixa TESTE = 2 corações.
+- `js3d/reposicao-fisica.js` + `rotina-clientes.js`/`patrulha-vendedores.js`/`rotinas-funcionarios.js` (mecanicas-npcs): vendedor ocioso vai à prateleira e repõe 1 unidade a cada 2 s (TESTE); só altera o estoque ao concluir; atendimento e descanso urgente têm precedência; vários vendedores em prateleiras diferentes (nunca a mesma). Cliente só escolhe prateleira de TV com unidade livre; reserva liberada em falha, desistência, saída, fim de turno, expositor removido e cliente ausente.
+- `js3d/marcas-ui.js` + `css/marcas3d.css` (interface-3d): botão MARCAS (pisca quando há contratos a confirmar); abas Contratos (desbloquear linhas, um plano por marca, confirmação em dois toques), Estoque e Relatório. Somente leitura do comércio.
+- `js3d/estoque-visual-3d.js` + `3d.html` (coordenador): estágios visuais simples de TVs na prateleira (0–6, sem 1:1; D-575); o turno exige confirmar os contratos quando há TV na loja; abertura/fechamento do dia ligados ao turno; `aoPagar` roteia compra comercial → `comercio.pagar`, demais → legado sem receita. Ganchos: `__comercioRef`, `__reposicaoRef`, `__marcasUIRef`, `__estoqueVisualRef`.
+
+### Mudança de comportamento (documentada)
+- Prateleiras de TV só vendem com o dia comercial aberto (turno TESTE iniciado com contratos confirmados). No modo legado automático e na organização fora do turno, clientes não escolhem TVs (não há estoque real fora do dia). Lojas sem TV: tudo igual à 3.8.
+- Estoque não vendido permanece; a entrega diária só completa até a cota (D-522), inclusive na virada do mês.
+
+### Validação
+- Node: 314/314 (259 da base + 20 comercio + 16 reposição/reservas + 17 QA + 2 da revisão).
+- Navegador (Chromium/Playwright, 7 resoluções AGENTS): regressão de 18 suítes + grupos-3-8, estamina-3-2, comercio-integracao-3-10 (2 dias: vendas, saldo = inicial − mensalidades + faturamento − CMV, conservação de unidades, reposição paralela) e marcas-ui-3-10 — ver resultado na entrega.
+- Revisão independente (revisor-gdd, Opus): sem bloqueadores; 3 itens importantes corrigidos em `f71a915` (prateleira removida com reserva, reserva de cliente ausente, conferência do lançamento financeiro).
+
+### Pendências / limitações
+- Catálogo oficial de marcas vazio (D-539): dados TESTE Panaflash/TGL/Filcons. Versões Comum/Premium da prateleira de TV seguem bloqueadas no catálogo (ofertas comum/premium sem expositor compatível).
+- Fora do escopo: reputação real, metas mensais, preferência de marca (D-585+), espera por reposição D-597/598 com penalidades, liquidação/descarte, ícones D-571+ e painel D-573, persistência, custo de estamina da reposição (P-19 é proposta).
+- Textos do painel Campanhas ("calendário não avançou/preservado") ficaram imprecisos: o dia comercial avança nos turnos com TV. Contador "Dia N" do sorteio de clientes é independente do dia comercial.
+- Tiles de acesso usados pelo repositor não são reservados contra pontos de espera de clientes (pode gerar nova tentativa curta).
+
 ## 17/12/2026 — Etapa 3.9 · núcleo comercial isolado (Codex → Claude)
 
 **Base funcional preservada:** `feat/estamina-maxima-humor-3-8`, commit `78cffb9c422377c29acd2f166aded484c253bad6`. Branch desta entrega: `feat/nucleo-contratos-estoque-3-9`. Não mesclar à main nem substituir a versão do Claude sem validar. O **GDD oficial é [main/gdd/GDD_v1.1.md](https://github.com/Vulguinho/Lojas1000/blob/main/gdd/GDD_v1.1.md)**, até D-645 (commit documental `28f6ea8dfe05d90065ca0b6aae4cdad8ee5538b2` nesta entrega). A cópia histórica do GDD da branch de código não é fonte vigente.
