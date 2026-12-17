@@ -11,7 +11,7 @@ export const EQUIPE_INICIAL = Object.freeze({vendedores: 3, status: '2-1-1-1', r
 // Nomes de exibição por produto (pt-BR, plural) e grupo de agrupamento na UI.
 export const NOMES_PRODUTOS = Object.freeze({
   televisor: 'Televisores', sofa: 'Sofás', cafeteira: 'Cafeteiras', aspirador: 'Aspiradores', celular: 'Celulares',
-  ar_condicionado: 'Ar-condicionado', cama: 'Camas', lavadora: 'Lavadoras', refrigerador: 'Refrigeradores',
+  'ar-condicionado': 'Ar-condicionado', cama: 'Camas', lavadora: 'Lavadoras', refrigerador: 'Refrigeradores',
   liquidificador: 'Liquidificadores', microondas: 'Micro-ondas',
 });
 
@@ -57,10 +57,10 @@ export const EXPOSITORES = Object.freeze({
     exposicaoDireta: false, w: 1, h: 2, capacidade: cap(12, 18, 24), custoCentavos: cap(40000, 80000, 130000)}), // D-356 (1×2); capacidade TESTE
   expositor_celulares: Object.freeze({nome: 'Expositor de celulares', categoria: 'celular', produtos: ['celular'], exposicaoDireta: false, w: 1, h: 1,
     capacidade: cap(6, 10, 14), custoCentavos: cap(30000, 60000, 100000)}), // tamanho TESTE 1×1
-  expositor_ar: Object.freeze({nome: 'Expositor de ar-condicionado', categoria: 'ar_condicionado', produtos: ['ar_condicionado'], exposicaoDireta: false, w: 1, h: 2,
+  expositor_ar: Object.freeze({nome: 'Expositor de ar-condicionado', categoria: 'ar-condicionado', produtos: ['ar-condicionado'], exposicaoDireta: false, w: 1, h: 2,
     capacidade: cap(2, 3, 4), custoCentavos: cap(50000, 100000, 160000)}), // tamanho TESTE 1×2
   // Exposição direta (sem prateleira), área reservada.
-  sofa: Object.freeze({nome: 'Área de sofás', categoria: 'sofa', produtos: ['sofa'], exposicaoDireta: true, w: 2, h: 3,
+  sofa: Object.freeze({nome: 'Área de sofás', categoria: 'sofa', produtos: ['sofa'], exposicaoDireta: true, w: 3, h: 2,
     capacidade: cap(3, 4, 6), custoCentavos: cap(90000, 160000, 260000)}), // D-226 (2×3)
   cama: Object.freeze({nome: 'Área de camas', categoria: 'cama', produtos: ['cama'], exposicaoDireta: true, w: 2, h: 3,
     capacidade: cap(2, 3, 4), custoCentavos: cap(90000, 160000, 260000)}),

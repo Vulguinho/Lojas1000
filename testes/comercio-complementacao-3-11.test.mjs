@@ -40,7 +40,7 @@ test('balanceamento-teste: formato dos dados (TESTE, centavos inteiros, margens 
     assert.equal(EXPOSITORES[k].exposicaoDireta, true);
     assert.ok(EXPOSITORES[k].custoCentavos.simples > EXPOSITORES.setor_tv.custoCentavos.simples, 'exposição direta custa mais: ' + k);
   }
-  assert.deepEqual([EXPOSITORES.sofa.w, EXPOSITORES.sofa.h, EXPOSITORES.lavadora.w, EXPOSITORES.lavadora.h], [2, 3, 2, 2]);
+  assert.deepEqual([EXPOSITORES.sofa.w, EXPOSITORES.sofa.h, EXPOSITORES.lavadora.w, EXPOSITORES.lavadora.h], [3, 2, 2, 2]);
   assert.equal(CONTRATO_AVULSO.diasPorMes, 10);
 });
 
@@ -356,7 +356,7 @@ test('custoExpositor / infoExpositor / custoEvolucao (dados de EXPOSITORES)', ()
   assert.equal(custoExpositor('setor_tv', 'simples'), 60000); assert.equal(custoExpositor('nada', 'simples'), null);
   assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), 200000 - 60000);
   assert.equal(custoEvolucao('setor_tv', 'comum', 'simples'), null); assert.equal(custoEvolucao('setor_tv', 'comum', 'comum'), null);
-  const i = infoExpositor('sofa'); assert.deepEqual([i.exposicaoDireta, i.w, i.h, i.categoria], [true, 2, 3, 'sofa']);
+  const i = infoExpositor('sofa'); assert.deepEqual([i.exposicaoDireta, i.w, i.h, i.categoria], [true, 3, 2, 'sofa']);
   i.nome = 'x'; assert.notEqual(infoExpositor('sofa').nome, 'x'); // cópia
   const {c} = jogo();
   assert.equal(c.custoExpositor('sofa', 'comum'), EXPOSITORES.sofa.custoCentavos.comum);
