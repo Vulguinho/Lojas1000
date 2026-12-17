@@ -3,7 +3,7 @@
   padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
   background:rgba(14,26,48,.6);touch-action:none;font-family:ui-monospace,"Courier New",monospace;color:#1b1b1b}
 #recr3d[hidden]{display:none}
-.rc-janela{width:100%;max-width:640px;height:100%;max-height:100%;display:flex;flex-direction:column;background:#f3ecd8;border:4px solid #1b1b1b;box-shadow:0 0 0 3px #3f7fd1}
+.rc-janela{width:100%;max-width:760px;height:100%;max-height:100%;display:flex;flex-direction:column;background:#f3ecd8;border:4px solid #1b1b1b;box-shadow:0 0 0 3px #3f7fd1}
 .rc-barra{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 8px;background:#3f7fd1;color:#fff}
 .rc-barra h2{flex:1;margin:0;font-size:14px;text-shadow:1px 1px 0 #000}
 .rc-barra select,.rc-relogio button,.rc-modalidades button{font:700 12px/1.1 monospace;border:3px solid #1b1b1b;background:#e9e2d0;color:#1b1b1b;padding:8px;min-height:38px;cursor:pointer}
@@ -31,3 +31,14 @@
 .rc-mov-barra button{margin-left:0}
 .rc-obras{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.rc-obras li{border:3px solid #1b1b1b;border-left:10px solid #8a6a3b;background:#e6dcc0;padding:5px 7px}
 .rc-h-obras{font-size:12px}
+
+/* D-646: horizontal, alturas baixas (360–430 px): cabeçalho e corpo compactos, rolagem só no corpo. */
+@media (max-height:480px){
+  #recr3d{padding:max(4px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+  .rc-janela{border-width:3px}
+  .rc-barra{gap:6px;padding:4px 6px}.rc-barra h2{font-size:12px;line-height:1.1}
+  .rc-barra select,.rc-relogio button,.rc-modalidades button{min-height:40px;padding:5px 7px;font-size:11px}
+  .rc-fechar{width:40px;height:40px;padding:6px}
+  .rc-corpo{padding:6px;font-size:11.5px}
+  .rc-modalidades{grid-template-columns:repeat(3,1fr)}
+}

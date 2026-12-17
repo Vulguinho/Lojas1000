@@ -6,7 +6,9 @@
   bottom:calc(62px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
   background:rgba(20,27,39,.94);border:1px solid #33445f;border-radius:14px;padding:6px}
 #paleta3d[hidden]{display:none}
-@media (orientation:landscape) and (min-width:600px){#paleta3d{left:auto;width:min(460px,50%)}}
+/* D-646: sempre horizontal — a paleta experimental (só ?debug) alinha à direita, acima da barra inferior */
+#paleta3d{left:auto;width:min(460px,50%)}
+@media (max-height:480px){#paleta3d button{min-height:40px}}
 #paleta3d button{font:600 12px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--hud2);border:1px solid var(--borda);
   border-radius:10px;min-height:46px;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:manipulation}
 #paleta3d button:active{transform:scale(.96)}

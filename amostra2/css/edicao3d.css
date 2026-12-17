@@ -10,3 +10,12 @@
 #modalRemocao button{flex:1;min-height:48px;border:2px solid #1b1b1b;border-radius:6px;font:800 15px system-ui,sans-serif;cursor:pointer}
 #modalRemocao .mr-manter{background:#e5e7eb}
 #modalRemocao .mr-remover{background:#b91c1c;color:#fff}
+
+/* D-646: horizontal. A barra de edição vira um cartão compacto no canto superior esquerdo (abaixo do indicador de andar):
+   não cobre o status do topo nem a barra inferior, e deixa os botões ✓ ↻ ✕ 🗑 livres sobre o móvel. */
+#barraEdicao{left:calc(6px + env(safe-area-inset-left,0px));top:calc(44px + env(safe-area-inset-top,0px))!important;transform:none;flex-direction:column;align-items:stretch;gap:5px;width:min(168px,30vw);max-width:none;padding:6px;font-size:12px}
+#barraEdicao .ed-nome{white-space:normal;overflow:visible;line-height:1.2}
+#barraEdicao .ed-andar{min-height:44px;padding:0 6px;font-size:12px;line-height:1.1}
+#modalRemocao .mr-caixa{width:min(60vw,420px);padding:12px}
+#modalRemocao .mr-acoes{gap:8px}#modalRemocao button{min-height:44px}
+@media (max-height:480px){#modalRemocao .mr-caixa{font-size:14px;padding:10px}#modalRemocao .mr-txt{margin-bottom:8px}}
