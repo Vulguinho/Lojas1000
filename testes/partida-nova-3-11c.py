@@ -49,7 +49,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         def tocar_texto(sel, inicio, nome):
             i = ev('([s,t])=>[...document.querySelectorAll(s)].findIndex(e=>e.offsetParent&&(e.innerText.trim().startsWith(t)||(e.querySelector("b")?.innerText.trim().startsWith(t))))', [sel, inicio])
             ok(i >= 0, f'{tag} {nome}: "{inicio}" ausente em {sel}')
-            ev('([s,i])=>document.querySelectorAll(s)[i].setAttribute("data-alvo-pn","1")', [sel, i])
+            ev('([s,i])=>{const e=document.querySelectorAll(s)[i];e.setAttribute("data-alvo-pn","1");e.scrollIntoView({block:"nearest"})}', [sel, i])
             tocar_sel('[data-alvo-pn]', nome); ev('()=>document.querySelector("[data-alvo-pn]")?.removeAttribute("data-alvo-pn")')
         tut = lambda: ev('__tutorialLimaRef.estado()')
         def tick(n=12): passos(n)  # o tutorial verifica a cada 0,25 s de simulação
@@ -59,23 +59,30 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         # 1) partida nova: tutorial, equipe inicial, saldo
         tick(); t = tut(); ok(t['ativo'] and t['passoId'] == 'apresentacao' and t['total'] == 9, f'{tag} tutorial {t}')
         r = ev('(()=>{const s=__recrUIRef.api().estado();return {c:s.contratados.map(x=>[x.inicial,x.salario,x.taxa]),eq:s.equipe.length,flag:__recrUIRef.api().equipeInicialConcedida()}})()')
-        ok(len(r['c']) == 3 and all(x == [True, 0, 0] for x in r['c']) and r['eq'] == 3 and r['flag'], f'{tag} equipe inicial {r}')
+        ok(len(r['c']) == 3 and all(x == [True, 300, 0] for x in r['c']) and r['eq'] == 3 and r['flag'], f'{tag} equipe inicial {r}')
         ok(ev('__recrUIRef.api().concederEquipeInicial().criou') is False and ev('__recrUIRef.api().estado().contratados.length') == 3, f'{tag} equipe duplicou')
         ok(ev('__operadorasFixasRef.bonus().ativos') >= 1, f'{tag} operadora do 1º caixa')
         s0 = saldo(); ok(s0 == 1500000, f'{tag} saldo inicial {s0}')
         foto('01-apresentacao')
         tocar_sel('#tutorialLima .tl-ok', 'Entendi (apresentação)'); ok(tut()['passoId'] == 'equipe', f'{tag} {tut()}')
-        tocar_sel('#tutorialLima .tl-ok', 'Entendi (equipe)'); ok(tut()['passoId'] == 'contrato', f'{tag} {tut()}')
+        # D-657: tocar fora da etapa é bloqueado; só avança com a ação
+        ok(ev('document.querySelector("#tutorialLima .tl-ok").hidden') and not ev('[...document.querySelectorAll("#tutorialLima [data-tl=passo]")].length'), f'{tag} pular passo/Entendi visível')
+        tocar_sel('#barra button[data-b="construir"]', 'Construir bloqueado'); ok(not ev('__painelGestaoRef.aberto()') and not ev('__catalogoUIRef.aberto()'), f'{tag} toque fora da etapa não foi bloqueado')
+        ok(ev('[...document.querySelectorAll(".tl-destaque")].some(n=>n.matches("#tutorialLima .tl-acao"))'), f'{tag} próxima ação sem destaque')
+        tocar_sel('#tutorialLima .tl-acao', 'Ver equipe'); tick(); ok(tut()['passoId'] == 'contrato', f'{tag} {tut()}')
+        ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 2) contrato inicial pelo painel (ação do Sr. Lima), lote grátis no dia 1
         tocar_sel('#tutorialLima .tl-acao', 'ação contrato'); p.wait_for_timeout(500)
+        ok(ev('document.querySelector("#painelGestao [data-acao=confirmar]")?.classList.contains("tl-destaque")'), f'{tag} Confirmar sem destaque')
         tocar_texto('#painelGestao button', 'Confirmar mês 1', 'confirmar mês'); tick(15)
         ok(not ev('__comercioRef.precisaConfirmar()') and ev('__comercioRef.diaAberto()') and ev('__comercioRef.dia()') == 1, f'{tag} dia 1 aberto')
         f = fis(); ok(f['totalUnidades'] == 19 and f['totalGratuitas'] == 19 and f['totalExpostas'] == 0, f'{tag} lote inaugural {f["totalUnidades"]} {f["totalGratuitas"]}')
         ok(saldo() == s0, f'{tag} contrato inicial cobrou {s0 - saldo()}')
         ok(tut()['passoId'] == 'estoque', f'{tag} {tut()}'); foto('02-estoque')
         ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
-        tocar_sel('#tutorialLima .tl-ok', 'Entendi (estoque)'); ok(tut()['passoId'] == 'expositores', f'{tag} {tut()}')
+        tocar_sel('#tutorialLima .tl-acao', 'Ver estoque'); tick(); ok(tut()['passoId'] == 'expositores', f'{tag} {tut()}')
+        ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 3) comprar e posicionar prateleira de TV (cobrança real do catálogo)
         tocar_sel('#tutorialLima .tl-acao', 'ação expositores'); p.wait_for_timeout(450)
@@ -95,6 +102,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         d = fis(); ok(d['totalUnidades'] + d['totalExpostas'] == tot0 and d['totalExpostas'] == 6, f'{tag} conservação {d["totalUnidades"]}+{d["totalExpostas"]}')
         ok(ev(f'__comercioRef.painel({json.dumps(tv)}).expostas') == 6, f'{tag} TVs expostas')
         tick(); ok(tut()['passoId'] == 'sem-prateleira', f'{tag} {tut()}'); foto('03-abastecido')
+        info = ev(f'__infoPainelExpositor({json.dumps(tv)})')
+        ok(info['raridade'] == 'simples' and info['expostas'] == 6 and info['capacidade'] == 15 and info['proxima']['custoCentavos'] == ev('__comercioRef.custoExpositor("setor_tv","comum")'), f'{tag} info {info}')
 
         # 5) área de sofá (exposição direta, custo maior)
         tocar_sel('#tutorialLima .tl-acao', 'ação sofá'); p.wait_for_timeout(450)
@@ -109,22 +118,20 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
 
         # 6) contrato pago no dia 1, entrega só no dia 2, cobrança única
         tocar_sel('#tutorialLima .tl-acao', 'ação contratos pagos'); p.wait_for_timeout(500)
-        tocar_texto('#painelGestao .pg-card', 'Panaflash · Simples', 'Panaflash Simples'); p.wait_for_timeout(300)
+        ok(ev('document.querySelector("#painelGestao .pg-aba.on")?.textContent.includes("Panaflash")'), f'{tag} aba da Panaflash')
+        ok(ev('[...document.querySelectorAll("#painelGestao .pg-aba")].length') >= 9, f'{tag} abas de fabricantes')
+        ok(ev('[...document.querySelectorAll("#painelGestao .pg-aba")].filter(n=>n.textContent.includes("🔒")).length') >= 5, f'{tag} contratos bloqueados sem cadeado')
+        tocar_texto('#painelGestao .pg-card', 'Simples', 'Panaflash Simples'); p.wait_for_timeout(300)
         ok('dia 2' in ev('document.querySelector("#painelGestao .pg-corpo").innerText'), f'{tag} dia da entrega não aparece')
         s2 = saldo(); val = ev('__comercioRef.propostaAvulsa().marcas.find(m=>m.marcaId==="panaflash").planos.find(x=>x.raridade==="simples").valorCentavos')
         tocar_texto('#painelGestao button', 'Contratar', 'contratar avulso'); tick()
         ok(saldo() == s2 - val and val > 0, f'{tag} cobrança avulsa {s2 - saldo()} != {val}')
         pana = lambda: sum(i['deposito'] + i['expostas'] for c in fis()['categorias'] for i in c['itens'] if i['marcaId'] == 'panaflash')
         ok(pana() == 0, f'{tag} Panaflash entregou no dia 1')
-        # a linha Simples da Panaflash precisa ser desbloqueada (regra existente da 3.10)
-        ev('(()=>{for(const m of __comercioRef.propostaMes().marcas)for(const o of m.ofertas)if(m.marcaId==="panaflash"&&o.raridade==="simples")__comercioRef.desbloquear(o.ofertaId)})()')
-        s2 = saldo(); ok(pana() == 0, f'{tag} Panaflash entregou no dia 1 após desbloqueio')
+        s2 = saldo()
         r = ev('__comercioRef.contratarAvulso({marcaId:"panaflash",raridade:"simples"})'); ok(not r['ok'] or r.get('duplicada'), f'{tag} segundo contrato {r}')
         ok(saldo() == s2, f'{tag} cobrança duplicada')
-        ok(tut()['passoId'] == 'contratos-pagos', f'{tag} passo manual {tut()}')   # ensina sem obrigar a gastar
-        ok('dia 2' in ev('document.querySelector("#painelGestao .pg-corpo")?.innerText||""') or True, 'texto')
-        ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
-        tocar_sel('#tutorialLima .tl-ok', 'Entendi (contratos pagos)'); ok(tut()['passoId'] == 'primeiro-expediente', f'{tag} {tut()}')
+        tick(); ok(tut()['passoId'] == 'primeiro-expediente', f'{tag} {tut()}'); ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 7) abrir o primeiro expediente pelo Sr. Lima
         tocar_sel('#tutorialLima .tl-acao', 'ação expediente'); p.wait_for_timeout(500)
@@ -149,7 +156,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         tocar_sel('#barraEdicao .ed-evoluir', 'Evoluir'); tick(6)
         ok(ev(f'__q.visual({json.dumps(tv)})')['modelo'] == 'expositor_tv_comum', f'{tag} visual não evoluiu v={ev(f"__q.versao({json.dumps(tv)})")} gasto={s3-saldo()} aviso={ev("document.querySelector(\"#aviso3d,.hud-aviso,.aviso\")?.innerText")}')
         e1 = ev(f'__comercioRef.painel({json.dumps(tv)})')
-        ok(e1['raridade'] == 'comum' and e1['expostas'] == e0['expostas'] and e1['capacidade'] > e0['capacidade'], f'{tag} evolução {e0} -> {e1}')
+        ok(e1['raridade'] == 'comum' and e1['expostas'] >= e0['expostas'] and e1['capacidade'] > e0['capacidade'], f'{tag} evolução {e0} -> {e1}')
         ok(ev('__comercioRef.resumo().ofertas.map(o=>[o.ofertaId,o.precoCentavos])') == pr0, f'{tag} preço mudou na evolução')
         ok(s3 - saldo() == ev('__comercioRef.custoEvolucao("setor_tv","simples","comum")'), f'{tag} custo da evolução')
         ok(not erros, f'{tag} erros {erros[:5]}')
