@@ -62,7 +62,7 @@ test('requisitosPlano: formato, rótulos pt-BR e combinação', () => {
   const r = c.requisitosPlano('filcons', 'comum');
   assert.equal(r.ok, false);
   for (const i of r.itens) assert.deepEqual(Object.keys(i).sort(), ['atual', 'exigido', 'id', 'ok', 'rotulo']);
-  assert.deepEqual(r.itens.map(i => i.rotulo), ['Reputação: 2/1 corações', 'Vendas na loja: 0/100', 'Faturamento: R$ 0/R$ 80.000', 'Operar 10 dias: 0/10', 'Já ter contratado o plano Simples da Filcons']);
+  assert.deepEqual(r.itens.map(i => i.rotulo), ['Reputação: 2/1 corações', 'Vendas na loja: 0/250', 'Faturamento: R$ 0/R$ 200.000', 'Operar 10 dias: 0/10', 'Já ter contratado o plano Simples da Filcons']);
   assert.equal(r.itens[0].ok, true); assert.equal(r.itens[1].ok, false);
   assert.equal(c.requisitosPlano('samzurb', 'simples').itens.map(i => i.rotulo).includes('Reputação: 2/1 corações'), true);
   assert.equal(c.requisitosPlano('mimdia', 'simples').itens.at(-1).rotulo, 'Concluir o 1º mês');
