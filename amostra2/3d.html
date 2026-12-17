@@ -248,7 +248,7 @@ const fluxoTeste = { ...fluxoTesteBase, iniciar(cfg) {
   return fluxoTesteBase.iniciar(cfg);
 } };
 const clientes3d = criarClientes3D({ atendimentosCaixa:()=>rotinaCli.caixas?.atendimentos() || [], objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
-const reavaliarRotinas = () => { comercio.sincronizarExpositores(objetosComerciais()); lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); }; // chamada após construir/editar/remover e mudar a equipe
+const reavaliarRotinas = () => { comercio.sincronizarExpositores(objetosComerciais()); lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); comercio.sincronizarExpositores(objetosComerciais()); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
   grupos: { terreo: grupoTerreo, superior: grupoSuperior }, // [M5.2] móveis construídos vivem no grupo do seu andar
@@ -860,7 +860,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal)); // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
-    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; estoqueVisual.atualizar(); marcasUI.atualizar(); } // [3.10]
+    rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
   }
   fluxoTeste.verificarSaidas();

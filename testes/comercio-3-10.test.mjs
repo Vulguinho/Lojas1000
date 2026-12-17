@@ -297,3 +297,25 @@ test('resumo expõe estado para UI/QA', () => {
   assert.equal(r.reputacao, 2); assert.equal(r.contratos.length, 3); assert.equal(r.ofertas.length, 9); assert.equal(r.expositores.length, 1);
   assert.equal(typeof r.saldoCentavos, 'number');
 });
+
+test('revisão: prateleira removida com reserva ativa não trava a reposição e sai após o pagamento', () => {
+  const {c} = nova();
+  c.sincronizarExpositores([tv('a'), tv('b')]); c.confirmarMes(todas('simples')); c.abrirDia(); reporTudo(c);
+  const r = c.reservar('cli-1', 'a'); assert.equal(r.ok, true);
+  c.sincronizarExpositores([tv('b')]);                       // jogador remove 'a' durante a negociação
+  assert.equal(c.comercial('a'), true);                        // remoção adiada pela reserva
+  assert.equal(c.podeAtender('a'), false);
+  for (let i = 0; i < 40; i++) { const t = c.proximaTarefa(); if (!t) break; assert.notEqual(t.expositorId, 'a', 'tarefa em expositor em remoção'); c.concluirReposicao(t); }
+  const total0 = Object.values(unidades(c)).reduce((a, b) => a + b, 0);
+  assert.equal(c.pagar('cli-1', 1).ok, true);
+  assert.equal(c.comercial('a'), false, 'removido logo após o pagamento');
+  assert.equal(Object.values(unidades(c)).reduce((a, b) => a + b, 0), total0 - 1, 'unidades de a voltam ao geral, só a vendida sai');
+});
+test('revisão: reserva de cliente ausente é liberada (liberarAusentes)', () => {
+  const {c} = nova();
+  c.sincronizarExpositores([tv('a')]); c.confirmarMes(todas('simples')); c.abrirDia(); reporTudo(c);
+  assert.equal(c.reservar('cli-1', 'a').ok, true); assert.equal(c.reservar('cli-2', 'a').ok, true);
+  assert.equal(c.liberarAusentes(new Set(['cli-2'])), 1);
+  assert.equal(c.reservaDe('cli-1'), null); assert.notEqual(c.reservaDe('cli-2'), null);
+  assert.equal(c.painel('a').marcas.reduce((s, m) => s + m.reservadas, 0), 1);
+});

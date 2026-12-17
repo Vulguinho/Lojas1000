@@ -82,6 +82,7 @@ export function criarComercio({marcas, economia, config}) {
   }
 
   // ---- Expositores ----
+  function retentarRemocoes() { for (const id of [...remocoesPendentes]) if (!expositores.has(id) || estoque.painelExpositor(id)?.marcas.every(m => !m.reservadas)) tentarRemover(id); }
   function tentarRemover(id) {
     const r = estoque.removerExpositor(id);
     if (r.ok || r.motivo === 'expositor_desconhecido') {
@@ -149,7 +150,13 @@ export function criarComercio({marcas, economia, config}) {
     if (!r) return {ok: true, duplicada: true};
     reservasCliente.delete(clienteId);
     try { estoque.liberar(r.reservaId); } catch { /* idempotente */ }
+    retentarRemocoes();
     return {ok: true};
+  }
+  function liberarAusentes(presentes) {
+    let n = 0;
+    for (const id of [...reservasCliente.keys()]) if (!presentes.has(id)) { liberar(id); n++; }
+    return n;
   }
   function reservaDe(clienteId) {
     const r = reservasCliente.get(clienteId);
@@ -166,9 +173,11 @@ export function criarComercio({marcas, economia, config}) {
     const p = estoque.confirmarPagamento({id: 'pag-' + pagamentoId, clienteId, reservaIds: [r.reservaId], concluido: true});
     if (!p.ok) return p;
     const rec = p.recibo;
-    cobrar({id: 'venda-' + pagamentoId, origem: 'venda-mercadoria', centavos: rec.faturamentoCentavos, tipo: 'entrada'});
-    cobrar({id: 'cmv-' + pagamentoId, origem: 'custo-mercadoria', centavos: rec.cmvCentavos, tipo: 'despesa'});
+    const entrada = cobrar({id: 'venda-' + pagamentoId, origem: 'venda-mercadoria', centavos: rec.faturamentoCentavos, tipo: 'entrada'});
+    const cmv = entrada?.ok ? cobrar({id: 'cmv-' + pagamentoId, origem: 'custo-mercadoria', centavos: rec.cmvCentavos, tipo: 'despesa'}) : {ok: false};
+    if (!entrada?.ok || !cmv?.ok) console.error('[comércio] lançamento financeiro inconsistente no pagamento', pagamentoId, {entrada, cmv});
     reservasCliente.delete(clienteId);
+    retentarRemocoes();
     pagamentosFeitos.set(String(pagamentoId), {clienteId, recibo: copia(rec)});
     return {ok: true, recibo: copia(rec)};
   }
@@ -178,8 +187,9 @@ export function criarComercio({marcas, economia, config}) {
   // a melhor tarefa continua vindo do estoque (D-583/584) e cada `repor` revalida (sem duplicar unidades).
   function proximaTarefa(excluir = null) {
     if (!aberto) return null;
+    excluir = new Set([...(excluir ?? []), ...remocoesPendentes]);
     const t = estoque.proximaReposicao();
-    if (!t || !excluir?.size || !excluir.has(t.expositorId)) return t;
+    if (!t || !excluir.has(t.expositorId)) return t;
     let melhor = null;
     for (const id of expositores.keys()) {
       if (excluir.has(id) || remocoesPendentes.has(id)) continue;
@@ -239,6 +249,6 @@ export function criarComercio({marcas, economia, config}) {
 
   return Object.freeze({dia: () => dia, mes, proximoDia, precisaConfirmar, propostaMes, desbloquear, confirmarMes,
     abrirDia, diaAberto: () => aberto, fecharDia, relatorios: () => copia(listaRelatorios),
-    sincronizarExpositores, comercial, painel, podeAtender, reservar, liberar, reservaDe, pagar,
+    sincronizarExpositores, comercial, painel, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
     proximaTarefa, concluirReposicao, tarefasPendentes, resumo});
 }
