@@ -18,3 +18,9 @@ Este arquivo complementa **AGENTS.md**, que é a referência principal. Não rep
 - Antes de cada etapa: diga o que fará, os arquivos e como; aguarde autorização.
 - Depois: informe implementado / testado / pendente, com resultados reais.
 - Commit e push só após aprovação explícita (ver AGENTS.md, seção 8).
+
+## Equipe de subagentes do Lojas 1000
+- Na branch com esta configuração, leia `.claude/ORQUESTRACAO.md` antes de delegar. Ela complementa (não revoga) AGENTS.md.
+- A sessão principal escolhida pelo responsável (preferencialmente Opus) coordena os cinco agentes em `.claude/agents/`. Comece com até três subagentes simultâneos; não os execute todos por padrão.
+- O GDD oficial permanece na main; código funcional permanece na branch da etapa. Confirme HEAD nos worktrees antes de editar e mantenha um responsável por arquivo em cada rodada; `3d.html` é do coordenador.
+- Se worktree/Agent não estiver disponível no ambiente, execute escrita em sequência. A configuração não autoriza automaticamente uma etapa de desenvolvimento, commit, push ou publicação.
