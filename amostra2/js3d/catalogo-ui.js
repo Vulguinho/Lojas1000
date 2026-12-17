@@ -24,6 +24,7 @@ const COR = {
   vidro: ['#cfeaf7', '#a9d3ea', '#8abbd6'],
   tela: ['#2a2f3a', '#7c6be0', '#2a2f3a'],
   verde: ['#6cc36a', '#47a049', '#34802f'],
+  roxoLoja: ['#8b78c8', '#6f5aa8', '#564584'],
 };
 
 function criarIcone(boxes, linhas = []) {
@@ -100,6 +101,16 @@ const ICONES = {
     [0, 0.2, 1.0, 0.6, 0.7, 1.6, 'escuro'],          // caixa de som esq.
     [3.8, 0.2, 1.0, 0.6, 0.7, 1.6, 'escuro'],        // caixa de som dir.
   ], [[[0.1, 1.66, 0.5], [4.3, 1.66, 0.5], 1.2], [[0.2, 1.66, 0.12], [4.2, 1.66, 0.12], 1.0]]),
+  expositores: () => criarIcone([
+    [0, 0.2, 0, 4.2, 1.6, 0.25, 'cinza'],              // base
+    [0, 0.2, 0.25, 0.25, 1.6, 3.9, 'cinza'],           // montante esq.
+    [3.95, 0.2, 0.25, 0.25, 1.6, 3.9, 'cinza'],        // montante dir.
+    [0.25, 0.3, 1.3, 3.7, 1.4, 0.16, 'creme'],         // prateleira baixa
+    [0.25, 0.3, 2.6, 3.7, 1.4, 0.16, 'creme'],         // prateleira alta
+    [0.5, 0.5, 0.25, 1.4, 0.25, 1.0, 'tela'], [2.3, 0.5, 0.25, 1.4, 0.25, 1.0, 'tela'],
+    [0.5, 0.5, 1.46, 1.4, 0.25, 1.0, 'tela'], [2.3, 0.5, 1.46, 1.4, 0.25, 1.0, 'tela'],
+    [1.3, 0.5, 2.76, 1.6, 0.25, 1.1, 'tela'],
+  ]),
   portateis: () => criarIcone([
     [0.2, 0.2, 0, 1.9, 1.9, 1.2, 'vermelho'],        // base do liquidificador
     [0.4, 0.4, 1.2, 1.5, 1.5, 2.6, 'vidro'],         // jarra
@@ -116,6 +127,7 @@ export const CATEGORIAS = [
   { id: 'branca', nome: 'Linha Branca' },
   { id: 'tvs', nome: 'TVs e Áudio' },
   { id: 'portateis', nome: 'Portáteis' },
+  { id: 'expositores', nome: 'Expositores' }, // [3.11c, D-651]
 ];
 
 // ---- miniaturas provisórias dos produtos (M3.3): mesmo estilo dos ícones, só volumes simples ----
@@ -143,6 +155,21 @@ const MINIATURAS = {
     [0.3, 1.2, 2.4, 0.8, 0.8, 0.1, 'escuro'], [1.3, 1.2, 2.4, 0.8, 0.8, 0.1, 'escuro'], [0.3, 2.2, 0.3, 1.8, 0.05, 1.4, 'escuro']]),
   'ar-condicionado': () => criarIcone([[0, 0, 0, 4.2, 1.1, 1.4, 'branco']], [[[0.2, 1.16, 0.45], [4.0, 1.16, 0.45], 1.2], [[0.2, 1.16, 0.9], [4.0, 1.16, 0.9], 1]]),
   'televisor': () => ICONES.tvs(),
+  'expositor-tv': () => ICONES.expositores(),
+  'expositor-portateis': () => criarIcone([
+    [0, 0.2, 0, 3.6, 1.5, 0.25, 'cinza'], [0, 0.2, 0.25, 0.22, 1.5, 3.2, 'cinza'], [3.38, 0.2, 0.25, 0.22, 1.5, 3.2, 'cinza'],
+    [0.22, 0.3, 1.2, 3.16, 1.3, 0.14, 'creme'], [0.22, 0.3, 2.2, 3.16, 1.3, 0.14, 'creme'],
+    [0.5, 0.6, 0.25, 1.0, 0.8, 0.8, 'escuro'], [2.0, 0.6, 0.25, 1.0, 0.8, 0.8, 'azul'],
+    [0.5, 0.6, 1.34, 0.9, 0.8, 0.7, 'vidro'], [2.1, 0.6, 1.34, 0.9, 0.8, 0.7, 'laranja'],
+  ]),
+  'expositor-celulares': () => criarIcone([
+    [0, 0, 0, 2.2, 2.2, 0.9, 'roxoLoja'], [0.2, 0.3, 0.9, 0.5, 0.9, 0.04, 'escuro'], [0.9, 0.3, 0.9, 0.5, 0.9, 0.04, 'escuro'],
+    [1.5, 0.3, 0.9, 0.5, 0.9, 0.04, 'escuro'], [0.2, 1.1, 1.1, 1.8, 0.1, 0.9, 'cinza'],
+  ]),
+  'expositor-ar': () => criarIcone([
+    [0, 0.2, 0, 3.8, 1.4, 0.3, 'cinza'], [0.2, 0.3, 0.3, 3.4, 1.2, 0.4, 'branco'], [0.2, 0.3, 1.2, 3.4, 1.2, 0.4, 'branco'],
+    [0.2, 0.3, 2.1, 3.4, 1.2, 0.4, 'branco'],
+  ], [[[0.4, 1.56, 0.5], [3.4, 1.56, 0.5], 1], [[0.4, 1.56, 1.4], [3.4, 1.56, 1.4], 1]]),
   'celular': () => criarIcone([[0, 0, 0, 1.3, 2.4, 0.22, 'escuro'], [0.15, 0.15, 0.22, 1.0, 2.1, 0.02, 'tela']]),
   'cafeteira': () => criarIcone([[0, 0, 0, 2.0, 1.8, 0.35, 'escuro'], [0.15, 0.15, 0.35, 0.9, 1.5, 2.4, 'escuro'], [1.0, 0.5, 0.35, 0.8, 0.8, 0.9, 'vidro'], [0.1, 0.1, 2.75, 1.7, 1.6, 0.35, 'cinza']]),
   'aspirador': () => criarIcone([[0, 0.4, 0, 2.6, 1.6, 0.9, 'azul'], [2.2, 0.8, 0.9, 0.35, 0.35, 2.2, 'cinza'], [0.3, 0.8, 0.9, 1.2, 0.8, 0.5, 'escuro']]),
@@ -158,11 +185,14 @@ function mesaSimples(lado) {
 
 const DUR_MS = 300;
 
-import { definicaoParaProduto } from './construcao-catalogo.js';
+import { definicaoParaProduto, brlCentavos, infoExpositor, NOME_RARIDADE } from './construcao-catalogo.js';
+import { EXPOSITOR_DO_PRODUTO, PRODUTO_PARA_ESTRUTURA } from '../dados/moveis-construiveis.js';
 import { PRODUTOS_POR_CATEGORIA, versoesDoProduto, RARIDADES, NOTA_AQUISICAO, NOTA_MENSAL, NOTA_MENSAL_MARCA } from './catalogo-produtos.js';
 
 // raiz: elemento #app. aoMudar(aberto) é chamado ao abrir/fechar (para o botão Construir).
-export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null }) {
+// [3.11c] podeConstruirRaridade(estruturaId, raridade) → bool (injetado pelo coordenador; padrão: só Simples). Lido a cada abertura.
+export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null, podeConstruirRaridade = null }) {
+  const podeRar = (estruturaId, raridade) => podeConstruirRaridade ? !!podeConstruirRaridade(estruturaId, raridade) : raridade === 'simples';
   const fundo = document.createElement('div');
   fundo.id = 'catalogo3d';
   fundo.hidden = true;
@@ -290,29 +320,54 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null }
   }
   // M4.8: ação "Construir" no TOPO do detalhe (não aumenta a altura do painel, que não pode rolar).
   // Só versão Simples com tamanho definido; senão fica desabilitada e o rótulo diz o motivo.
+  // [3.11c] estrutura de um produto que É expositor ou área de exposição direta (D-651); null nos demais
+  const estruturaDe = prod => {
+    const id = prod.estruturaId || (EXPOSITOR_DO_PRODUTO[prod.id] ? null : PRODUTO_PARA_ESTRUTURA[prod.id]);
+    return id && infoExpositor(id) ? id : null;
+  };
+  const nomeProduto = id => { for (const l of Object.values(PRODUTOS_POR_CATEGORIA)) { const p = l.find(x => x.id === id); if (p) return p.nome; } return id; };
   function acaoConstruir(prod, versao) {
     if (!aoConstruir) return '';
-    const r = definicaoParaProduto(prod.id, versao.id);
+    if (EXPOSITOR_DO_PRODUTO[prod.id]) return ''; // [3.11c] precisa de expositor: o atalho está no corpo do detalhe
+    const r = definicaoParaProduto(prod.id, versao.id, undefined, undefined, podeRar);
     if (!r.ok) return ''; // sem botão quando não pode construir: o painel fica idêntico ao anterior
     const rot = '🔨';
-    const dica = r.ok ? `${r.def.nome} · ${r.def.w}×${r.def.h}` : r.motivo;
+    const dica = `${r.def.nome} · ${r.def.w}×${r.def.h}` + (r.def.custoCentavos != null ? ' · ' + brlCentavos(r.def.custoCentavos) : '');
     return `<button type="button" class="det-construir" data-construir="${prod.id}" data-versao="${versao.id}" title="${dica}" aria-label="Construir: ${dica}"${r.ok ? '' : ' disabled'}>${rot}</button>`;
+  }
+  // [3.11c] linhas do detalhe de expositor / área de exposição direta (custo, capacidade, produtos aceitos)
+  function linhasExpositor(estruturaId, rar) {
+    const info = infoExpositor(estruturaId), direta = info.exposicaoDireta;
+    const item = (r, v, n) => `<div class="det-item"><div class="det-linha"><dt>${r}</dt><dd>${v}</dd></div>${n ? `<small>${n}</small>` : ''}</div>`;
+    const aceita = rar === 'simples' ? null : rar === 'comum' ? 'Aceita produtos Simples e Comum.' : 'Aceita produtos de todas as raridades.';
+    return item(direta ? 'Custo de implantação' : 'Custo de construção', brlCentavos(info.custoCentavos?.[rar]), direta ? 'Maior que o de um expositor.' : null)
+      + item('Capacidade', `${info.capacidade?.[rar] ?? 'A definir'} unidades`, aceita)
+      + item(direta ? 'Produto' : 'Produtos aceitos', info.produtos.map(nomeProduto).join(', '))
+      + item('Tamanho', `${info.w}×${info.h}`);
+  }
+  function avisoExpositor(prod, estruturaId) {
+    const alvo = EXPOSITOR_DO_PRODUTO[prod.id];
+    if (alvo) return `<div class="det-aviso" role="status"><span><b>Precisa de expositor</b><small>${nomeProduto(alvo)}</small></span><button type="button" class="det-ir-expositor" data-expositor="${alvo}">Ver expositor</button></div>`;
+    if (estruturaId && infoExpositor(estruturaId).exposicaoDireta) return `<div class="det-aviso det-area" role="status"><span><b>Área de exposição direta</b><small>O produto fica à mostra, sem prateleira.</small></span></div>`;
+    return '';
   }
   function preencherDetalhe(prod, versao) {
     if (versao.skin) return preencherSkin(prod, versao);
+    const estId = estruturaDe(prod);
     const bloq = versao.bloqueada;
     const desc = versao.skin ? (versao.descricao || null) : bloq ? ((prod.niveis || {})[versao.id] || null) : (prod.descricao || '');
     const venda = !bloq && prod.precoVenda ? prod.precoVenda : null;
-    detalhe.classList.toggle('bloqueado', bloq);
+    detalhe.classList.toggle('bloqueado', bloq && !estId); // expositor bloqueado mostra os valores (o jogador vê o que falta liberar)
     detalhe.classList.toggle('skin-bloq', !!versao.skin && bloq);
     detalhe.innerHTML = `
       <div class="det-topo"><div class="det-mini">${MINIATURAS[prod.id]()}</div><div class="det-titulo"><h4 class="det-nome">${versao.skin ? (bloq ? '???' : versao.nome) : prod.nome}</h4><span class="det-versao">${versao.skin ? 'Skin ' + RARIDADES[versao.raridade].nome + (bloq ? '' : ' · ' + prod.nome) : 'Versão ' + versao.nome}</span></div>${acaoConstruir(prod, versao)}</div>
-      ${bloq ? `<div class="det-bloqueio" role="status"><span class="det-cadeado">${CADEADO}</span><span><b>Nível bloqueado</b><small>Condição de desbloqueio: A definir</small></span></div>` : ''}
-      <p class="det-desc${desc ? '' : ' def'}">${desc || 'A definir'}</p>
+      ${bloq ? `<div class="det-bloqueio" role="status"><span class="det-cadeado">${CADEADO}</span><span><b>${estId ? 'Versão bloqueada' : 'Nível bloqueado'}</b><small>${estId ? 'Ainda não autorizada.' : 'Condição de desbloqueio: A definir'}</small></span></div>` : ''}
+      ${avisoExpositor(prod, estId)}
+      <p class="det-desc${desc || estId ? '' : ' def'}">${estId && bloq ? (prod.descricao || '') : (desc || 'A definir')}</p>
       <dl class="det-lista">
-        ${linha('Custo de aquisição', prod.custoAquisicao && !bloq ? prod.custoAquisicao.valor : null, NOTA_AQUISICAO)}
+        ${estId ? linhasExpositor(estId, versao.id) : `${linha('Custo de aquisição', prod.custoAquisicao && !bloq ? prod.custoAquisicao.valor : null, NOTA_AQUISICAO)}
         ${linha('Preço de venda', venda ? venda.valor : null, venda ? venda.nota : '')}
-        ${linha('Custo mensal', prod.custoMensal && !bloq ? prod.custoMensal.valor : null, NOTA_MENSAL)}
+        ${linha('Custo mensal', prod.custoMensal && !bloq ? prod.custoMensal.valor : null, NOTA_MENSAL)}`}
       </dl>`;
     detalhe.scrollTop = 0;
     detalhe.classList.remove('troca'); void detalhe.offsetWidth; detalhe.classList.add('troca');
@@ -332,6 +387,8 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null }
     subtitulo.textContent = prod.nome;
     const mini = MINIATURAS[prod.id]();
     versoesAtuais = versoesDoProduto(prod.id);
+    const estProd = estruturaDe(prod); // [3.11c] expositor/área: a versão libera conforme a autorização do coordenador
+    if (estProd) versoesAtuais = versoesAtuais.map(v => v.skin ? v : { ...v, bloqueada: !podeRar(estProd, v.id) });
     listaVersoes.innerHTML = versoesAtuais.map(v => {
       const cls = 'cat-card cat-produto cat-versao' + (v.skin ? ' skin-esp ' + v.raridade : '') + (v.bloqueada ? ' bloq' : '');
       const sty = v.skin ? ` style="--raridade:${RARIDADES[v.raridade].fundo}"` : '';
@@ -364,6 +421,10 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null }
   gradeProds.addEventListener('click', e => { const c = e.target.closest('.cat-produto'); if (c) abrirProduto(c.dataset.produto); });
   listaVersoes.addEventListener('click', e => { const c = e.target.closest('.cat-versao'); if (c && c.dataset.versao) selecionarVersao(c.dataset.versao); });
   btnVoltar.addEventListener('click', voltar);
+  detalhe.addEventListener('click', e => { // [3.11c] atalho "Precisa de expositor" → entrada do expositor
+    const ir = e.target.closest('.det-ir-expositor'); if (!ir) return;
+    abrirCategoria('expositores'); abrirProduto(ir.dataset.expositor);
+  });
   detalhe.addEventListener('click', e => { const b = e.target.closest('.det-construir'); if (b && !b.disabled && aoConstruir) aoConstruir(b.dataset.construir, b.dataset.versao); });
 
   return { abrir, fechar, alternar: o => (aberto ? fechar() : abrir(o)), aberto: () => aberto };

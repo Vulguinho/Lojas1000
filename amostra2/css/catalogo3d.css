@@ -154,3 +154,18 @@
 .det-topo .det-titulo{flex:1 1 auto}
 .det-construir{flex:0 0 auto;margin-left:auto;width:8cqw;height:13cqw;min-width:30px;min-height:36px;border:.5cqmin solid #1b1b1b;background:#1f9d55;color:#fff;font:800 max(14px,5cqw)/1 system-ui,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 .det-construir:disabled{background:#9a9a8a;color:#e8e8dc;cursor:not-allowed}
+
+/* [3.11c] categoria Expositores: 9ª categoria ocupa a última linha inteira; grade de 5 linhas */
+.cat-grade[data-tela="categorias"]{grid-template-rows:repeat(5,1fr)}
+.cat-grade[data-tela="categorias"] li:last-child:nth-child(odd){grid-column:1 / -1}
+/* aviso "Precisa de expositor" / "Área de exposição direta" no detalhe do produto */
+.det-aviso{flex:0 0 auto;display:flex;align-items:center;gap:1.6cqw;padding:1.2cqw 1.6cqw;background:#fff1c9;border:.35cqmin solid #c99a2e;border-radius:1.8cqmin;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.det-aviso>span{flex:1 1 auto;min-width:0}
+.det-aviso b{display:block;font-size:max(11px,3.6cqw);font-weight:900;color:#4a3300;line-height:1.05}
+.det-aviso small{display:block;font-size:max(8.5px,2.6cqw);color:#6b5520;line-height:1.15}
+.det-aviso.det-area{background:#e8f2e0;border-color:#6fa24f}
+.det-aviso.det-area b{color:#254a12}.det-aviso.det-area small{color:#3d6a25}
+.det-ir-expositor{flex:0 0 auto;min-height:40px;min-width:44px;padding:0 2.4cqw;cursor:pointer;font:800 max(10px,3cqw)/1.05 system-ui,sans-serif;color:#fff;background:linear-gradient(#58b2f2,#3b97e2);border:.45cqmin solid #1f4f9c;border-radius:2.2cqmin;touch-action:manipulation}
+.det-ir-expositor:focus-visible{outline:3px solid #ffd44d;outline-offset:2px}
+/* [3.11c] alvo de toque do Construir com pelo menos 44 px */
+.det-construir{min-width:44px;min-height:44px}

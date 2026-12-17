@@ -12,6 +12,8 @@ export const ESTRUTURAS = {
   lavadora:              { nome: 'Lavadora',               tipo: 'peca_unica', w: 2, h: 2, alt: 1.0, cor: 0xd9dde0, fonte: 'D-356 (2×2, peça única)' },
   setor_refrigerador:    { nome: 'Setor de refrigeradores', tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0xc7ccd1, fonte: 'D-225 (setor mínimo 1×2)', aceitaProdutos: ['refrigerador'] },
   setor_tv:              { nome: 'Prateleira de TVs',      tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x4d5a6a, fonte: 'D-314 (exposição 1×2)', aceitaProdutos: ['televisor'] },
+  expositor_celulares:   { nome: 'Expositor de celulares', tipo: 'expositor', w: 1, h: 1, alt: 1.2, cor: 0x6f5aa8, fonte: 'D-651 (tamanho TESTE 1×1)', aceitaProdutos: ['celular'] },
+  expositor_ar:          { nome: 'Expositor de ar-condicionado', tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x8fb4c9, fonte: 'D-651 (tamanho TESTE 1×2)', aceitaProdutos: ['ar-condicionado'] },
   prateleira_portateis:  { nome: 'Prateleira de portáteis', tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x3f9d8f, fonte: 'D-356 (prateleira de portáteis 1×2)', aceitaProdutos: ['celular', 'cafeteira', 'aspirador'] },
 };
 
@@ -21,4 +23,14 @@ export const PRODUTO_PARA_ESTRUTURA = {
   cama: 'cama', sofa: 'sofa', lavadora: 'lavadora',
   refrigerador: 'setor_refrigerador', televisor: 'setor_tv',
   celular: 'prateleira_portateis', cafeteira: 'prateleira_portateis', aspirador: 'prateleira_portateis',
+};
+
+// [3.11c, D-651] Entradas da categoria "Expositores" do catálogo → estrutura. Os produtos acima continuam construindo o que construíam
+// (compatibilidade); o catálogo mostra "Precisa de expositor" para os produtos de EXPOSITOR_DO_PRODUTO.
+Object.assign(PRODUTO_PARA_ESTRUTURA, {
+  'expositor-tv': 'setor_tv', 'expositor-portateis': 'prateleira_portateis', 'expositor-celulares': 'expositor_celulares', 'expositor-ar': 'expositor_ar',
+});
+// produto que NÃO se expõe sozinho → entrada do catálogo do expositor que o recebe (atalho "Precisa de expositor")
+export const EXPOSITOR_DO_PRODUTO = {
+  televisor: 'expositor-tv', celular: 'expositor-celulares', cafeteira: 'expositor-portateis', aspirador: 'expositor-portateis', 'ar-condicionado': 'expositor-ar',
 };

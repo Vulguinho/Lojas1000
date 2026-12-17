@@ -77,7 +77,9 @@ import { GRUPOS_CLIENTES } from './dados/grupos-clientes-teste.js';
 import { MOVIMENTO_LOJA } from './dados/movimento-loja.js';
 import { criarLojaConstruida } from './js3d/loja-construida.js';
 import { criarModoFuncionarios } from './js3d/modo-funcionarios.js';
-import { definicaoParaProduto } from './js3d/construcao-catalogo.js';
+import { definicaoParaProduto, infoExpositor, custoEvolucao, proximaRaridade, brlCentavos, NOME_RARIDADE } from './js3d/construcao-catalogo.js';
+import { criarModelosGLB } from './js3d/modelos-glb.js'; // [3.11c] GLBs do kit 3D 02
+import { PRODUTOS_POR_CATEGORIA } from './js3d/catalogo-produtos.js';
 // [3.10] comércio TESTE de televisores: contratos, estoque, reposição física, venda paga e relatório diário
 import { criarComercio } from './js3d/comercio.js';
 import { COMERCIO_TESTE } from './dados/comercio-teste.js';
@@ -107,6 +109,21 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 montagem.appendChild(renderer.domElement);
 
+// [3.11c] GANCHOS do catálogo/edição, injetados pelo coordenador (window.__ganchosCatalogo; os testes também os substituem).
+// Padrões: só a raridade Simples constrói; compra/evolução sempre ok (sem cobrança); produtos da prateleira guardados no registro da loja.
+//   podeConstruirRaridade(estruturaId, raridade) → bool
+//   aoComprar({ estruturaId, versao }) → { ok, motivo }          chamado ao CONFIRMAR a construção (cobra; se ok:false nada é construído)
+//   aoEvoluir(objetoId, novaVersao) → { ok, motivo }             chamado ao tocar em "Evoluir" (cobra a diferença de custo)
+//   produtosExpositor(objetoId) → [produtoIds] | null            (null/ausente = padrão do registro)
+//   definirProdutosExpositor(objetoId, [produtoIds]) → { ok, motivo }
+const ganchosCatalogo = window.__ganchosCatalogo = {
+  podeConstruirRaridade: (_estruturaId, raridade) => raridade === 'simples',
+  aoComprar: () => ({ ok: true }),
+  aoEvoluir: () => ({ ok: true }),
+  produtosExpositor: null,
+  definirProdutosExpositor: null,
+};
+const modelosGLB = criarModelosGLB(); // cache dos 6 GLBs; falha de carregamento = placeholder anterior
 const cenaLoja = criarCenaLoja3D();
 const { scene, dados, grupoTerreo, grupoSuperior, todasParedes, paredesSuperior, pisoTerreoMesh, pilarMesh, pisos } = cenaLoja;
 const paredesSuperiorSet = new Set(paredesSuperior);
@@ -283,6 +300,12 @@ const construcao = criarConstrucao({
     andavel: (pav, x, y) => funcLoja.andavelEstatico(pav, x, y),
     proibida: (pav, x, y) => funcLoja.emAreaProibida(pav, x, y),
   }),
+  // [3.11c] compra: sem saldo (ou recusa do coordenador) nada é construído e o motivo aparece para o jogador
+  antesDeConfirmar: ({ def }) => {
+    const r = ganchosCatalogo.aoComprar({ estruturaId: def.estruturaId || def.tipo, versao: def.versao || 'simples' }) || { ok: true };
+    if (r.ok === false) hud3d?.avisar(r.motivo || 'Não foi possível comprar agora.');
+    return r;
+  },
   aoConfirmar: (nomePiso, grade, info) => {
     grafo.marcarConstruido(nomePiso, grade);
     if (info && info.def) { // [M4.8] registra o objeto (estrutura física separada do produto)
@@ -290,6 +313,7 @@ const construcao = criarConstrucao({
         versao: d.versao || null, pavimento: nomePiso, grade, rotacaoGraus: info.rotacaoGraus, origemCatalogo: d.origemCatalogo || null });
       const reg = pisos[nomePiso].objetos.find(o => o.mesh === info.mesh); if (reg) { reg.objetoId = obj.objetoId; reg.def = info.def; } // [M4.9] a entrada guarda a definição para poder ser editada depois
     }
+    estoqueVisual.atualizar(); // [3.11c] veste o modelo/área na hora
     funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); movCli.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes()); }, // [M4.6/M4.7] funcionário em cima do móvel novo é reposicionado; rotas recalculadas
   // [M4.9] edição confirmada: só AGORA a navegação libera as células antigas e bloqueia as novas; mesmo objetoId no registro
   aoEditar: ev => {
@@ -297,6 +321,7 @@ const construcao = criarConstrucao({
     grafo.marcarConstruido(ev.nomeDestino, ev.gradeNova);
     lojaConstruida.atualizar(ev.entrada.objetoId, { pavimento: ev.nomeDestino, grade: ev.gradeNova, rotacaoGraus: ev.rotacaoGraus });
     if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomDoPavimento(ev.nomeDestino)); // a vista acompanha o objeto para o novo andar
+    estoqueVisual.atualizar(); // [3.11c] caixa de seleção volta a ficar oculta quando há modelo
     funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); movCli.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
   aoRemover: ev => {
@@ -448,6 +473,7 @@ function iniciarConstrucao(def) {
   precisaEnquadrar = true;
   construcao.iniciar(def);
   if ((def.estruturaId || def.tipo) === 'setor_tv' && construcao.malha) estoqueVisual.marcarFrente(construcao.malha); // [3.10] frente visível antes de confirmar
+  if (construcao.malha) estoqueVisual.vestirPrevia(construcao.malha, def, construcao.pisoAtivoNome); // [3.11c] GLB do expositor já na prévia
   if (!inspecao || inspecao.fase === 'retorno') {
     // pose inicial = câmera exatamente como está (nada se move até o jogador soltar o móvel)
     inspecao = { fase: 'construcao', poseAlvo: camEstado.alvo.clone(), poseZoom: camEstado.zoom, zoomRef: camEstado.zoom, tween: null };
@@ -536,7 +562,7 @@ function objetoNoPonto(clientX, clientY) {
 }
 const barraEdicao = document.createElement('div');
 barraEdicao.id = 'barraEdicao'; barraEdicao.hidden = true;
-barraEdicao.innerHTML = '<span class="ed-nome"></span><button type="button" class="ed-andar"></button>';
+barraEdicao.innerHTML = '<span class="ed-nome"></span><button type="button" class="ed-andar"></button><div class="ed-extra"><button type="button" class="ed-evoluir" hidden></button><button type="button" class="ed-produtos" hidden>Produtos</button></div>';
 document.getElementById('app').appendChild(barraEdicao);
 const modalRemocao = document.createElement('div');
 modalRemocao.id = 'modalRemocao'; modalRemocao.hidden = true;
@@ -550,7 +576,38 @@ function atualizarBarraEdicao() {
   barraEdicao.querySelector('.ed-andar').textContent = `Mover para: ${nomeAndar(construcao.pisoAtivoNome === 'terreo' ? 'superior' : 'terreo')}`;
   const topo = ((hud3d && hud3d.baseSuperiorPx()) || 0) + 8;
   barraEdicao.style.top = topo + 'px';
+  atualizarAcoesExpositor();
 }
+// [3.11c] "Evoluir" e "Produtos" só aparecem para expositores/áreas (dados/balanceamento-teste.js)
+const entradaEmEdicao = () => { const id = construcao.editando; return id && id !== true ? [pisos.terreo, pisos.superior].flatMap(p => p.objetos).find(o => o.objetoId === id) || null : null; };
+function atualizarAcoesExpositor() {
+  const btnEv = barraEdicao.querySelector('.ed-evoluir'), btnPr = barraEdicao.querySelector('.ed-produtos');
+  const reg = lojaConstruida.obter(construcao.editando) , info = reg && infoExpositor(reg.estruturaId);
+  const prox = info ? proximaRaridade(reg.versao || 'simples') : null;
+  btnEv.hidden = !info || !prox;
+  if (info && prox) {
+    const custo = custoEvolucao(reg.estruturaId, reg.versao || 'simples', prox), liberado = !!ganchosCatalogo.podeConstruirRaridade(reg.estruturaId, prox);
+    btnEv.disabled = !liberado;
+    btnEv.innerHTML = `<b>Evoluir</b><small>${liberado ? `${NOME_RARIDADE[prox]} · ${brlCentavos(custo)}` : 'Bloqueado'}</small>`;
+    btnEv.dataset.versao = prox;
+  }
+  btnPr.hidden = !(info && !info.exposicaoDireta && info.produtos.length > 1);
+}
+function evoluirEditando() {
+  const e = entradaEmEdicao(), id = e?.objetoId, reg = id && lojaConstruida.obter(id); if (!reg) return { ok: false, motivo: 'Nada em edição.' };
+  const prox = proximaRaridade(reg.versao || 'simples');
+  if (!prox || !infoExpositor(reg.estruturaId)) { hud3d?.avisar('Já está na versão máxima.'); return { ok: false, motivo: 'Já está na versão máxima.' }; }
+  if (!ganchosCatalogo.podeConstruirRaridade(reg.estruturaId, prox)) { hud3d?.avisar('Esta versão ainda está bloqueada.'); return { ok: false, motivo: 'Versão bloqueada.' }; }
+  const r = ganchosCatalogo.aoEvoluir(id, prox) || { ok: true };
+  if (r.ok === false) { hud3d?.avisar(r.motivo || 'Não foi possível evoluir agora.'); return r; }
+  lojaConstruida.definirVersao(id, prox);
+  const info = infoExpositor(reg.estruturaId);
+  Object.assign(e.def, { versao: prox, custoCentavos: info.custoCentavos?.[prox] ?? null, capacidade: info.capacidade?.[prox] ?? null }); // mesmo objeto da edição: vale já
+  estoqueVisual.atualizar(); reavaliarRotinas(); atualizarBarraEdicao(); // visual novo NA HORA; o estoque ajusta a capacidade (D-654)
+  hud3d?.avisar(`Evoluído para ${NOME_RARIDADE[prox]}.`);
+  return { ok: true, versao: prox };
+}
+barraEdicao.querySelector('.ed-evoluir').addEventListener('click', () => { evoluirEditando(); });
 function iniciarEdicao(entrada) {
   modoFunc?.sair();
   if (construcao.ativo || inspecao) return false;
@@ -575,6 +632,35 @@ function pedirRemocao() {
   modalRemocao.querySelector('.mr-txt').textContent = `Remover ${defConstrucao && defConstrucao.nome ? defConstrucao.nome : 'este objeto'}? Não é possível desfazer.`;
   modalRemocao.hidden = false;
 }
+// [3.11c] escolha dos produtos da prateleira de portáteis (D-120). O registro da loja guarda a escolha; o gancho do coordenador a repassa ao comércio.
+const modalProdutos = document.createElement('div');
+modalProdutos.id = 'modalProdutos'; modalProdutos.hidden = true;
+modalProdutos.innerHTML = '<div class="mp-caixa" role="dialog" aria-modal="true" aria-label="Produtos da prateleira"><p class="mp-titulo">Produtos da prateleira</p><div class="mp-lista"></div><p class="mp-erro" hidden></p><div class="mp-acoes"><button type="button" class="mp-cancelar">Cancelar</button><button type="button" class="mp-ok">Concluir</button></div></div>';
+document.getElementById('app').appendChild(modalProdutos);
+const nomeDoProduto = id => { for (const l of Object.values(PRODUTOS_POR_CATEGORIA)) { const p = l.find(x => x.id === id); if (p) return p.nome; } return id; };
+const produtosDaPrateleira = id => { const reg = lojaConstruida.obter(id), info = reg && infoExpositor(reg.estruturaId); return !info ? [] : (ganchosCatalogo.produtosExpositor?.(id) ?? reg.produtosPermitidos ?? info.produtos); };
+function abrirProdutos() {
+  const id = construcao.editando, reg = id && id !== true ? lojaConstruida.obter(id) : null, info = reg && infoExpositor(reg.estruturaId); if (!info) return;
+  const atuais = new Set(produtosDaPrateleira(id));
+  modalProdutos.querySelector('.mp-lista').innerHTML = info.produtos.map(p => `<label class="mp-item"><input type="checkbox" value="${p}"${atuais.has(p) ? ' checked' : ''}><span>${nomeDoProduto(p)}</span></label>`).join('');
+  modalProdutos.querySelector('.mp-erro').hidden = true; modalProdutos.dataset.objeto = id; modalProdutos.hidden = false;
+}
+function salvarProdutos(ids) { // → { ok, motivo }
+  const id = modalProdutos.dataset.objeto, antes = lojaConstruida.obter(id)?.produtosPermitidos ?? null;
+  if (!ids.length) return { ok: false, motivo: 'Escolha ao menos um produto.' };
+  lojaConstruida.definirProdutos(id, ids);
+  const r = ganchosCatalogo.definirProdutosExpositor ? (ganchosCatalogo.definirProdutosExpositor(id, ids) || { ok: true }) : { ok: true };
+  if (r.ok === false) { lojaConstruida.definirProdutos(id, antes); return r; }
+  reavaliarRotinas(); estoqueVisual.atualizar();
+  return { ok: true };
+}
+modalProdutos.querySelector('.mp-cancelar').addEventListener('click', () => { modalProdutos.hidden = true; });
+modalProdutos.querySelector('.mp-ok').addEventListener('click', () => {
+  const r = salvarProdutos([...modalProdutos.querySelectorAll('input:checked')].map(i => i.value));
+  if (r.ok === false) { const er = modalProdutos.querySelector('.mp-erro'); er.textContent = r.motivo || 'Não foi possível salvar.'; er.hidden = false; return; }
+  modalProdutos.hidden = true;
+});
+barraEdicao.querySelector('.ed-produtos').addEventListener('click', abrirProdutos);
 modalRemocao.querySelector('.mr-manter').addEventListener('click', () => { modalRemocao.hidden = true; });
 modalRemocao.querySelector('.mr-remover').addEventListener('click', () => { modalRemocao.hidden = true; construcao.removerEditando(); });
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -749,6 +835,7 @@ function atualizarTransicaoPavimentos(mix) {
     if (o.isGroup || o.userData.construido) o.visible = grupoTerreo.visible;
     if (o.userData.construido) o.material.opacity = opT;
   }
+  modelosGLB.definirOpacidadePiso('superior', op); modelosGLB.definirOpacidadePiso('terreo', opT); // [3.11c] modelos GLB acompanham o esmaecimento do andar
   pisoTerreoMesh.material.opacity = opT;
   pilarMesh.material.opacity = THREE.MathUtils.lerp(PILAR_ALFA_LONGE, PILAR_ALFA_PERTO, mix);
 
@@ -785,9 +872,10 @@ function layoutMudou() {
 // [M3.1] janela do catálogo (só estrutura visual). Em ?debug o botão Construir continua abrindo a
 // paleta experimental de móveis de teste; o catálogo fica acessível pelo botão "Catálogo" do painel.
 const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarConstruir(aberto); },
+  podeConstruirRaridade: (e, r) => ganchosCatalogo.podeConstruirRaridade(e, r), // [3.11c] D-653: Comum/Premium só com autorização
   // [M4.8] "Construir" no detalhe do produto: fecha o catálogo e inicia a prévia na grade (só Simples e com tamanho definido)
   aoConstruir: (produtoId, versaoId) => {
-    const r = definicaoParaProduto(produtoId, versaoId);
+    const r = definicaoParaProduto(produtoId, versaoId, undefined, undefined, (e, v) => !!ganchosCatalogo.podeConstruirRaridade(e, v));
     if (!r.ok) { if (hud3d) hud3d.avisar(r.motivo); return; }
     catalogoUI.fechar(); verLojaAnim = null; iniciarConstrucao(r.def);
   } });
@@ -830,7 +918,8 @@ if (new URLSearchParams(location.search).has('debug')) criarControlesCaixasTeste
 });
 // [3.10] painel MARCAS (contratos, estoque, relatório do Sr. Lima) e indicador visual de estoque nas prateleiras de TV
 const marcasUI = criarMarcasUI({ raiz: document.getElementById('app'), comercio, aoMudar: () => { reavaliarRotinas(); } });
-const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio });
+const estoqueVisual = criarEstoqueVisual3D({ pisos, comercio, modelos: modelosGLB, emEdicao: id => !!id && construcao.editando === id, infoExpositor });
+modelosGLB.precarregar().then(() => estoqueVisual.atualizar()); // [3.11c] sem GLB (falha): placeholder anterior
 let acumComercioVisual = 0;
 // [3.10] estoque físico (depósito): painel próprio, aberto pelo botão Estoque do HUD ou tocando na sala do estoque (superior)
 const estoqueUI = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { if (hud3d) hud3d.marcarEstoque(a); } });
@@ -1004,7 +1093,7 @@ function animar() {
   atualizarParedes(mixOpacidadeSuperiorDe(mixApresentacao));
   if (construcao.ativo) construcao.atualizarBotoes();
   if (construcao.editando) construcao.reaplicarEdicao(); // [M4.9] a prévia acompanha a elevação do andar superior
-  else if (edicaoAtiva) { edicaoAtiva = false; barraEdicao.hidden = true; modalRemocao.hidden = true; } // edição terminou (confirmou/cancelou/removeu)
+  else if (edicaoAtiva) { edicaoAtiva = false; barraEdicao.hidden = true; modalRemocao.hidden = true; modalProdutos.hidden = true; estoqueVisual.atualizar(); } // edição terminou (confirmou/cancelou/removeu)
   desenharLoja();
 
   quadros++;
@@ -1039,7 +1128,7 @@ window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
-window.__tamanhoBotaoPx = tamanhoBotaoPx; window.__zoomMax3D = ZOOM_MAX_3D; window.__zoomMaxAnterior = ZOOM_MAX_ANTERIOR; // [3.11c] ganchos de teste do zoom
+window.__tamanhoBotaoPx = tamanhoBotaoPx; window.__modelosGLBRef = modelosGLB; window.__catalogoUIRef = catalogoUI; window.__zoomMax3D = ZOOM_MAX_3D; window.__zoomMaxAnterior = ZOOM_MAX_ANTERIOR; window.__evoluirEditando = evoluirEditando; window.__iniciarEdicao = iniciarEdicao; // [3.11c] ganchos de teste
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;

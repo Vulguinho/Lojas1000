@@ -64,7 +64,7 @@ function criarTextura(simbolo, corFundo) {
   return tex;
 }
 
-export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx, grupos = null, validarExtra = null }) {
+export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areasProibidas, pisos, aoConfirmar, aoEditar, aoRemover, limiteInferiorNDC, tamanhoBotaoPx, alturaTelaPx, grupos = null, validarExtra = null, antesDeConfirmar = null }) {
   // [3.11 D-357] validarExtra(ctx) → {ok, tiles?, motivo?}; opcional. Sem ela o comportamento é idêntico ao anterior.
   let motivoInvalido = null;
   const tilesExtra = new THREE.Group(); // tiles vermelhos extras (acessos tapados); reaproveitado
@@ -381,6 +381,12 @@ export function criarConstrucao({ scene, camera, camEstado, objetos, piso, areas
   function confirmar() {
     if (!ativo || !ativo.valido) return false;
     if (ativo.edicao) return confirmarEdicao();
+    // [3.11c] gancho de compra: antesDeConfirmar({def, grade, rotacaoGraus}) → {ok, motivo}. Se recusar (ex.: sem saldo), nada é construído
+    // e a prévia continua ativa para o jogador cancelar ou tentar de novo. Sem o gancho, o comportamento é idêntico ao anterior.
+    if (antesDeConfirmar) {
+      const r = antesDeConfirmar({ def: ativo.def, grade: ativo.gradeAtual, rotacaoGraus: ativo.rotacaoGraus });
+      if (r && r.ok === false) return false;
+    }
     ocultarTilesExtra();
     const { def, gradeAtual, mesh, rotacaoGraus } = ativo;
     mesh.material.transparent = false;

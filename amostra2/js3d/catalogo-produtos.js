@@ -67,6 +67,14 @@ export const NOTA_MENSAL = 'Fixo por unidade exposta (D-450)';
 export const NOTA_VENDA_SIMPLES = 'Nível simples · valor inicial';
 
 export const PRODUTOS_POR_CATEGORIA = {
+  // [3.11c, D-651] Expositores pertencem à loja; os produtos vêm das fabricantes. Custo, capacidade e produtos aceitos vêm de
+  // dados/balanceamento-teste.js (EXPOSITORES). `estruturaId` liga a entrada à estrutura construída.
+  expositores: [
+    { id: 'expositor-tv', nome: 'Prateleira de TVs', expositor: true, estruturaId: 'setor_tv', descricao: 'Expõe televisores. Ocupa 1×2.' },
+    { id: 'expositor-portateis', nome: 'Prateleira de portáteis', expositor: true, estruturaId: 'prateleira_portateis', descricao: 'Expõe cafeteiras e aspiradores. Ocupa 1×2; você escolhe quais produtos ficam nela.' },
+    { id: 'expositor-celulares', nome: 'Expositor de celulares', expositor: true, estruturaId: 'expositor_celulares', descricao: 'Expõe celulares. Ocupa 1×1.' },
+    { id: 'expositor-ar', nome: 'Expositor de ar-condicionado', expositor: true, estruturaId: 'expositor_ar', descricao: 'Expõe aparelhos de ar-condicionado. Ocupa 1×2.' },
+  ],
   camas: [
     { id: 'cama', nome: 'Cama', descricao: 'Peça única de 2×3, colocada manualmente pelo jogador.', niveis: { comum: 'Camas de casal.', premium: 'Camas king, com cabeceiras luxuosas.' } },                                  // D-114/D-356: cama (peça única)
     // obs: "colchões" aparece só no nome da categoria; o GDD não define um produto colchão
