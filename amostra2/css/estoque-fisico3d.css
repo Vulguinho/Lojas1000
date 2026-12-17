@@ -1,0 +1,33 @@
+/* Lojas 1000 — Etapa 3.10: painel "Estoque físico" (TESTE). Mesma linguagem visual do painel MARCAS. */
+#estoque-fisico3d{position:absolute;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;
+  padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+  background:rgba(14,26,48,.6);touch-action:none;font-family:ui-monospace,"Courier New",monospace;color:#1b1b1b;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#estoque-fisico3d[hidden]{display:none}
+#estoque-fisico3d *{box-sizing:border-box}
+.ef-janela{width:100%;max-width:560px;height:100%;max-height:100%;display:flex;flex-direction:column;background:#f3ecd8;border:4px solid #1b1b1b;box-shadow:0 0 0 3px #3f7fd1}
+.ef-barra{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#3f7fd1;color:#fff}
+.ef-barra h2{flex:1;margin:0;font-size:14px;text-shadow:1px 1px 0 #000}
+.ef-fechar{flex:0 0 auto;width:40px;height:40px;border:3px solid #1b1b1b;background:#c0392b;padding:6px;cursor:pointer;touch-action:manipulation}
+.ef-fechar svg{width:100%;height:100%;display:block}
+.ef-aviso{flex:0 0 auto;margin:0;background:#c0392b;color:#fff;font:700 11px/1.2 monospace;padding:4px 8px}
+.ef-corpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:8px;font-size:12px;-webkit-overflow-scrolling:touch}
+.ef-cab{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0 0 4px;padding:5px 7px;border:3px solid #1b1b1b;background:#e6dcc0;font-weight:700}
+.ef-nota{display:block;margin:0 0 8px;font-weight:600;color:#4a4332}
+.ef-cat{margin-bottom:10px}
+.ef-cat h3{display:flex;justify-content:space-between;gap:8px;margin:0 0 4px;font-size:13px;border-bottom:2px solid #1b1b1b;padding-bottom:2px}
+.ef-marca{border:3px solid #1b1b1b;background:#e6dcc0;padding:6px;margin-bottom:6px}
+.ef-marca h4{margin:0 0 4px;font-size:13px;word-break:break-word}
+.ef-marca ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ef-marca li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;border:2px solid #1b1b1b;background:#f3ecd8;padding:5px 7px}
+.ef-marca li.ef-zero{opacity:.65;border-style:dashed}
+.ef-rar{flex:1 1 90px;font-weight:700}
+.ef-rar-comum::before,.ef-rar-simples::before,.ef-rar-premium::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border:2px solid #1b1b1b;vertical-align:-1px}
+.ef-rar-simples::before{background:#9aa3ad}.ef-rar-comum::before{background:#3f7fd1}.ef-rar-premium::before{background:#e8731f}
+.ef-qtd{flex:0 0 auto;font-size:14px;min-width:3ch;text-align:right}
+.ef-marca small{flex:1 1 100%;font-weight:600;color:#c0392b}
+.ef-vazio{margin:8px 0;color:#4a4332;font-weight:700}
+@media (max-height:420px){
+  .ef-barra{gap:4px;padding:4px 6px}.ef-barra h2{font-size:12px}
+  .ef-fechar{width:34px;height:34px;padding:5px;border-width:2px}
+  .ef-corpo{padding:6px}.ef-aviso{font-size:10px;padding:2px 6px}
+}

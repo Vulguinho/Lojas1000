@@ -1,0 +1,48 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teste isolado — painel Estoque físico (3.10)</title>
+<link rel="stylesheet" href="../amostra2/css/estilo.css">
+<link rel="stylesheet" href="../amostra2/css/hud3d.css">
+<link rel="stylesheet" href="../amostra2/css/estoque-fisico3d.css">
+</head><body>
+<div id="app">
+  <div id="jogo"></div>
+  <div id="selo" role="status"></div>
+  <div id="marca">Amostra 2 · 3D</div>
+  <div id="paleta3d" hidden></div>
+  <div id="aviso" role="status"></div>
+  <nav id="barra" aria-label="HUD"></nav>
+</div>
+<script src="../amostra2/js/config.js"></script>
+<script src="../amostra2/js/mundo.js"></script>
+<script src="../amostra2/js/hud.js"></script>
+<script type="module">
+import { criarEstoqueFisicoUI } from '../amostra2/js3d/estoque-fisico-ui.js';
+import { criarHud3D } from '../amostra2/js3d/hud-ponte.js';
+// comercio FALSO, fiel ao contrato 3.10b seção B (estoqueFisico). Números inventados só para teste visual.
+const id = (m, r) => JSON.stringify([m, 'televisor', r]);
+const st = { dia: 3, diaAberto: true, vazio: false, chamadasMut: 0, lancar: false };
+const MARCAS = { panaflash: 'Panaflash', tgl: 'TGL <b>x<\/b> <img src=x onerror=window.xss=1>', filcons: 'Filcons com um nome de marca bem comprido para quebrar linha' };
+const QTD = { panaflash: { simples: 0, comum: 12, premium: 4 }, tgl: { premium: 7, simples: 3 }, filcons: { comum: 1000 } };
+function estoqueFisico() {
+  if (st.lancar) throw new Error('falha');
+  const itens = [];
+  for (const m of Object.keys(MARCAS)) for (const r of ['simples', 'comum', 'premium']) {
+    if (QTD[m][r] === undefined) continue;
+    itens.push({ ofertaId: id(m, r), marcaId: m, nomeMarca: MARCAS[m], raridade: r, quantidade: st.vazio ? 0 : QTD[m][r], motivos: (st.vazio || QTD[m][r] === 0) ? [{ codigo: 'sem_estoque' }] : [] });
+  }
+  const total = itens.reduce((s, i) => s + i.quantidade, 0);
+  return { teste: true, dia: st.dia, diaAberto: st.diaAberto, totalUnidades: total, categorias: [{ produtoId: 'televisor', nome: 'Televisores', totalUnidades: total, itens }] };
+}
+const comercio = { estoqueFisico, resumo() { st.chamadasMut++; return {}; } };
+const params = new URLSearchParams(location.search);
+const pista = [];
+const ui = criarEstoqueFisicoUI({ raiz: document.getElementById('app'), comercio, aoMudar: a => { pista.push(a); if (hud) hud.marcarEstoque(a); } });
+let hud = criarHud3D({
+  raiz: document.getElementById('app'), catalogo: [], aoEscolher() {}, aoVerLoja() {}, aoMudarLayout() {},
+  estado: () => ({ fl: 't', nivelIdx: 0, travado: false }),
+  aoEstoque: params.has('sem') ? null : () => ui.alternar(),
+});
+Object.assign(window, { ui, st, pista, hud });
+window.pronto = true;
+</script></body></html>

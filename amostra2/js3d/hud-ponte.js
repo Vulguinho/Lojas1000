@@ -9,9 +9,10 @@
 //  - alimenta o selo (pavimento ativo, nível de zoom, "travado" durante a inspeção);
 //  - informa à câmera 3D onde termina/começa a área livre da tela (barra, paleta e selo), para o
 //    enquadramento da inspeção e os botões flutuantes nunca ficarem atrás da interface.
-// Os demais botões (Estoque, + Vendedor, + Caixa) seguem exatamente como no HUD oficial.
+// 3.10: com o callback opcional aoEstoque, o botão "Estoque" também é habilitado (abre o painel do estoque físico).
+// Os demais botões (+ Vendedor, + Caixa) seguem exatamente como no HUD oficial.
 
-export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMudarLayout, aoConstruir = null }) {
+export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMudarLayout, aoConstruir = null, aoEstoque = null }) {
   const L2 = window.L2;
   const $ = s => raiz.querySelector(s);
   const aviso = $('#aviso'), paleta = $('#paleta3d'), selo = $('#selo'), marca = $('#marca');
@@ -31,6 +32,9 @@ export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMu
   btnConstruir.removeAttribute('aria-disabled');
   btnConstruir.setAttribute('aria-expanded', 'false');
 
+  // 3.10: botão "Estoque" só é habilitado se houver callback (sem aoEstoque nada muda: segue desativado como no hud.js)
+  const btnEstoque = aoEstoque ? barra.querySelector('[data-b="estoque"]') : null;
+  if (btnEstoque) { btnEstoque.classList.remove('off'); btnEstoque.removeAttribute('aria-disabled'); btnEstoque.setAttribute('aria-expanded', 'false'); }
   paleta.innerHTML = catalogo.map((d, i) => `<button type="button" data-i="${i}">${d.nome}<small>${d.w}×${d.h}</small></button>`).join('');
   function paletaAberta() { return !paleta.hidden; }
   function alternarPaleta(abrir = paleta.hidden) {
@@ -46,6 +50,11 @@ export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMu
     if (aoConstruir) aoConstruir(btnConstruir); // M3.1: abre o catálogo (a paleta experimental fica só em ?debug)
     else alternarPaleta();
   }, true);
+  if (btnEstoque) barra.addEventListener('click', e => {
+    if (!e.target.closest('button[data-b="estoque"]')) return;
+    e.stopPropagation();
+    aoEstoque(btnEstoque);
+  }, true);
   paleta.addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
     alternarPaleta(false);          // libera a tela para a inspeção; "Construir" reabre a paleta
@@ -54,6 +63,7 @@ export function criarHud3D({ raiz, catalogo, aoEscolher, aoVerLoja, estado, aoMu
 
   return {
     avisar, alternarPaleta, paletaAberta,
+    marcarEstoque(on) { if (btnEstoque) { btnEstoque.classList.toggle('on', on); btnEstoque.setAttribute('aria-expanded', String(on)); } },
     marcarConstruir(on) { btnConstruir.classList.toggle('on', on); btnConstruir.setAttribute('aria-expanded', String(on)); },
     // chamado a cada quadro: o próprio selo do hud.js só mexe no DOM quando algo muda
     atualizar() { const s = estado(); L2.HUD.selo(s.fl, s.nivelIdx, s.travado); },
