@@ -1,0 +1,302 @@
+[
+  {
+    "arquivo": "cozinha_simples.glb",
+    "categoria": "cozinha",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 792,
+    "bytes": 48756,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.8425,
+        0.0,
+        -0.337
+      ],
+      "max": [
+        0.8425,
+        1.7,
+        0.385
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "cozinha_comum.glb",
+    "categoria": "cozinha",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1056,
+    "bytes": 65876,
+    "materiais": 5,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.0675,
+        0.0,
+        -0.382
+      ],
+      "max": [
+        1.0675,
+        1.89,
+        0.43
+      ]
+    },
+    "meshes": 5
+  },
+  {
+    "arquivo": "cozinha_premium.glb",
+    "categoria": "cozinha",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1496,
+    "bytes": 117416,
+    "materiais": 7,
+    "texturas": 1,
+    "bounds_glb": {
+      "min": [
+        -1.3225,
+        0.0,
+        -0.412
+      ],
+      "max": [
+        1.3225,
+        1.99,
+        0.46
+      ]
+    },
+    "meshes": 7
+  },
+  {
+    "arquivo": "mesa_jantar_simples.glb",
+    "categoria": "mesa_jantar",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1116,
+    "bytes": 57452,
+    "materiais": 2,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.62,
+        0.0,
+        -0.62
+      ],
+      "max": [
+        0.62,
+        0.78,
+        0.62
+      ]
+    },
+    "meshes": 2
+  },
+  {
+    "arquivo": "mesa_jantar_comum.glb",
+    "categoria": "mesa_jantar",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1116,
+    "bytes": 63676,
+    "materiais": 1,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.1,
+        0.0,
+        -0.55
+      ],
+      "max": [
+        1.1,
+        0.8,
+        0.55
+      ]
+    },
+    "meshes": 1
+  },
+  {
+    "arquivo": "mesa_jantar_premium.glb",
+    "categoria": "mesa_jantar",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 2060,
+    "bytes": 148488,
+    "materiais": 4,
+    "texturas": 1,
+    "bounds_glb": {
+      "min": [
+        -1.24,
+        0.0,
+        -0.615
+      ],
+      "max": [
+        1.24,
+        0.82,
+        0.615
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "cadeira_simples.glb",
+    "categoria": "cadeira",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 828,
+    "bytes": 46588,
+    "materiais": 2,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.225,
+        0.0,
+        -0.245
+      ],
+      "max": [
+        0.225,
+        0.88,
+        0.245
+      ]
+    },
+    "meshes": 2
+  },
+  {
+    "arquivo": "cadeira_comum.glb",
+    "categoria": "cadeira",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 904,
+    "bytes": 52044,
+    "materiais": 2,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.23,
+        0.0,
+        -0.255
+      ],
+      "max": [
+        0.23,
+        0.94,
+        0.255
+      ]
+    },
+    "meshes": 2
+  },
+  {
+    "arquivo": "cadeira_premium.glb",
+    "categoria": "cadeira",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1216,
+    "bytes": 67644,
+    "materiais": 2,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.255,
+        -0.0,
+        -0.2734
+      ],
+      "max": [
+        0.255,
+        0.9081,
+        0.27
+      ]
+    },
+    "meshes": 2
+  },
+  {
+    "arquivo": "conjunto_jantar_simples.glb",
+    "categoria": "conjunto_jantar",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "arranjo de vitrine; sem footprint comercial definido",
+    "triangulos": 4428,
+    "bytes": 235504,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.085,
+        0.0,
+        -1.085
+      ],
+      "max": [
+        1.085,
+        0.88,
+        1.085
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "conjunto_jantar_comum.glb",
+    "categoria": "conjunto_jantar",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "arranjo de vitrine; sem footprint comercial definido",
+    "triangulos": 6540,
+    "bytes": 360204,
+    "materiais": 2,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.1,
+        0.0,
+        -1.045
+      ],
+      "max": [
+        1.1,
+        0.94,
+        1.045
+      ]
+    },
+    "meshes": 2
+  },
+  {
+    "arquivo": "conjunto_jantar_premium.glb",
+    "categoria": "conjunto_jantar",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "arranjo de vitrine; sem footprint comercial definido",
+    "triangulos": 9356,
+    "bytes": 531152,
+    "materiais": 5,
+    "texturas": 1,
+    "bounds_glb": {
+      "min": [
+        -1.24,
+        0.0,
+        -1.1434
+      ],
+      "max": [
+        1.24,
+        0.9081,
+        1.1434
+      ]
+    },
+    "meshes": 5
+  }
+]
