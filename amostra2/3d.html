@@ -89,7 +89,7 @@ import { POSTOS_COMPLEMENTO_3_11 } from './js3d/reposicao-fisica.js';
 import { POSTO_POR_ESTRUTURA } from './dados/rotinas-trabalho.js';
 import { criarTutorialLima } from './js3d/tutorial-lima.js';
 import { montarPassosLima } from './dados/tutorial-lima.js';
-import { SALDO_INICIAL_CENTAVOS } from './dados/balanceamento-teste.js';
+import { SALDO_INICIAL_CENTAVOS, EXPOSITORES } from './dados/balanceamento-teste.js';
 import { criarReposicao } from './js3d/reposicao-fisica.js';
 import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
 import { criarMarcasUI } from './js3d/marcas-ui.js';
@@ -236,7 +236,10 @@ const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * Math.min(z, ZOOM_MAX_ANTERIOR) 
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const operadorasFixas = criarOperadorasFixas();
 const economia = criarEconomia({ saldoInicial: SALDO_INICIAL_CENTAVOS });
-const comercio = criarComercio({ marcas: MARCAS_JOGO_TESTE, economia, config: COMERCIO_TESTE }); // [3.10/3.11c] valores provisórios
+// [3.11c] MODO LEGADO (laboratório ?debug e testes antigos com ?semequipeinicial): sem equipe/tutorial/dia de preparação,
+// construção sem cobrança e comércio só nas prateleiras de TV (como na 3.10), para os cenários antigos continuarem reproduzíveis.
+const MODO_LEGADO = MODO_DEBUG || new URLSearchParams(location.search).has('semequipeinicial');
+const comercio = criarComercio({ marcas: MARCAS_JOGO_TESTE, economia, config: COMERCIO_TESTE, ...(MODO_LEGADO ? { expositores: { setor_tv: EXPOSITORES.setor_tv } } : {}) }); // [3.10/3.11c] valores provisórios
 // [3.11c] ganchos reais do catálogo: compra e evolução cobram do saldo; Comum/Premium só com autorização de alguma marca (D-534/D-653)
 const NOME_RAR = { simples: 'Simples', comum: 'Comum', premium: 'Premium' };
 Object.assign(ganchosCatalogo, {
@@ -246,6 +249,7 @@ Object.assign(ganchosCatalogo, {
     return comercio.resumo().ofertas.some(o => o.desbloqueada && o.raridade === raridade && info.produtos.includes(o.produtoId));
   },
   aoComprar: ({ estruturaId, versao }) => {
+    if (MODO_LEGADO) return { ok: true };
     const c = comercio.custoExpositor(estruturaId, versao || 'simples');
     if (c == null) return { ok: true }; // estrutura sem custo (fora da tabela)
     if (economia.saldo() < c) return { ok: false, motivo: `Saldo insuficiente para comprar (${(c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).` };
@@ -982,10 +986,13 @@ registrarSecoesEquipe({ painel: painelGestao, recrutamento: recAtual, expediente
   aoMudar: sincronizarEquipe });
 registrarSecoesComercio({ painel: painelGestao, comercio, aoMudar: () => reavaliarRotinas() });
 // [3.11c] D-648: toda partida nova recebe 3 vendedores e a operadora do 1º caixa, sem taxa e sem salário (uma única vez)
-recrUI.api().concederEquipeInicial?.(); sincronizarEquipe();
+// (o laboratório ?debug e os testes antigos com ?semequipeinicial montam a equipe e o dia por conta própria)
+const PARAMS = new URLSearchParams(location.search);
+const PARTIDA_NORMAL = !MODO_LEGADO;
+if (PARTIDA_NORMAL) { recrUI.api().concederEquipeInicial?.(); sincronizarEquipe(); }
 // [3.11c] D-649: confirmado o contrato do mês 1, o dia comercial 1 começa já na preparação (lote grátis no depósito),
 // para o jogador montar e abastecer a loja antes de abrir o primeiro expediente
-function prepararDia1() { if (comercio.dia() === 0 && !comercio.precisaConfirmar() && !comercio.diaAberto()) { const d = comercio.abrirDia(); if (d.ok) reavaliarRotinas(); } }
+function prepararDia1() { if (PARTIDA_NORMAL && comercio.dia() === 0 && !comercio.precisaConfirmar() && !comercio.diaAberto()) { const d = comercio.abrirDia(); if (d.ok) reavaliarRotinas(); } }
 // [3.11c] D-655: tutorial do Sr. Lima no jogo real (sem ?debug ou ?semtutorial)
 const ehExpositor = o => { const i = comercio.infoExpositor(o.estruturaId); return i && !i.exposicaoDireta; };
 const ehAreaDireta = o => comercio.infoExpositor(o.estruturaId)?.exposicaoDireta === true;
@@ -1000,8 +1007,7 @@ const tutorialLima = criarTutorialLima({ raiz: document.getElementById('app'), a
     'contratos-pagos': { concluido: () => (comercio.resumo().contratos ?? []).some(c => c.estado === 'ativo' && c.marcaId !== 'inaugural'), executar: () => painelGestao.abrir('marcas', 'avulso') },
     'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente') },
   }) });
-const PARAMS = new URLSearchParams(location.search);
-if (!MODO_DEBUG && !PARAMS.has('semtutorial')) tutorialLima.iniciar();
+if (PARTIDA_NORMAL && !PARAMS.has('semtutorial')) tutorialLima.iniciar();
 window.__tutorialLimaRef = tutorialLima;
 let acumTutorial = 0;
 let toquesSobre = 0, toquesSobreT = 0;

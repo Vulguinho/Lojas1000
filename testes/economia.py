@@ -22,7 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
         p.add_init_script("const real=Math.random;Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
-        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html')
+        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semequipeinicial')
         p.evaluate(teste)
         def tocar_balcao():
             p.touchscreen.tap(*p.evaluate('tGestao.ponto()'))
@@ -40,9 +40,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.get_by_role('button',name='Desativar caixa-4',exact=True).tap()
         p.get_by_role('button',name='Fechar administração').tap()
         p.evaluate('__recrUIRef.api().avancarMes()') # calendário real da sessão
-        assert p.evaluate('__economiaRef.saldo()')==560000
+        assert p.evaluate('__economiaRef.saldo()')==590000 # D-648: o 1º caixa não paga salário
         assert p.evaluate('__economiaRef.estado().folhas[0].ativos')==3
-        p.evaluate("__economiaRef.registrar({id:'fixture-debito',origem:'fixture-teste',tipo:'despesa',centavos:560000})")
+        p.evaluate("__economiaRef.registrar({id:'fixture-debito',origem:'fixture-teste',tipo:'despesa',centavos:590000})")
         assert p.evaluate('__economiaRef.saldo()')==0
         assert not erros,erros
         p.close()
