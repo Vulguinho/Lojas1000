@@ -1,7 +1,10 @@
 // Lojas 1000 — Complementação 3.11 (D-092, D-389, D-655): componente do tutorial do Sr. Lima. SÓ interface: não conhece o jogo.
 // Cada passo = { id, texto, tom?:'neutro'|'bravo', acao?:{rotulo, executar()}, concluido():bool, destaque?:seletorCSS, manual?:bool }.
-// O tutorial avança sozinho quando `concluido()` fica verdadeiro (verificado em `atualizar()`, chamada pelo laço do jogo) e NUNCA bloqueia
-// o jogo: o contêiner ignora toques, só o balão os recebe; "Pular tutorial" sempre existe.
+// O tutorial avança sozinho quando `concluido()` fica verdadeiro (verificado em `atualizar()`, chamada pelo laço do jogo).
+// D-657 (tutorial guiado): `destaque` (seletor CSS, lista de seletores ou função → elementos) recebe brilho pulsante; `permitir`
+// (lista de seletores) define o que pode ser tocado na etapa — todo o resto é bloqueado (captura de pointer/touch/mouse/click/wheel)
+// e o balão "chama" o jogador. Não há "pular passo": só avança fazendo a ação (passos manuais têm "Entendi"). Ao concluir ou sair
+// do tutorial (confirmação em dois toques), o bloqueio é removido e tudo volta ao normal.
 // API: criarTutorialLima({raiz, passos, aoConcluir, armazenamento?, chave?}) → {iniciar, estado, pular, avancar, atualizar, reiniciar}
 //  - iniciar(): mostra o balão no passo salvo (ou no 1º). Devolve false se já foi concluído/pulado (armazenamento) ou se não há passos.
 //  - atualizar(): avança enquanto o passo atual estiver concluído; reaplica o destaque. Seguro para chamar a cada quadro.
@@ -15,7 +18,31 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
   if (!raiz) throw new Error('raiz obrigatória');
   let el = null, ativo = false, finalizado = false, pulado = false, indice = 0, recolhido = false, avisado = false;
   const feitos = new Set();
-  let marcados = [];
+  let marcados = [], confirmandoSaida = false, bloqueioLigado = false, chamarTimer = 0;
+  const TIPOS_BLOQUEIO = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'wheel', 'contextmenu'];
+  function permitido(alvo) {
+    if (!alvo || !(alvo instanceof Element)) return true;
+    if (el && el.contains(alvo)) return true;
+    if (alvo.closest?.('#avisoOrientacao, .ao-raiz')) return true; // aviso de girar o aparelho tem prioridade própria
+    const lista = passo()?.permitir ?? [];
+    return lista.some(sel => { try { return !!alvo.closest(sel); } catch { return false; } });
+  }
+  function filtro(ev) {
+    if (!ativo || permitido(ev.target)) return;
+    ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault();
+    if (ev.type === 'pointerdown' || ev.type === 'touchstart') chamar();
+  }
+  function chamar() {
+    const b = el?.querySelector('.tl-balao'); if (!b) return;
+    b.classList.remove('tl-chamar'); void b.offsetWidth; b.classList.add('tl-chamar');
+    clearTimeout(chamarTimer); chamarTimer = setTimeout(() => b.classList.remove('tl-chamar'), 700);
+    if (recolhido) { recolhido = false; desenhar(); }
+  }
+  function ligarBloqueio(on) {
+    if (on === bloqueioLigado || typeof window === 'undefined') return;
+    bloqueioLigado = on;
+    for (const t of TIPOS_BLOQUEIO) (on ? window.addEventListener : window.removeEventListener).call(window, t, filtro, { capture: true, passive: false });
+  }
 
   const ler = () => { try { const s = armazenamento?.getItem(chave); return s ? JSON.parse(s) : null; } catch { return null; } };
   const gravar = () => { try { armazenamento?.setItem(chave, JSON.stringify({ indice, finalizado, pulado, feitos: [...feitos] })); } catch { /* sem armazenamento */ } };
@@ -34,7 +61,6 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
         <div class="tl-botoes">
           <button type="button" class="tl-acao" data-tl="acao" hidden></button>
           <button type="button" class="tl-ok" data-tl="ok" hidden>Entendi</button>
-          <button type="button" class="tl-link" data-tl="passo">Pular passo</button>
           <button type="button" class="tl-link" data-tl="pular">Pular tutorial</button>
         </div>
       </div></div>`;
@@ -43,21 +69,35 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
       const b = ev.target.closest('[data-tl]'); if (!b) return;
       const a = b.dataset.tl;
       if (a === 'acao') { const p = passo(); if (p?.acao?.executar) seguro(() => p.acao.executar()); desenhar(); atualizar(); }
-      else if (a === 'ok' || a === 'passo') avancar();
-      else if (a === 'pular') pular();
+      else if (a === 'ok') avancar();
+      else if (a === 'pular') { if (confirmandoSaida) pular(); else { confirmandoSaida = true; b.textContent = 'Toque de novo para sair do tutorial'; setTimeout(() => { confirmandoSaida = false; if (b.isConnected) b.textContent = 'Pular tutorial'; }, 3000); } }
       else if (a === 'recolher') { recolhido = !recolhido; desenhar(); }
     });
   }
   function limparDestaque() { for (const n of marcados) n.classList.remove('tl-destaque'); marcados = []; }
+  const visivel = n => !!(n && n.isConnected && n.getClientRects().length && !n.closest('[hidden]'));
+  function alvosDestaque() {
+    const d = passo()?.destaque; if (!d) return [];
+    let lista = [];
+    try {
+      if (typeof d === 'function') lista = [].concat(d() ?? []);
+      else for (const sel of [].concat(d)) { const achados = [...document.querySelectorAll(sel)].filter(visivel); if (achados.length) { lista = achados; break; } } // 1º seletor visível
+    } catch { lista = []; }
+    return lista.filter(visivel);
+  }
   function destacar() {
-    limparDestaque();
-    const sel = passo()?.destaque; if (!sel || !ativo) return;
-    try { marcados = [...document.querySelectorAll(sel)]; } catch { marcados = []; }
+    if (!ativo) { limparDestaque(); return; }
+    let novos = alvosDestaque();
+    const bAcao = el?.querySelector('[data-tl="acao"]');
+    if (!novos.length && bAcao && !bAcao.hidden) novos = [bAcao]; // sem alvo visível: a próxima ação é o botão do balão
+    if (novos.length === marcados.length && novos.every((n, i) => n === marcados[i])) return;
+    limparDestaque(); marcados = novos;
     for (const n of marcados) n.classList.add('tl-destaque');
   }
   function desenhar() {
     if (!el) return;
     el.hidden = !ativo;
+    ligarBloqueio(ativo);
     if (!ativo) { limparDestaque(); return; }
     const p = passo(); if (!p) return;
     const balao = el.querySelector('.tl-balao');
@@ -73,12 +113,12 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
   }
   function encerrar(foiPulado) {
     if (finalizado) return;
-    finalizado = true; pulado = !!foiPulado; ativo = false; gravar(); desenhar();
+    finalizado = true; pulado = !!foiPulado; ativo = false; gravar(); desenhar(); ligarBloqueio(false);
     aoConcluir({ pulado, passosConcluidos: [...feitos] });
   }
   function irPara(i) {
     if (i >= passos.length) { encerrar(false); return; }
-    indice = i; gravar(); desenhar();
+    indice = i; confirmandoSaida = false; gravar(); desenhar();
   }
   function avancar() {
     if (!ativo) return false;

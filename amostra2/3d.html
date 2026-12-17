@@ -1001,17 +1001,43 @@ function prepararDia1() { if (PARTIDA_NORMAL && comercio.dia() === 0 && !comerci
 // [3.11c] D-655: tutorial do Sr. Lima no jogo real (sem ?debug ou ?semtutorial)
 const ehExpositor = o => { const i = comercio.infoExpositor(o.estruturaId); return i && !i.exposicaoDireta; };
 const ehAreaDireta = o => comercio.infoExpositor(o.estruturaId)?.exposicaoDireta === true;
-const tutorialLima = criarTutorialLima({ raiz: document.getElementById('app'), aoConcluir: () => {},
-  passos: montarPassosLima({
-    equipe: { executar: () => painelGestao.abrir('funcionarios') },
-    contrato: { concluido: () => !comercio.precisaConfirmar(), executar: () => painelGestao.abrir('marcas', 'confirmar') },
-    estoque: { executar: () => painelGestao.abrir('estoque', 'deposito') },
-    expositores: { concluido: () => lojaConstruida.lista().some(ehExpositor), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); } },
-    abastecer: { concluido: () => lojaConstruida.lista().some(o => ehExpositor(o) && (comercio.painel(o.objetoId)?.expostas ?? 0) > 0) },
-    'sem-prateleira': { concluido: () => lojaConstruida.lista().some(ehAreaDireta), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); } },
-    'contratos-pagos': { executar: () => painelGestao.abrir('marcas', 'avulso') }, // manual: ensina sem obrigar a gastar
-    'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente') },
-  }) });
+// D-657: tutorial guiado — destaque pulsante no próximo toque e bloqueio do que não faz parte da etapa
+const porTexto = (sel, inicio) => [...document.querySelectorAll(sel)].filter(n => n.getClientRects().length && (n.querySelector('b')?.textContent ?? n.textContent).trim().startsWith(inicio));
+const catalogoVisivel = () => !!document.querySelector('#catalogo3d .cat-janela')?.getClientRects().length && catalogoUI.aberto();
+const guiaCatalogo = (categoria, produto) => () => {
+  if (construcao.ativo) return [];
+  if (catalogoVisivel()) {
+    const construir = [...document.querySelectorAll('#catalogo3d .det-construir')].filter(n => n.getClientRects().length);
+    if (construir.length) return construir;
+    const prod = porTexto('#catalogo3d .cat-produto', produto); if (prod.length) return prod;
+    return porTexto('#catalogo3d .cat-card', categoria);
+  }
+  if (painelGestao.aberto()) return porTexto('#painelGestao .pg-card', 'Construir');
+  return [...document.querySelectorAll('#barra button[data-b="construir"]')];
+};
+const PERMITIR_CONSTRUIR = ['#catalogo3d', 'canvas', '#barra button[data-b="construir"]', '#painelGestao', '#barraEdicao', '#modalRemocao'];
+const visto = { equipe: false, estoque: false };
+const passosLima = montarPassosLima({
+  apresentacao: {},
+  equipe: { concluido: () => visto.equipe, executar: () => { visto.equipe = true; painelGestao.abrir('funcionarios'); }, permitir: ['#painelGestao'] },
+  contrato: { concluido: () => !comercio.precisaConfirmar(), executar: () => painelGestao.abrir('marcas', 'confirmar'), permitir: ['#painelGestao'],
+    destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="confirmar"]')] : [] },
+  estoque: { concluido: () => visto.estoque, executar: () => { visto.estoque = true; painelGestao.abrir('estoque', 'deposito'); }, permitir: ['#painelGestao'] },
+  expositores: { concluido: () => lojaConstruida.lista().some(ehExpositor), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); },
+    permitir: PERMITIR_CONSTRUIR, destaque: guiaCatalogo('Expositores', 'Prateleira de TVs') },
+  abastecer: { concluido: () => lojaConstruida.lista().some(o => ehExpositor(o) && (comercio.painel(o.objetoId)?.expostas ?? 0) > 0), permitir: ['canvas'] },
+  'sem-prateleira': { concluido: () => lojaConstruida.lista().some(ehAreaDireta), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); },
+    permitir: PERMITIR_CONSTRUIR, destaque: guiaCatalogo('Salas', 'Sofá') },
+  'contratos-pagos': { concluido: () => (comercio.resumo().contratos ?? []).some(c => c.estado === 'ativo' && c.marcaId !== 'inaugural'),
+    executar: () => painelGestao.abrir('marcas', 'avulso'), permitir: ['#painelGestao'],
+    destaque: () => { if (!painelGestao.aberto()) return []; const b = [...document.querySelectorAll('#painelGestao [data-acao="avulso"]')]; if (b.length) return b;
+      return [...document.querySelectorAll('#painelGestao .pg-card[data-ir]')].filter(n => !n.disabled).slice(0, 1); } },
+  'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente'),
+    permitir: ['#painelGestao', '#hudStatus .hs-principal'],
+    destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="abrir"]')] : [...document.querySelectorAll('#hudStatus .hs-principal')] },
+});
+// D-648: o Sr. Lima apresenta as 4 cartas prontas no painel de Funcionários (sistema de cartas existente)
+const tutorialLima = criarTutorialLima({ raiz: document.getElementById('app'), aoConcluir: () => {}, passos: passosLima });
 if (PARTIDA_NORMAL && !PARAMS.has('semtutorial')) tutorialLima.iniciar();
 window.__tutorialLimaRef = tutorialLima;
 let acumTutorial = 0;

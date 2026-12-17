@@ -5,21 +5,21 @@ export const PASSOS_LIMA_TEXTOS = [
   { id: 'apresentacao', tom: 'neutro', manual: true, rotuloAcao: null,
     texto: 'Bem-vindo à Lojas 1000. Eu sou o Lima, o gerente. A loja está vazia e quem vai montá-la é você. Eu mostro o caminho.' },
   { id: 'equipe', tom: 'neutro', rotuloAcao: 'Ver equipe',
-    texto: 'Esta é a sua equipe: três vendedores e uma operadora de caixa. Não cobram nada para começar. São fracos, mas é com eles que a gente abre a porta.' },
+    texto: 'Esta é a sua equipe: três vendedores e uma operadora de caixa. A contratação saiu de graça, mas cada um recebe R$ 300 de salário por mês. Toque em Ver equipe.' },
   { id: 'contrato', tom: 'neutro', rotuloAcao: 'Ver contratos',
-    texto: 'A fabricante inicial já tem contrato com você. Confirme o contrato: é ele que traz as mercadorias.' },
+    texto: 'A fabricante inicial já tem contrato com você. Abra os contratos e toque em Confirmar: é ele que traz as mercadorias.' },
   { id: 'estoque', tom: 'neutro', rotuloAcao: 'Ver estoque',
-    texto: 'Chegou o estoque grátis do primeiro dia. Ele fica no depósito, e só vende o que estiver exposto.' },
+    texto: 'Chegou o estoque grátis do primeiro dia. Ele fica no depósito, e só vende o que estiver exposto. Toque em Ver estoque.' },
   { id: 'expositores', tom: 'neutro', rotuloAcao: 'Abrir Construir',
-    texto: 'Mercadoria precisa de expositor. Compre um em Construir e coloque na loja. Onde ficar vermelho, não dá para construir.' },
+    texto: 'Mercadoria precisa de expositor. Em Construir, abra Expositores, escolha a Prateleira de TVs, posicione e confirme. Onde ficar vermelho, não dá.' },
   { id: 'abastecer', tom: 'bravo', manual: false, rotuloAcao: null,
     texto: 'Expositor vazio não vende nada! Os vendedores levam a mercadoria do depósito até as prateleiras. Deixe que eles trabalhem.' },
   { id: 'sem-prateleira', tom: 'neutro', rotuloAcao: 'Abrir Construir',
-    texto: 'Sofá não usa prateleira. Reserve uma área para ele e os vendedores colocam o sofá ali.' },
+    texto: 'Sofá não usa prateleira. Em Construir, abra Salas, escolha o Sofá e reserve a área. Os vendedores colocam o sofá ali.' },
   { id: 'contratos-pagos', tom: 'neutro', rotuloAcao: 'Ver fabricantes',
-    texto: 'Quer outra fabricante? Pague o contrato e escolha. As mercadorias novas chegam só no dia seguinte, e a cobrança é uma vez só.' },
+    texto: 'Agora contrate outra fabricante. O contrato é pago na hora, uma vez só, e as mercadorias chegam no dia seguinte.' },
   { id: 'primeiro-expediente', tom: 'neutro', rotuloAcao: 'Abrir a loja',
-    texto: 'Tudo pronto. Abra o primeiro expediente e fique de olho nos clientes. Boa sorte.' },
+    texto: 'Tudo pronto. Toque em Abrir loja para começar o primeiro expediente. Boa sorte.' },
 ];
 
 // Combina textos + ganchos reais. `ganchos[id] = { concluido():bool, executar?():void, destaque?:seletorCSS, manual?:bool }`.
@@ -29,6 +29,7 @@ export function montarPassosLima(ganchos = {}, textos = PASSOS_LIMA_TEXTOS) {
     const g = ganchos[t.id] ?? {};
     const passo = { id: t.id, texto: t.texto, tom: t.tom ?? 'neutro', concluido: g.concluido ?? (() => false), manual: g.manual ?? (t.manual === true || !g.concluido) };
     if (g.destaque ?? t.destaque) passo.destaque = g.destaque ?? t.destaque;
+    if (g.permitir) passo.permitir = g.permitir; // D-657: o que pode ser tocado na etapa (o resto fica bloqueado)
     if (typeof g.executar === 'function' && t.rotuloAcao) passo.acao = { rotulo: t.rotuloAcao, executar: g.executar };
     return passo;
   });
