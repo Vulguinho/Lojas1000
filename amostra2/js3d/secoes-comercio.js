@@ -5,6 +5,11 @@ import { escHtml, brl, card, grade, linhas as linhasBase, vazio, botao } from '.
 const linhas = pares => linhasBase(pares.map(([k, v]) => [k, `<span style="white-space:nowrap">${v}</span>`])); // valores não quebram no meio
 
 const ROT = { simples: 'Simples', comum: 'Comum', premium: 'Premium' };
+const PRODUTO = { televisor: ['📺', 'TV', 'Televisores'], sofa: ['🛋️', 'Sofá', 'Sofás'], cafeteira: ['☕', 'Cafeteira', 'Cafeteiras'],
+  aspirador: ['🧹', 'Aspirador', 'Aspiradores'], celular: ['📱', 'Celular', 'Celulares'], 'ar-condicionado': ['❄️', 'Ar-condicionado', 'Ares-condicionados'],
+  refrigerador: ['🧊', 'Refrigerador', 'Refrigeradores'], lavadora: ['🫧', 'Lavadora', 'Lavadoras'], cama: ['🛏️', 'Cama', 'Camas'] };
+const icoProd = p => PRODUTO[p]?.[0] ?? '📦';
+const nomeProd = p => PRODUTO[p]?.[1] ?? String(p ?? '');
 const ICONE_RAR = { simples: '🥉', comum: '🥈', premium: '🥇' };
 const rot = r => ROT[r] || (r ? String(r) : '—');
 const num = v => Number.isFinite(v) ? v : null;
@@ -64,12 +69,14 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         let h = '';
         if (precisa) h += grade([card({ ir: 'confirmar', icone: '📝', titulo: `Confirmar contratos do mês ${prop.mes}`,
           sub: rascunho.size ? `${rascunho.size} plano(s) escolhido(s)` : 'Nenhum plano escolhido', destaque: true })]);
+        if (!precisa && typeof comercio?.propostaAvulsa === 'function') h += grade([card({ ir: 'avulso', icone: '➕', titulo: 'Contratar fabricante',
+          sub: 'Pago agora · mercadorias a partir do dia seguinte' })]);
         if (!lista.length) return { html: h + vazio('Nenhuma fabricante disponível.') };
         h += secao('Fabricantes') + grade(lista.map(m => {
           const c = ativos.get(m.marcaId), esc = rascunho.get(m.marcaId);
           const sub = precisa ? (esc ? `Escolhido: ${rot(esc)}` : 'Sem plano escolhido')
             : (c?.estado === 'ativo' ? `${rot(c.raridade)} · ativo` : c?.estado === 'suspenso' ? `${rot(c.raridade)} · suspenso` : 'Sem contrato neste mês');
-          return card({ ir: 'marca', params: { id: m.marcaId }, icone: '🏭', titulo: m.nome, sub, badge: precisa ? '!' : null });
+          return card({ ir: 'marca', params: { id: m.marcaId }, icone: m.inaugural ? '🏠' : '🏭', titulo: m.nome, sub: sub + (c?.entregaAPartirDoDia > (ler('resumo', {}).dia ?? 0) ? ` · entrega no dia ${c.entregaAPartirDoDia}` : ''), badge: precisa ? '!' : null });
         }));
         return { titulo: 'Marcas', html: h };
       },
@@ -88,8 +95,8 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         }));
         if (!precisa) h += pc('Os planos só mudam na renovação de cada mês.');
         else if (sel) h += botao({ acao: 'plano', dados: { marca: id, rar: sel }, texto: 'Remover escolha', perigo: true });
-        if ((m.ofertas ?? []).length) h += secao('Linhas de televisores') + grade(m.ofertas.map(o =>
-          card({ ir: 'oferta', params: { marca: id, oferta: o.ofertaId }, icone: o.desbloqueada ? '📺' : '🔒', titulo: `TV ${rot(o.raridade)}`,
+        if ((m.ofertas ?? []).length) h += secao('Linhas de produtos') + grade(m.ofertas.map(o =>
+          card({ ir: 'oferta', params: { marca: id, oferta: o.ofertaId }, icone: o.desbloqueada ? icoProd(o.produtoId) : '🔒', titulo: `${nomeProd(o.produtoId)} ${rot(o.raridade)}`,
             sub: o.desbloqueada ? `Desbloqueada · cota ${qtd(o.cotaDiaria)}/dia` : 'Bloqueada' })));
         return { titulo: m.nome, html: h };
       },
@@ -104,7 +111,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
             ...(num(o.requisitos?.reputacaoMinima) !== null ? [['Reputação necessária', String(o.requisitos.reputacaoMinima)]] : [])]),
         ]);
         if (!o.desbloqueada) h += botao({ acao: 'desbloquear', dados: { oferta: o.ofertaId }, texto: `Desbloquear${num(o.custoDesbloqueioCentavos) !== null ? ' · ' + brl(o.custoDesbloqueioCentavos) : ''}` });
-        return { titulo: `${m.nome} · TV ${rot(o.raridade)}`, html: h };
+        return { titulo: `${m.nome} · ${nomeProd(o.produtoId)} ${rot(o.raridade)}`, html: h };
       },
       confirmar: () => {
         const { prop, precisa } = dadosMarcas();
@@ -116,6 +123,27 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         if (!rascunho.size) h += pc('Nenhum plano escolhido: a loja ficará sem contratos neste mês.');
         h += botao({ acao: 'confirmar', texto: `Confirmar mês ${prop.mes}` });
         return { titulo: `Confirmar mês ${prop.mes}`, html: h };
+      },
+      avulso: () => {
+        const p = ler('propostaAvulsa', null);
+        const lista = p?.marcas ?? [];
+        let h = pc('O contrato é cobrado agora, proporcional aos dias que faltam no mês. As mercadorias começam a chegar no dia seguinte.');
+        if (!lista.length) return { titulo: 'Contratar fabricante', html: h + vazio('Nenhuma fabricante disponível para contratar agora.') };
+        h += grade(lista.flatMap(m => (m.planos ?? []).map(pl => {
+          const ok = pl.ok !== false && num(pl.valorCentavos) !== null;
+          return card({ ir: ok ? 'avulsoConfirmar' : null, params: { marca: m.marcaId, rar: pl.raridade }, icone: ok ? ICONE_RAR[pl.raridade] : '🔒',
+            titulo: `${m.nome} · ${rot(pl.raridade)}`, desabilitado: !ok,
+            sub: ok ? `${brl(pl.valorCentavos)} agora · entrega a partir do dia ${pl.entregaAPartirDoDia ?? p.entregaAPartirDoDia ?? '—'}` : `Indisponível: ${motivo(pl.motivo ? { codigo: pl.motivo, minima: pl.minima } : null) || 'indisponível'}` });
+        })));
+        return { titulo: 'Contratar fabricante', html: h };
+      },
+      avulsoConfirmar: ({ marca, rar }) => {
+        const p = ler('propostaAvulsa', null), m = (p?.marcas ?? []).find(x => x.marcaId === marca), pl = (m?.planos ?? []).find(x => x.raridade === rar);
+        if (!pl) return { titulo: 'Contratar', html: vazio('Plano indisponível.') };
+        let h = linhas([['Fabricante', escHtml(m.nome)], ['Plano', escHtml(rot(rar))], ['Valor agora', escHtml(dinheiro(pl.valorCentavos))],
+          ['Primeira entrega', `dia ${escHtml(String(pl.entregaAPartirDoDia ?? p.entregaAPartirDoDia ?? '—'))}`], ['Saldo atual', escHtml(brl(ler('resumo', {}).saldoCentavos))]]);
+        h += botao({ acao: 'avulso', dados: { marca, rar }, texto: `Contratar · ${dinheiro(pl.valorCentavos)}` });
+        return { titulo: `Contratar ${m.nome}`, html: h };
       },
       resultado: () => {
         const { prop } = dadosMarcas();
@@ -136,6 +164,10 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         let r; try { r = comercio.desbloquear(d.oferta); } catch (e) { r = { ok: false, motivo: 'erro' }; }
         ctx.avisar(r?.ok ? 'Linha desbloqueada.' : 'Não desbloqueou: ' + (motivo(r?.motivo ? { codigo: r.motivo, minima: r.minima } : null) || 'erro'));
         aoMudar();
+      } else if (nome === 'avulso') {
+        let r; try { r = comercio.contratarAvulso({ marcaId: d.marca, raridade: d.rar }); } catch (e) { r = { ok: false, motivo: 'erro' }; }
+        if (r?.ok) { ctx.avisar(`Contrato assinado. Mercadorias a partir do dia ${r.entregaAPartirDoDia ?? r.contrato?.entregaAPartirDoDia ?? 'seguinte'}.`); ctx.voltar(); ctx.voltar(); aoMudar(); }
+        else ctx.avisar('Não contratado: ' + (motivo(r?.motivo ? { codigo: r.motivo, minima: r.minima } : null) || 'erro'));
       } else if (nome === 'confirmar') {
         const lista = [...rascunho].map(([marcaId, raridade]) => ({ marcaId, raridade }));
         let r; try { r = comercio.confirmarMes(lista); } catch (e) { r = { ok: false, motivo: 'erro' }; }
@@ -146,7 +178,8 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
   };
 
   // ============ ESTOQUE ============
-  const nomeExpositor = (e, i) => `TV ${rot(e.raridade)} #${i + 1}`;
+  const nomeExpositor = (e, i) => `${e.nome ?? (e.produtoId ? nomeProd(e.produtoId) : 'Expositor')} ${rot(e.raridade)} #${i + 1}`;
+  const dep = i => num(i.deposito) ?? num(i.quantidade) ?? 0;
   const estoque = {
     id: 'estoque', titulo: 'Estoque', icone: '📦', ordem: 40,
     sub: () => { const f = ler('estoqueFisico'); return f ? `${qtd(f.totalUnidades)} no depósito` : ''; },
@@ -162,14 +195,15 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         if (!f) return { titulo: 'Depósito', html: vazio('Estoque indisponível.') };
         const nota = pc(`Dia ${f.dia} · ${f.diaAberto ? 'loja aberta' : 'loja fechada'}`);
         if (!f.categorias.length) return { titulo: 'Depósito', html: nota + vazio('Depósito vazio — as entregas chegam no início do dia.') };
-        return { titulo: 'Depósito', html: nota + grade(f.categorias.map(c => card({ ir: 'categoria', params: { p: c.produtoId }, icone: '📺', titulo: c.nome, sub: `${qtd(c.totalUnidades)} unidades` }))) };
+        return { titulo: 'Depósito', html: nota + grade(f.categorias.map(c => card({ ir: 'categoria', params: { p: c.produtoId }, icone: icoProd(c.produtoId), titulo: c.nome,
+          sub: `${qtd(c.totalUnidades)} no depósito${num(c.totalExpostas) ? ` · ${qtd(c.totalExpostas)} expostas` : ''}` }))) };
       },
       categoria: ({ p }) => {
         const c = ler('estoqueFisico')?.categorias.find(x => x.produtoId === p);
         if (!c) return { html: vazio('Categoria indisponível.') };
         const porMarca = new Map();
-        for (const i of c.itens) { if (!porMarca.has(i.marcaId)) porMarca.set(i.marcaId, { nome: i.nomeMarca, total: 0 }); porMarca.get(i.marcaId).total += i.quantidade; }
-        return { titulo: c.nome, html: grade([...porMarca].map(([id, x]) => card({ ir: 'marcaEstoque', params: { p, m: id }, icone: '🏭', titulo: x.nome, sub: `${qtd(x.total)} unidades` }))) };
+        for (const i of c.itens) { if (!porMarca.has(i.marcaId)) porMarca.set(i.marcaId, { nome: i.nomeMarca, total: 0, exp: 0 }); const x = porMarca.get(i.marcaId); x.total += dep(i); x.exp += num(i.expostas) ?? 0; }
+        return { titulo: c.nome, html: grade([...porMarca].map(([id, x]) => card({ ir: 'marcaEstoque', params: { p, m: id }, icone: '🏭', titulo: x.nome, sub: `${qtd(x.total)} no depósito · ${qtd(x.exp)} expostas` }))) };
       },
       marcaEstoque: ({ p, m }) => {
         const c = ler('estoqueFisico')?.categorias.find(x => x.produtoId === p);
@@ -177,15 +211,15 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         if (!its.length) return { html: vazio('Sem itens desta marca.') };
         const ordem = ['simples', 'comum', 'premium'];
         its.sort((a, b) => ordem.indexOf(a.raridade) - ordem.indexOf(b.raridade));
-        return { titulo: its[0].nomeMarca, html: grade(its.map(i => card({ icone: ICONE_RAR[i.raridade] ?? '📺', titulo: rot(i.raridade),
-          sub: i.quantidade > 0 ? `${qtd(i.quantidade)} unidades` : 'Sem estoque' }))) };
+        return { titulo: `${its[0].nomeMarca} · ${nomeProd(p)}`, html: grade(its.map(i => card({ icone: ICONE_RAR[i.raridade] ?? icoProd(p), titulo: rot(i.raridade),
+          sub: `${qtd(dep(i))} no depósito · ${qtd(num(i.expostas) ?? 0)} expostas${num(i.gratuitas) ? ` · ${qtd(i.gratuitas)} grátis` : ''}` }))) };
       },
       prateleiras: () => {
         const ex = ler('resumo', {}).expositores ?? [];
-        if (!ex.length) return { titulo: 'Prateleiras', html: vazio('Nenhum expositor de televisores construído.') };
+        if (!ex.length) return { titulo: 'Prateleiras', html: vazio('Nenhum expositor ou área de exposição construído.') };
         return { titulo: 'Prateleiras', html: grade(ex.map((e, i) => {
           const res = (e.marcas ?? []).reduce((s, k) => s + (k.reservadas ?? 0), 0);
-          return card({ ir: 'expositor', params: { id: e.id }, icone: '🗄️', titulo: nomeExpositor(e, i), sub: `${qtd(e.expostas)}/${qtd(e.capacidade)} expostas · ${qtd(e.vagas)} vagas${res ? ` · ${res} reservada(s)` : ''}` });
+          return card({ ir: 'expositor', params: { id: e.id }, icone: icoProd(e.produtoId ?? e.produtos?.[0]), titulo: nomeExpositor(e, i), sub: `${qtd(e.expostas)}/${qtd(e.capacidade)} expostas · ${qtd(e.vagas)} vagas${res ? ` · ${res} reservada(s)` : ''}` });
         })) };
       },
       expositor: ({ id }) => {
@@ -241,7 +275,7 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
         const r = ler('relatorios', []).find(x => x.dia === dia), ef = r?.estoqueFinal ?? [];
         if (!ef.length) return { titulo: `Estoque · dia ${dia}`, html: vazio('Sem dados de estoque.') };
         const nome = id => { const o = (r.porOferta ?? []).find(x => x.ofertaId === id); return o ? `${o.nomeMarca ?? o.marcaId} · ${rot(o.raridade)}` : id; };
-        return { titulo: `Estoque · dia ${dia}`, html: grade(ef.map(o => card({ icone: '📺', titulo: nome(o.ofertaId), sub: `Depósito ${qtd(o.geral)} · prateleiras ${qtd(o.expostas)}` }))) };
+        return { titulo: `Estoque · dia ${dia}`, html: grade(ef.map(o => card({ icone: icoProd((r.porOferta ?? []).find(x => x.ofertaId === o.ofertaId)?.produtoId), titulo: nome(o.ofertaId), sub: `Depósito ${qtd(o.geral)} · prateleiras ${qtd(o.expostas)}` }))) };
       },
     },
   };
