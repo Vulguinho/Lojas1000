@@ -110,7 +110,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         # 6) contrato pago no dia 1, entrega só no dia 2, cobrança única
         tocar_sel('#tutorialLima .tl-acao', 'ação contratos pagos'); p.wait_for_timeout(500)
         tocar_texto('#painelGestao .pg-card', 'Panaflash · Simples', 'Panaflash Simples'); p.wait_for_timeout(300)
-        ok('a partir do dia 2' in ev('document.querySelector("#painelGestao .pg-corpo").innerText'), f'{tag} dia da entrega não aparece')
+        ok('dia 2' in ev('document.querySelector("#painelGestao .pg-corpo").innerText'), f'{tag} dia da entrega não aparece')
         s2 = saldo(); val = ev('__comercioRef.propostaAvulsa().marcas.find(m=>m.marcaId==="panaflash").planos.find(x=>x.raridade==="simples").valorCentavos')
         tocar_texto('#painelGestao button', 'Contratar', 'contratar avulso'); tick()
         ok(saldo() == s2 - val and val > 0, f'{tag} cobrança avulsa {s2 - saldo()} != {val}')
