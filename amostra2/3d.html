@@ -121,9 +121,12 @@ const alvo = new THREE.Vector3(centroTerreoX, ALTURA_PAV / 2, centroTerreoZ);
 // não vêm de config.js — são só composição 3D); o RANGE de zoom em si (zoomMin/zoomMax) vem direto
 // de CFG.NIVEIS, o dado oficial ----------
 const ESCALA_CAMERA = 18, LIMITE_TERREO = 1.25;
+// [3.11c] D-647: zoom máximo de aproximação = 2× o anterior (referência TESTE). ZOOM_MAX_ANTERIOR (config.js)
+// continua sendo a base do botão Térreo e do tamanho dos botões flutuantes (não crescem além do máximo antigo).
+const ZOOM_MAX_ANTERIOR = CFG.NIVEIS[1], FATOR_ZOOM_MAX = 2, ZOOM_MAX_3D = ZOOM_MAX_ANTERIOR * FATOR_ZOOM_MAX;
 const { cam, estado: camEstado, atualizar: projetarCamera } = criarCamera(
   window.innerWidth / window.innerHeight, alvo,
-  { escala0: ESCALA_CAMERA, raio: 42, corte: 220, zoomMin: CFG.NIVEIS[0], zoomMax: CFG.NIVEIS[1], zoomInicial: CFG.NIVEIS[0], azimuteInicialGraus: 35 }
+  { escala0: ESCALA_CAMERA, raio: 42, corte: 220, zoomMin: CFG.NIVEIS[0], zoomMax: ZOOM_MAX_3D, zoomInicial: CFG.NIVEIS[0], azimuteInicialGraus: 35 }
 );
 
 // ---------- zoom magnético: todos os parâmetros do "ímã" em si vêm direto de config.js (mesma
@@ -206,7 +209,7 @@ function limiteInferiorNDC() {
 // BOTAO_PX_MIN e BOTAO_PX_MAX. Como o zoom da câmera já é proporcional ao tamanho na tela, isso equivale
 // a manter o botão com tamanho fixo no mundo dentro dos limites — ele "acompanha" a aproximação.
 const BOTAO_PX_REF = 48, BOTAO_ZOOM_REF = 1.9, BOTAO_PX_MIN = 32, BOTAO_PX_MAX = 64;
-const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * z / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX);
+const tamanhoBotaoPx = z => clamp(BOTAO_PX_REF * Math.min(z, ZOOM_MAX_ANTERIOR) / BOTAO_ZOOM_REF, BOTAO_PX_MIN, BOTAO_PX_MAX); // [3.11c] não cresce além do zoom máximo anterior
 // [M4.6] funcionários da Equipe Ativa na loja (lógica separada da representação; ocupação lida de pisos.*.objetos)
 const operadorasFixas = criarOperadorasFixas();
 const economia = criarEconomia();
@@ -302,7 +305,7 @@ const construcao = criarConstrucao({
     funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); movCli.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
 });
-const zoomDoPavimento = nome => nome === 'terreo' ? DESCE_FIM_3D + (camEstado.zoomMax - DESCE_FIM_3D) * 0.6 : camEstado.zoomMin;
+const zoomDoPavimento = nome => nome === 'terreo' ? DESCE_FIM_3D + (ZOOM_MAX_ANTERIOR - DESCE_FIM_3D) * 0.6 : camEstado.zoomMin;
 
 // ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
 // construção; 2 dedos em pinça sempre fazem zoom (igual ao Estudo 3D aprovado). Prioridade testada
@@ -909,7 +912,7 @@ if (MODO_DEBUG) {
   painel.innerHTML = '<div id="leitura">carregando…</div><div class="grupo" id="pavimentos"></div>';
   document.getElementById('app').appendChild(painel);
   leituraEl = painel.querySelector('#leitura');
-  const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: DESCE_FIM_3D + (camEstado.zoomMax - DESCE_FIM_3D) * 0.6 }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
+  const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: DESCE_FIM_3D + (ZOOM_MAX_ANTERIOR - DESCE_FIM_3D) * 0.6 }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
   const bCat = document.createElement('button');
   bCat.textContent = 'Catálogo (M3.1)';
   bCat.addEventListener('click', () => catalogoUI.alternar(bCat));
@@ -1036,6 +1039,7 @@ window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
+window.__tamanhoBotaoPx = tamanhoBotaoPx; window.__zoomMax3D = ZOOM_MAX_3D; window.__zoomMaxAnterior = ZOOM_MAX_ANTERIOR; // [3.11c] ganchos de teste do zoom
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
 window.__fluxoTesteRef = fluxoTeste;
