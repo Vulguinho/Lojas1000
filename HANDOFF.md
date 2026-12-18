@@ -1,5 +1,13 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Kit 17: pisos e condensadora externa (arte)
+
+- Branch de arte `art/kit17-pisos-condensadora`, commit dos três GLBs `b3c7a6c`. Pasta `assets/models/estrutura_visual/`; leia README e manifesto. Proposta visual solicitada; avaliação visual e integração na build pendentes.
+- Piso branco para área comum e cinza para área de setor existente; ambos 1×1, topo Y=0. Condensadora exclusivamente na face externa, frente +Z, pivô de fixação, hélice estática. Nenhuma regra de construção, colisão, reputação, economia, clima ou planta alterada. Quantidade e posição final em função das paredes existentes, sem tapar acessos.
+- Validação Blender: 3/3 GLBs reimportados e dimensões conferidas. Sem teste na build ou no celular. Claude deve importar **somente a pasta** de arte, preservar branch de desenvolvimento e atualizar seu próprio STATUS/HANDOFF após integração; não mesclar main.
+
+---
+
 Para outro agente continuar o desenvolvimento **sem acessar as conversas**. Leia `AGENTS.md` (regras) e `STATUS.md` (estado) antes deste arquivo.
 
 ## 1. Arquitetura em uma frase
