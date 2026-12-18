@@ -45,7 +45,7 @@ export function criarModelosGLB({ base = new URL('../modelos/', import.meta.url)
     if (!manifestos.has(kit)) manifestos.set(kit, (async () => {
       try {
         const resp = await buscar(`${base}${KITS[kit].pasta}/manifesto.json`); if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const lista = await resp.json(); return new Map((Array.isArray(lista) ? lista : []).map(e => [String(e.arquivo || '').replace(/\.glb$/, ''), e]));
+        const lista = await resp.json(); return new Map((Array.isArray(lista) ? lista : []).map(e => [String(e.arquivo || '').split('/').pop().replace(/\.glb$/, ''), e]));
       } catch (e) { return new Map(); } // sem manifesto: vale o padrão do kit e as medidas do próprio GLB
     })());
     return manifestos.get(kit);
@@ -65,7 +65,19 @@ export function criarModelosGLB({ base = new URL('../modelos/', import.meta.url)
         cena.updateMatrixWorld(true);
         const slots = [];
         cena.traverse(o => { if (/^slot_\d+$/.test(o.name)) slots.push({ nome: o.name, posicao: o.getWorldPosition(new THREE.Vector3()) }); });
+        // Portáteis têm pontos de apoio publicados no manifesto, não nós vazios no GLB.
+        if (!slots.length && nome.startsWith('expositor_portateis_')) {
+          const apoios = entrada?.slots_glb || [0.17, 0.66, 1.27].flatMap((y, j) => [0.55, 0, -0.55].map((z, i) => ({ name: 'n'+j+'_p'+i, position: [0.08, y, z] })));
+          for (const a of apoios) if (Array.isArray(a.position) && a.position.length === 3 && a.position.every(Number.isFinite)) slots.push({ nome: a.name, posicao: new THREE.Vector3(...a.position) });
+        }
         slots.sort((a, b) => a.nome.localeCompare(b.nome));
+        // Tela ligada: iluminação emissiva apenas no vidro, sem luz dinâmica nem alterar a moldura.
+        if (nome.startsWith('televisor_')) cena.traverse(o => {
+          if (!o.isMesh) return;
+          for (const mat of (Array.isArray(o.material) ? o.material : [o.material])) {
+            if (/Display_vidro/i.test(mat?.name || '') && mat.emissive) { mat.emissive.set(0x65b5e7); mat.emissiveIntensity = 0.55; }
+          }
+        });
         cena.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
         const caixa = new THREE.Box3().setFromObject(cena), tamanho = caixa.getSize(new THREE.Vector3());
         const frente = VETOR_FRENTE[entrada?.frente_glb] || VETOR_FRENTE[KITS[kit].frente];
@@ -105,7 +117,7 @@ export function criarModelosGLB({ base = new URL('../modelos/', import.meta.url)
   // Encaixe à pegada lógica (larg × prof, no espaço local do objeto, já com a rotação aplicada pela malha): escala UNIFORME (min das razões, no máximo `escalaMax`),
   // centralizado em X/Z (pelo centro da caixa do modelo), apoiado em Y=0 e girado para que a frente do GLB (manifesto) aponte para `frente` ([x, z] local).
   // Devolve um Group (userData.encaixe = medidas) ou null se o modelo não carregou.
-  function encaixar(nome, larg, prof, { frente = null, piso = 'terreo', escalaMax = 1.5 } = {}) {
+  function encaixar(nome, larg, prof, { frente = null, piso = 'terreo', escalaMax = 1.5, fatorEscala = 1, alturaMax = Infinity, profundidadeMax = Infinity } = {}) {
     const reg = carregados.get(nome); if (!reg) return null;
     const f = frente || reg.frente, m = reg.frente;
     const c = m[0] * f[0] + m[1] * f[1], sn = m[1] * f[0] - m[0] * f[1];
@@ -114,13 +126,13 @@ export function criarModelosGLB({ base = new URL('../modelos/', import.meta.url)
     for (const x of [reg.caixa.min.x, reg.caixa.max.x]) for (const z of [reg.caixa.min.z, reg.caixa.max.z]) {
       const xr = x * co + z * si, zr = -x * si + z * co; x0 = Math.min(x0, xr); x1 = Math.max(x1, xr); z0 = Math.min(z0, zr); z1 = Math.max(z1, zr);
     }
-    const tx = x1 - x0, tz = z1 - z0, razao = Math.min(larg / tx, prof / tz), s = Math.min(razao, escalaMax);
+    const tx = x1 - x0, tz = z1 - z0, razao = Math.min(larg / tx, prof / tz), s = Math.min(Math.min(razao, escalaMax) * fatorEscala, alturaMax / reg.tamanho.y, profundidadeMax / tz);
     const inst = instanciar(nome, piso); if (!inst) return null;
     inst.rotation.y = rot; inst.scale.setScalar(s);
     inst.position.set(-(x0 + x1) / 2 * s, -reg.minY * s, -(z0 + z1) / 2 * s);
     const g = new THREE.Group(); g.name = 'modelo-encaixado'; g.add(inst);
     g.userData.modelo = nome;
-    g.userData.encaixe = { modelo: nome, escala: s, razaoPegada: razao, limitadoPeloTeto: razao > escalaMax, rotGraus: Math.round(rot * 180 / Math.PI), original: [tx, reg.tamanho.y, tz], final: [tx * s, reg.tamanho.y * s, tz * s], pegada: [larg, prof] };
+    g.userData.encaixe = { modelo: nome, escala: s, razaoPegada: razao, limitadoPeloTeto: s < razao - 1e-9, rotGraus: Math.round(rot * 180 / Math.PI), original: [tx, reg.tamanho.y, tz], final: [tx * s, reg.tamanho.y * s, tz * s], pegada: [larg, prof] };
     return g;
   }
   // acompanha o esmaecimento do pavimento (mesma lógica do fade dos móveis construídos)
