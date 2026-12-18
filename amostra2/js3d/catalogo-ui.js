@@ -113,6 +113,10 @@ const ICONES = {
     [0.5, 0.5, 1.46, 1.4, 0.25, 1.0, 'tela'], [2.3, 0.5, 1.46, 1.4, 0.25, 1.0, 'tela'],
     [1.3, 0.5, 2.76, 1.6, 0.25, 1.1, 'tela'],
   ]),
+  decoracao: () => criarIcone([ // [3.14] vaso com planta (provisório; sem ícone no Kit 15)
+    [0.9, 0.9, 0, 2.2, 2.2, 1.5, 'vermelho'],        // vaso
+    [1.2, 1.2, 1.5, 1.6, 1.6, 2.6, 'vidro'],         // planta
+  ]),
   portateis: () => criarIcone([
     [0.2, 0.2, 0, 1.9, 1.9, 1.2, 'vermelho'],        // base do liquidificador
     [0.4, 0.4, 1.2, 1.5, 1.5, 2.6, 'vidro'],         // jarra
@@ -130,6 +134,7 @@ export const CATEGORIAS = [
   { id: 'tvs', nome: 'TVs e Áudio' },
   { id: 'portateis', nome: 'Portáteis' },
   { id: 'expositores', nome: 'Expositores' }, // [3.11c, D-651]
+  { id: 'decoracao', nome: 'Decoração' },     // [3.14, D-672] categoria criada vazia: nenhum objeto decorativo nesta rodada
 ];
 
 // ---- miniaturas provisórias dos produtos (M3.3): mesmo estilo dos ícones, só volumes simples ----
@@ -172,6 +177,18 @@ const MINIATURAS = {
     [0, 0.2, 0, 3.8, 1.4, 0.3, 'cinza'], [0.2, 0.3, 0.3, 3.4, 1.2, 0.4, 'branco'], [0.2, 0.3, 1.2, 3.4, 1.2, 0.4, 'branco'],
     [0.2, 0.3, 2.1, 3.4, 1.2, 0.4, 'branco'],
   ], [[[0.4, 1.56, 0.5], [3.4, 1.56, 0.5], 1], [[0.4, 1.56, 1.4], [3.4, 1.56, 1.4], 1]]),
+  'expositor-chapinhas': () => criarIcone([ // [3.14] provisório
+    [0, 0, 0, 2.2, 2.2, 0.9, 'vermelho'], [0.3, 0.4, 0.9, 0.3, 1.4, 0.06, 'escuro'], [0.9, 0.4, 0.9, 0.3, 1.4, 0.06, 'escuro'], [1.5, 0.4, 0.9, 0.3, 1.4, 0.06, 'escuro'],
+  ]),
+  'expositor-notebooks': () => criarIcone([
+    [0, 0, 0, 3.4, 1.6, 0.8, 'azul'], [0.3, 0.2, 0.8, 1.2, 1.0, 0.06, 'escuro'], [0.3, 0.2, 0.86, 1.2, 0.05, 0.8, 'tela'], [1.9, 0.2, 0.8, 1.2, 1.0, 0.06, 'escuro'], [1.9, 0.2, 0.86, 1.2, 0.05, 0.8, 'tela'],
+  ]),
+  'expositor-caixas-som': () => criarIcone([
+    [0, 0, 0, 2.2, 2.2, 0.7, 'escuro'], [0.3, 0.4, 0.7, 0.7, 0.7, 1.2, 'cinza'], [1.2, 0.4, 0.7, 0.7, 0.7, 1.2, 'cinza'],
+  ]),
+  'chapinha': () => criarIcone([[0, 0, 0, 0.5, 2.8, 0.25, 'escuro'], [0.9, 0, 0, 0.5, 2.8, 0.25, 'escuro'], [0, 0, 0.25, 0.5, 0.8, 0.12, 'vermelho'], [0.9, 0, 0.25, 0.5, 0.8, 0.12, 'vermelho']]),
+  'notebook': () => criarIcone([[0, 0, 0, 2.6, 1.8, 0.14, 'cinza'], [0.1, 1.7, 0.14, 2.4, 0.1, 1.6, 'escuro'], [0.2, 1.62, 0.2, 2.2, 0.05, 1.4, 'tela']]),
+  'caixa-som': () => criarIcone([[0, 0, 0, 1.5, 1.5, 2.6, 'escuro'], [0.35, 0.3, 0.2, 0.8, 0.05, 0.8, 'cinza'], [0.35, 0.3, 1.4, 0.8, 0.05, 0.8, 'cinza']]),
   'celular': () => criarIcone([[0, 0, 0, 1.3, 2.4, 0.22, 'escuro'], [0.15, 0.15, 0.22, 1.0, 2.1, 0.02, 'tela']]),
   'cafeteira': () => criarIcone([[0, 0, 0, 2.0, 1.8, 0.35, 'escuro'], [0.15, 0.15, 0.35, 0.9, 1.5, 2.4, 'escuro'], [1.0, 0.5, 0.35, 0.8, 0.8, 0.9, 'vidro'], [0.1, 0.1, 2.75, 1.7, 1.6, 0.35, 'cinza']]),
   'aspirador': () => criarIcone([[0, 0.4, 0, 2.6, 1.6, 0.9, 'azul'], [2.2, 0.8, 0.9, 0.35, 0.35, 2.2, 'cinza'], [0.3, 0.8, 0.9, 1.2, 0.8, 0.5, 'escuro']]),
@@ -406,7 +423,7 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null, 
     const cat = CATEGORIAS.find(c => c.id === id); if (!cat) return;
     subtitulo.textContent = cat.nome;
     gradeProds.innerHTML = (PRODUTOS_POR_CATEGORIA[id] || []).map(p => `
-      <li><button type="button" class="cat-card cat-produto" data-produto="${p.id}"><span class="cat-icone">${MINIATURAS[p.id]()}</span><span class="cat-nome">${p.nome}</span></button></li>`).join('');
+      <li><button type="button" class="cat-card cat-produto" data-produto="${p.id}"><span class="cat-icone">${MINIATURAS[p.id]()}</span><span class="cat-nome">${p.nome}</span></button></li>`).join('') || '<li class="cat-vazio" style="grid-column:1/-1;list-style:none;padding:18px 8px;text-align:center;opacity:.8">Nenhum objeto decorativo disponível ainda.</li>';
     mostrar('produtos', btnVoltar, 'entra-dir');
   }
   function voltar() {

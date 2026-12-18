@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         for i in range(1, 80):
             dd = 80 + i * 8; toques('touchMove', [(cx - dd / 2, cy), (cx + dd / 2, cy)]); F(1); zs.append(E()['z'])
         toques('touchEnd', []); F(30); e = E()
-        ok(e['piso'] == 'terreo' and e['z'] >= 2.2 - 1e-6, f'{tag} pinça de abertura não chegou ao térreo {e}')
+        ok(e['piso'] == 'superior' and e['z'] >= 2.2 - 1e-6, f'{tag} [3.14] pinça de abertura aproxima sem descer ao térreo {e}')
         ok(max(abs(zs[i + 1] - zs[i]) for i in range(len(zs) - 1)) < 0.6, f'{tag} salto de zoom na transição {max(abs(zs[i + 1] - zs[i]) for i in range(len(zs) - 1))}')
         ok(not errs, f'{tag} erros {errs}')
         p.close()

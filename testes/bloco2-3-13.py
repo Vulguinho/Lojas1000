@@ -36,9 +36,9 @@ with sync_playwright() as pw:
         p.evaluate('__painelGestaoRef.abrir()'); N(2); ok(p.evaluate('__painelGestaoRef.aberto()'), f'{tag} navegação durante a pausa')
         p.evaluate('__painelGestaoRef.fechar()'); N(2)
         p.locator('#hudStatus .hs-pausa').click(); N(2); r = R(); ok(r['e'] == 'executando', f'{tag} retomar {r}')
-        # 1,5x
+        # 2x
         p.locator('#hudStatus .hs-vel').click(); N(2); t0 = R()['t']; N(100); r = R()
-        ok(r['v'] == 1.5 and abs((r['t'] - t0) - 7.5) < 0.2, f'{tag} 1,5x: {r["t"] - t0} em 5 s reais ({r})')
+        ok(r['v'] == 2 and abs((r['t'] - t0) - 10.0) < 0.3, f'{tag} 2x: {r["t"] - t0} em 5 s reais ({r})')
         ok(p.evaluate("document.querySelector('#hudStatus .hs-vel').getAttribute('aria-pressed')") == 'true', f'{tag} botão >> ativo')
         p.locator('#hudStatus .hs-vel').click(); N(2); t0 = R()['t']; N(100); r = R()
         ok(r['v'] == 1 and abs((r['t'] - t0) - 5.0) < 0.2, f'{tag} volta a 1x {r["t"] - t0}')

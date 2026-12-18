@@ -7,12 +7,15 @@
 // exposição direta como sofá): a escolha vem só de `comercio.proximaTarefa`, o acesso vem de `postos` (perímetro do objeto, frente da TV).
 // Tarefa cujo expositor não tem posto/acesso alcançável para ESTE vendedor é ignorada por `bloqueioExpositorSeg` e a próxima é tentada,
 // para uma prateleira inacessível nunca prender a fila dos demais. Nenhuma unidade muda antes de `concluirReposicao` (que revalida).
-const PAD = { duracaoSeg: 2, intervaloTentativaSeg: 1, maxIdaSeg: 30, bloqueioExpositorSeg: 5, maxTarefasPorTentativa: 6 }; // TESTE
+// [3.14] Fluxo físico completo (GDD D-486/D-398): o vendedor vai ATÉ A PORTA DO ESTOQUE (pavimento superior), pega uma caixa
+// (`pegarSeg`, carrega até `unidadesPorViagem` unidades) e só então leva ao expositor. Sem `estoque` configurado, mantém o
+// comportamento anterior (ida direta). Valores de TESTE; nada muda no estoque até `concluirReposicao`.
+const PAD = { duracaoSeg: 2, intervaloTentativaSeg: 1, maxIdaSeg: 45, bloqueioExpositorSeg: 5, maxTarefasPorTentativa: 6, pegarSeg: 1.5, unidadesPorViagem: 3 }; // TESTE
 // Estruturas que geram posto de trabalho. Passe em criarPostosTrabalho({tabela}) para os expositores novos terem acesso/reposição/clientes
 // (a tabela padrão de dados/rotinas-trabalho.js só conhece setor_tv, prateleira_portateis, sofa, cama, lavadora e setor_refrigerador).
-export const POSTOS_COMPLEMENTO_3_11 = { expositor_celulares: 'portatil', expositor_ar: 'geral' };
+export const POSTOS_COMPLEMENTO_3_11 = { expositor_celulares: 'portatil', expositor_ar: 'geral', expositor_chapinhas: 'portatil', expositor_notebooks: 'portatil', expositor_caixas_som: 'portatil' }; // [3.14] novos expositores de portáteis
 
-export function criarReposicao({ loja, movimento, postos, comercio, vendedores = () => [], balao = () => {}, config = null, apto = () => true }) {
+export function criarReposicao({ loja, movimento, postos, comercio, vendedores = () => [], balao = () => {}, config = null, apto = () => true, estoque = null }) {
   const cfg = { ...PAD, ...(config?.reposicao ?? config ?? {}) };
   const est = new Map();      // contratadoId -> { tarefa, chave, posto, tile, fase, resta, idaResta }
   const recargas = new Map(); // contratadoId -> segundos até nova tentativa
@@ -22,23 +25,28 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
   const chave = t => t.expositorId + '|' + (t.ofertaId ?? '');
   const emUso = (excetoId = null) => { const s = new Set(); for (const [id, e] of est) if (id !== excetoId) s.add(e.chave); return s; };
   const parado = o => !o.ordem && !o.proximo && !o.transito;
-  const livreDeServico = o => !o.atendimento && !o.carga && !o.transportando && !/repon|transport|organiz|descans/i.test(o.estado ?? '');
+  // `proprio`: ignora a carga que a PRÓPRIA reposição colocou no vendedor (transportando = 'reposicao')
+  const livreDeServico = (o, proprio = false) => !o.atendimento && (proprio ? o.transportando === 'reposicao' || (!o.carga && !o.transportando) : (!o.carga && !o.transportando)) && !/repon|transport|organiz|descans/i.test(o.estado ?? '');
   const ocupadoPorOutro = (t, pav, o) => vendedores().some(v => v !== o && v.pavimento === pav &&
     ((v.tile.x === t.x && v.tile.y === t.y) || (v.proximo && v.proximo.x === t.x && v.proximo.y === t.y)));
-  const tilesReservados = (o) => { const s = new Set(); for (const [id, e] of est) if (id !== o.contratadoId) s.add(e.posto.pavimento + ',' + e.tile.x + ',' + e.tile.y); return s; };
+  const tilesReservados = (o) => { const s = new Set(); for (const [id, e] of est) if (id !== o.contratadoId) { s.add(e.posto.pavimento + ',' + e.tile.x + ',' + e.tile.y); if (e.tileEstoque) s.add(e.pavEstoque + ',' + e.tileEstoque.x + ',' + e.tileEstoque.y); } return s; };
   const postoDe = expositorId => postos.lista().find(p => p.objetoId === expositorId) ?? null;
   // expositores que ninguém pode repor agora: já têm repositor ou não têm tile de acesso (ex.: frente contra a parede).
   // Sem isso, a prateleira inacessível (sempre vazia, logo a "mais prioritária") prenderia a fila de reposição.
   const semAcesso = () => postos.lista().filter(p => !p.acessos?.length).map(p => p.objetoId);
+  const usaEstoque = !!(estoque && estoque.acessos?.length);
+  const alvoEstoque = usaEstoque ? { pavimento: estoque.pavimento ?? 'superior', acessos: estoque.acessos } : null;
 
   function liberar(id, cooldown = true) {
-    if (!est.delete(id)) return;
+    const s = est.get(id); if (!s) return;
+    est.delete(id);
+    if (s.o && s.o.transportando === 'reposicao') s.o.transportando = null; // larga a caixa (sem efeito no estoque)
     balao(id, null);
     if (cooldown) recargas.set(id, cfg.intervaloTentativaSeg);
   }
   function cancelar(o) {
     const s = est.get(o.contratadoId); if (!s) return;
-    if (s.fase === 'indo' && o.ordem && !o.atendimento) movimento.parar(o.contratadoId);
+    if ((s.fase === 'indo' || s.fase === 'estoque_ida') && o.ordem && !o.atendimento) movimento.parar(o.contratadoId);
     liberar(o.contratadoId); // sem efeito no estoque
   }
   function tentar(o) {
@@ -56,25 +64,40 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
     recargas.set(o.contratadoId, cfg.intervaloTentativaSeg);
     return false;
   }
-  function iniciarIda(o, tarefa, posto) {
+  // primeiro tile de `alvo.acessos` alcançável a partir de `de` (livre, andável, não reservado, com rota); null se nenhum
+  function acessoLivre(o, alvo, de) {
     const ja = tilesReservados(o);
-    const ordem = [...posto.acessos].sort((a, b) => (Math.abs(a.x - o.tile.x) + Math.abs(a.y - o.tile.y)) - (Math.abs(b.x - o.tile.x) + Math.abs(b.y - o.tile.y)));
+    const ordem = [...alvo.acessos].sort((a, b) => (Math.abs(a.x - de.tile.x) + Math.abs(a.y - de.tile.y)) - (Math.abs(b.x - de.tile.x) + Math.abs(b.y - de.tile.y)));
     for (const t of ordem) {
-      if (ja.has(posto.pavimento + ',' + t.x + ',' + t.y)) continue;
-      const mesmo = o.pavimento === posto.pavimento && o.tile.x === t.x && o.tile.y === t.y;
+      if (ja.has(alvo.pavimento + ',' + t.x + ',' + t.y)) continue;
+      const mesmo = de.pav === alvo.pavimento && de.tile.x === t.x && de.tile.y === t.y;
       if (!mesmo) {
-        if (ocupadoPorOutro(t, posto.pavimento, o)) continue;
-        if (o.pavimento === 'terreo' && posto.pavimento === 'superior' && movimento.podeSubir && !movimento.podeSubir(o)) continue;
-        if (!loja.andavelEstatico(posto.pavimento, t.x, t.y)) continue;
-        const rota = movimento.planejarRota(o.pavimento, o.tile, posto.pavimento, t, o);
-        if (!rota) continue;
-        if (!movimento.ordenar(o.contratadoId, { x: t.x, y: t.y, pav: posto.pavimento }).ok) continue;
+        if (ocupadoPorOutro(t, alvo.pavimento, o)) continue;
+        if (de.pav === 'terreo' && alvo.pavimento === 'superior' && movimento.podeSubir && !movimento.podeSubir(o)) continue;
+        if (!loja.andavelEstatico(alvo.pavimento, t.x, t.y)) continue;
+        if (!movimento.planejarRota(de.pav, de.tile, alvo.pavimento, t, o)) continue;
       }
-      est.set(o.contratadoId, { tarefa, chave: chave(tarefa), posto, tile: { x: t.x, y: t.y }, fase: mesmo ? 'repondo' : 'indo', resta: cfg.duracaoSeg, idaResta: cfg.maxIdaSeg });
-      if (mesmo) balao(o.contratadoId, '📦');
+      return { t, mesmo };
+    }
+    return null;
+  }
+  function iniciarIda(o, tarefa, posto) {
+    const origem = { pav: o.pavimento, tile: o.tile };
+    if (!usaEstoque) { // comportamento anterior: ida direta ao expositor
+      const sh = acessoLivre(o, posto, origem); if (!sh) return false;
+      if (!sh.mesmo && !movimento.ordenar(o.contratadoId, { x: sh.t.x, y: sh.t.y, pav: posto.pavimento }).ok) return false;
+      est.set(o.contratadoId, { o, tarefa, chave: chave(tarefa), posto, tile: { x: sh.t.x, y: sh.t.y }, fase: sh.mesmo ? 'repondo' : 'indo', resta: cfg.duracaoSeg, idaResta: cfg.maxIdaSeg, restante: Infinity });
+      if (sh.mesmo) balao(o.contratadoId, '📦');
       return true;
     }
-    return false;
+    // [3.14] 1) porta do estoque  2) pega a caixa  3) leva ao expositor  4) repõe
+    const es = acessoLivre(o, alvoEstoque, origem); if (!es) return false;
+    const sh = acessoLivre(o, posto, { pav: alvoEstoque.pavimento, tile: es.t }); if (!sh) return false; // o expositor precisa ser alcançável saindo do estoque
+    if (!es.mesmo && !movimento.ordenar(o.contratadoId, { x: es.t.x, y: es.t.y, pav: alvoEstoque.pavimento }).ok) return false;
+    est.set(o.contratadoId, { o, tarefa, chave: chave(tarefa), posto, tile: { x: sh.t.x, y: sh.t.y }, tileEstoque: { x: es.t.x, y: es.t.y }, pavEstoque: alvoEstoque.pavimento,
+      fase: es.mesmo ? 'pegando' : 'estoque_ida', resta: cfg.pegarSeg, idaResta: cfg.maxIdaSeg, restante: cfg.unidadesPorViagem });
+    if (es.mesmo) balao(o.contratadoId, '📦');
+    return true;
   }
   // true enquanto a reposição mantém o vendedor (a patrulha não deve agir)
   function tick(o, dt) {
@@ -83,18 +106,25 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
     if (ig) { for (const [k, r] of ig) { if (r - dt <= 0) ig.delete(k); else ig.set(k, r - dt); } if (!ig.size) inalcancaveis.delete(id); }
     if (recargas.has(id)) { const r = recargas.get(id) - dt; if (r <= 0) recargas.delete(id); else recargas.set(id, r); }
     const s = est.get(id); if (!s) return false;
-    if (!comercio || o.atendimento || !livreDeServico(o) || !postoDe(s.tarefa.expositorId)) { cancelar(o); return false; }
-    if (s.fase === 'indo') {
+    if (!comercio || o.atendimento || !livreDeServico(o, true) || !postoDe(s.tarefa.expositorId)) { cancelar(o); return false; }
+    if (s.fase === 'estoque_ida' || s.fase === 'indo') {
       if ((s.idaResta -= dt) <= 0) { cancelar(o); return false; }
       if (o.ordem || o.proximo || o.transito) return true;
-      if (o.pavimento !== s.posto.pavimento || o.tile.x !== s.tile.x || o.tile.y !== s.tile.y) { cancelar(o); return false; }
-      s.fase = 'repondo'; s.resta = cfg.duracaoSeg; balao(id, '📦');
+      const noEstoque = s.fase === 'estoque_ida', pav = noEstoque ? s.pavEstoque : s.posto.pavimento, t = noEstoque ? s.tileEstoque : s.tile;
+      if (o.pavimento !== pav || o.tile.x !== t.x || o.tile.y !== t.y) { cancelar(o); return false; }
+      s.fase = noEstoque ? 'pegando' : 'repondo'; s.resta = noEstoque ? cfg.pegarSeg : cfg.duracaoSeg; balao(id, '📦');
     } else if (o.ordem || o.proximo || o.transito) { cancelar(o); return false; } // ordem alheia interrompe
     if ((s.resta -= dt) > 0) return true;
+    if (s.fase === 'pegando') { // caixa na mão: segue para o expositor
+      o.transportando = 'reposicao';
+      if (!movimento.ordenar(id, { x: s.tile.x, y: s.tile.y, pav: s.posto.pavimento }).ok) { cancelar(o); return false; }
+      s.fase = 'indo'; s.idaResta = cfg.maxIdaSeg; return true;
+    }
     const r = comercio.concluirReposicao(s.tarefa); // revalida; pode falhar sem efeito
     if (r && r.ok === false) { liberar(id); return false; }
-    // continua sem andar se ainda houver tarefa para o mesmo expositor e ninguém a segura
-    const prox = comercio.proximaTarefa(new Set([...[...est.entries()].filter(([k]) => k !== id).map(([, e]) => e.tarefa.expositorId), ...semAcesso(), ...ignorados(id)]));
+    s.restante -= 1;
+    // continua sem andar se ainda houver caixa, tarefa para o mesmo expositor e ninguém a segura
+    const prox = s.restante > 0 ? comercio.proximaTarefa(new Set([...[...est.entries()].filter(([k]) => k !== id).map(([, e]) => e.tarefa.expositorId), ...semAcesso(), ...ignorados(id)])) : null;
     if (prox && prox.expositorId === s.tarefa.expositorId && !emUso(id).has(chave(prox))) {
       s.tarefa = prox; s.chave = chave(prox); s.resta = cfg.duracaoSeg; return true;
     }
@@ -103,7 +133,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
   return {
     tentar, tick, cancelar,
     ativo: o => est.has(o.contratadoId),
-    estado: id => { const s = est.get(id); return s ? (s.fase === 'indo' ? 'indo_repor' : 'repondo_expositor') : null; },
+    estado: id => { const s = est.get(id); return s ? (s.fase === 'estoque_ida' ? 'buscando_estoque' : s.fase === 'pegando' ? 'pegando_caixa' : s.fase === 'indo' ? 'indo_repor' : 'repondo_expositor') : null; },
     fase: id => est.get(id)?.fase ?? null,
     tarefas: () => [...est.entries()].map(([contratadoId, e]) => ({ contratadoId, ...e.tarefa, fase: e.fase })),
     quantidade: () => est.size,

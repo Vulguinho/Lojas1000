@@ -78,7 +78,7 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
   clientesRestantes:clientesRestantes(),fechamento:fechamento&&structuredClone(fechamento),
  });
  function alternarPausa(){if(estado==='executando')estado='pausado';else if(estado==='pausado')estado='executando';}
- function alternarVelocidade(){if(estado==='executando'||estado==='pausado'||estado==='encerrando')vel=vel===1?1.5:1;return vel;}
+ function alternarVelocidade(){if(estado==='executando'||estado==='pausado'||estado==='encerrando')vel=vel===1?2:1;return vel;}
  return {alternarVelocidade,velocidade:()=>vel,iniciar,avancar,finalizar,verificarSaidas,podeIniciar,podeVoltar,alternarPausa,
   pausado:()=>estado==='pausado',voltarAoLegado,resumo,selecionado:()=>estado!=='inativo',
   agenda:()=>agenda.map(e=>({...e})),registros:()=>registros.map(e=>({...e}))};

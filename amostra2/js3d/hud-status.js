@@ -10,7 +10,7 @@ export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbr
     ${iconeComFallback(urlKit15('icones', 'caixa'), '', 'hs-ico hs-ico-x')}<span class="hs-saldo" aria-label="Saldo"></span><span class="hs-equipe" aria-label="Vendedores ativos">${iconeComFallback(urlKit15('icones', 'funcionarios'), '👤', 'hs-ico')}<span class="hs-n"></span></span>
     <button type="button" class="hs-principal"></button>
     <span class="hs-tempo" role="progressbar" aria-label="Tempo do expediente" aria-valuemin="0" aria-valuemax="100"><i></i></span>
-    <span class="hs-tempoctl" hidden><button type="button" class="hs-pausa" aria-label="Pausar"></button><span class="hs-relogio" aria-label="Tempo do turno">${iconeComFallback(urlKit15('icones', 'relogio'), '⏱', 'hs-ico')}<span class="hs-t"></span></span><button type="button" class="hs-vel" aria-label="Acelerar 1,5 vezes" aria-pressed="false">&raquo;</button></span>
+    <span class="hs-tempoctl" hidden><button type="button" class="hs-pausa" aria-label="Pausar"></button><span class="hs-relogio" aria-label="Tempo do turno">${iconeComFallback(urlKit15('icones', 'relogio'), '⏱', 'hs-ico')}<span class="hs-t"></span></span><button type="button" class="hs-vel" aria-label="Acelerar 2 vezes" aria-pressed="false">&raquo;</button></span>
     <span class="hs-msg" role="status" aria-live="polite"></span>`;
   raiz.appendChild(el);
   const q = s => el.querySelector(s), btn = q('.hs-principal');
@@ -36,7 +36,7 @@ export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbr
     t.hidden = !aberto;
     if (aberto) { const p = e.duracaoSeg > 0 ? Math.min(100, Math.max(0, Math.round(e.tempoSeg / e.duracaoSeg * 100))) : 0; t.firstElementChild.style.width = p + '%'; t.setAttribute('aria-valuenow', String(p)); }
     el.dataset.fase = e.fase;
-    // [3.13] relógio do turno: tempo restante + fase; pausa (⏸/▶) e aceleração 1,5× (»)
+    // [3.13] relógio do turno: tempo restante + fase; pausa (⏸/▶) e aceleração 2× (»)
     const ctl = q('.hs-tempoctl'); ctl.hidden = !aberto;
     if (aberto) {
       const rest = Math.max(0, Math.ceil(e.duracaoSeg - e.tempoSeg)), nomes = { preparacao: 'Preparação', aberta: 'Loja aberta', encerramento: 'Encerramento' };

@@ -73,17 +73,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             # 4) pinça real: do mínimo ao máximo (passa pela troca magnética) e de volta
             p.evaluate('__definirZoom(0)'); frames(30); ok(estado()['piso'] == 'superior', 'começa no superior')
             pinca(60, min(w * 0.9, 900), passos=60)
-            e = estado(); ok(e['z'] > ANTES_MAX and e['z'] <= MAXN + 1e-6 and e['piso'] == 'terreo' and e['ter'], f'pinça de abertura deve ir ao térreo e passar do zoom antigo {e}')
+            e = estado(); ok(e['z'] > ANTES_MAX and e['z'] <= MAXN + 1e-6 and e['piso'] == 'superior' and e['sup'], f'[3.14] pinça de abertura aproxima no mesmo andar (sem descer) e passa do zoom antigo {e}')
             maximo_pinca = e['z']; foto('pinca-aproximada')
             pinca(min(w * 0.9, 900), 40, passos=80)
-            e = estado(); ok(e['piso'] == 'superior' and e['sup'] and e['z'] < 1.3, f'pinça de fechamento deve voltar ao superior {e}')
+            e = estado(); ok(e['piso'] == 'superior' and e['sup'] and e['z'] < 1.3, f'pinça de fechamento mantém o superior {e}')
             # 5) faixa de transição: depois de soltar, nunca descansa no meio (D-461)
-            for z in (2.05, 2.15):   # subindo (a partir do superior): faixa 2,0-2,2 [3.13] → fecha em 2,0 (superior) ou 2,2 (térreo)
-                p.evaluate('__definirZoom(0)'); frames(5); p.evaluate(f'__definirZoom({z})'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(1.01)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
-                e = estado(); ok(e['z'] <= 2.0 + 1e-6 or e['z'] >= 2.2 - 1e-6, f'subindo: descansou na faixa de transição {e}')
-            for z in (1.1, 1.2):   # descendo (a partir do térreo): faixa 1,00-1,25 → fecha em 1,00 (superior) ou 1,25 (térreo)
-                p.evaluate('__definirZoom(99)'); frames(5); p.evaluate(f'__definirZoom({z})'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(0.99)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
-                e = estado(); ok(e['z'] <= 1 / 1.4 + 1e-6 or e['z'] >= 1.25 - 1e-6, f'descendo: descansou na faixa de transição {e}')
+            for pav, z0 in (('superior', 0), ('terreo', 99)):   # [3.14] D-671: não existe mais faixa de transição por zoom; o andar só muda pelos botões
+                for z in (1.1, 1.2, 2.05, 2.15, 2.5):
+                    p.evaluate(f'__definirZoom({z0})'); frames(5); p.evaluate(f'__definirZoom({z},"{pav}")'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(1.01)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
+                    e = estado(); ok(e['piso'] == pav and 0 < e['z'] - z < 0.05 * z, f'[3.14] zoom livre em {pav}/{z}: {e}')
             # 6) pavimento superior no seu zoom máximo (1,85) e térreo no mínimo do térreo (1,25)
             p.evaluate('__definirZoom(1.95)'); frames(30); e = estado(); ok(e['piso'] == 'superior' and e['sup'], f'superior em 1,95 {e}'); foto('superior-195')
             p.evaluate('__definirZoom(1.7)'); frames(30); e = estado(); ok(e['piso'] == 'terreo' and e['ter'] and not e['sup'], f'terreo em 2,3 {e}')
@@ -99,7 +97,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             ok(r[2] >= 36 and r[3] >= 36, f'botão Ver loja pequeno {r}')
             # (depois de um arraste por CDP o Chromium de teste às vezes não gera o 'click' do toque seguinte; o clique abaixo é o do próprio botão)
             p.evaluate('[...document.querySelectorAll("#barra button")].find(x=>/Ver loja/.test(x.innerText)).click()'); frames(60)
-            e = estado(); ok(abs(e['z'] - 1 / 1.4) < 1e-3 and e['piso'] == 'superior' and abs(e['pan'][0]) < 1e-3 and abs(e['pan'][1]) < 1e-3, f'Ver loja {e}')
+            e = estado(); ok(abs(e['z'] - 1 / 1.4) < 1e-3 and e['piso'] == 'terreo' and abs(e['pan'][0]) < 1e-3 and abs(e['pan'][1]) < 1e-3, f'Ver loja (mantém o andar atual) {e}')
             ok(abs(e['az'] - math.radians(35)) < 1e-3, f'azimute inicial {e}')
             cantos = p.evaluate('''(()=>{const {cenaLoja,cam}=__amostra2_3d;cam.updateMatrixWorld();const V=cam.position.constructor;
               const g=cenaLoja.grupoSuperior;g.updateWorldMatrix(true,true);

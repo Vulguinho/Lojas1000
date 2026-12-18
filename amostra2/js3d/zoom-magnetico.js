@@ -7,6 +7,7 @@ export function criarZoomMagnetico({
   zoomMin, zoomMax, zoomInicial,
   desceIni, desceFim,         // faixa de zoom em que a transição visual acontece [config.js: DESCE_INI/DESCE_FIM]
   subidaImediata = false, sobeInicio = desceFim, sobeFim = desceIni,
+  livre = false,              // [3.14] sem transição por zoom: o pavimento só muda por definirZoom(z, pavimento) (botões da HUD); zoom contínuo, sem ímã nem resistência
   iniciaNoTerreo = false,     // [3.13] começa no térreo mesmo com zoom abaixo da faixa de descida (a faixa subiu; o enquadramento do térreo não mudou)
   pincaSens = 1,              // sensibilidade da pinça [config.js: PINCA_SENS]
   resistForca = 0,            // força da resistência, em unidades de zoom [config.js: RESIST_FORCA]
@@ -28,6 +29,7 @@ export function criarZoomMagnetico({
   const superior = () => noTerreo ? sobeInicio : desceFim;
   function aplicar(z) {
     zoom = clamp(z, zoomMin, zoomMax);
+    if (livre) return;
     if (zoom >= superior()) noTerreo = true;
     else if (zoom <= inferior()) noTerreo = false;
   }
@@ -46,6 +48,7 @@ export function criarZoomMagnetico({
   }
 
   function processarPinca(fatorBrutoIncremental) {
+    if (livre) { aplicar(zoom * Math.pow(fatorBrutoIncremental, pincaSens)); return; }
     // sensibilidade da pinça aplicada ao incremento deste quadro (ver nota no topo do arquivo)
     const fator = Math.pow(fatorBrutoIncremental, pincaSens);
     const sinalGesto = Math.sign(fator - 1);
@@ -75,6 +78,7 @@ export function criarZoomMagnetico({
   // gesto de pinça terminou (gestos2.js: onFimPinca) — garante que a câmera nunca fique de repouso
   // estritamente dentro da faixa de transição depois que o dedo solta
   function finalizarGesto() {
+    if (livre) return;
     if (atracao) return; // já em atração (gatilho original) — vai terminar sozinha numa borda
     const frac = fracaoNaFaixa(zoom);
     if (frac <= 0 || frac >= 1) return; // já fora da faixa de transição, nada a fazer
@@ -87,6 +91,7 @@ export function criarZoomMagnetico({
 
   // Roda sem o expoente da pinça.
   function processarRoda(fatorBruto) {
+    if (livre) { aplicar(zoom * fatorBruto); return; }
     iniciarGesto();
     aplicar(resistir(zoom * fatorBruto));
     // A roda não emite fim de gesto. Aguarda uma pausa e completa a borda
@@ -99,6 +104,7 @@ export function criarZoomMagnetico({
 
   // chamado todo quadro pelo laço principal — só faz algo enquanto há uma atração em andamento
   function atualizar(agoraMs) {
+    if (livre) return;
     if (!atracao || agoraMs < atracao.inicioMs) return;
     const t = Math.min(1, (agoraMs - atracao.inicioMs) / atracao.duracaoMs);
     aplicar(t >= 1 ? atracao.alvoZoom : atracao.zoomInicio + (atracao.alvoZoom - atracao.zoomInicio) * suavizar(t));
@@ -117,6 +123,7 @@ export function criarZoomMagnetico({
     get zoom() { return zoom; },
     // 0 = totalmente no lado "andar de cima"; 1 = totalmente no lado "térreo" — usado pra
     // interpolar opacidade/posição do andar de cima e decidir o pavimento ativo da construção
-    get mix() { return clamp(fracaoNaFaixa(zoom), 0, 1); },
+    get mix() { return livre ? (noTerreo ? 1 : 0) : clamp(fracaoNaFaixa(zoom), 0, 1); },
+    get pavimento() { return (livre ? noTerreo : zoom >= superior()) ? 'terreo' : 'superior'; },
   };
 }

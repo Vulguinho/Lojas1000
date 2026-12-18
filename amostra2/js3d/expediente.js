@@ -46,7 +46,7 @@ export function criarExpediente({ fluxo, comercio, recrutamento = () => null, cl
     aoEncerrar({ relatorio, fechamento, eventos });
     return { ok: true, relatorio, eventos };
   }
-  // [3.13] controles do relógio do turno (pausa e 1,5×) e fechamento automático aos 270 s
+  // [3.13] controles do relógio do turno (pausa e 2×) e fechamento automático aos 270 s
   const alternarPausa = () => { if (fase() === 'aberto') fluxo.alternarPausa(); return estado().pausado; };
   const alternarVelocidade = () => fluxo.alternarVelocidade ? fluxo.alternarVelocidade() : 1;
   const api = { estado, abrir, encerrar, alternarPausa, alternarVelocidade, autoAtivo: true, autoEncerrar: () => api.autoAtivo && fase() === 'pronto_para_encerrar' ? encerrar() : null };

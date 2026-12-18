@@ -171,7 +171,7 @@ const desenharLoja = criarFundoTerreo(renderer, scene, cam, grupoTerreo, pisos);
 const DESCE_INI_3D = 2.0, DESCE_FIM_3D = 2.2, ENQUADRA_FIM_3D = 1.60, ZOOM_TERREO = 1.7;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
-  desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D, iniciaNoTerreo: INICIA_NO_TERREO,
+  desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D, iniciaNoTerreo: INICIA_NO_TERREO, livre: true, // [3.14] D-671: sem troca de pavimento pelo zoom; os botões da HUD escolhem o andar
   subidaImediata: true, sobeInicio: LIMITE_TERREO, sobeFim: camEstado.zoomMin, // TESTE: faixa de retorno ao superior
   pincaSens: CFG.PINCA_SENS,
   resistForca: CFG.RESIST_FORCA, resistLarg: CFG.RESIST_LARG,
@@ -303,7 +303,8 @@ const estamina = criarEstamina({ vendedores: () => funcLoja.ocupantesRef().filte
   aoEstado: (o, f) => { if (!func3d.falaDe(o.contratadoId) && !o.atendimento) func3d.balao(o.contratadoId, f.emoji); }, // emoji breve, sem cobrir balões em uso
   emojiOcupado: id => func3d.falaDe(id), ocultarEmoji: id => func3d.balao(id, null) });
 const refeitorioRotina = criarRefeitorio({ loja: funcLoja, movimento: movLoja, refeitorio: dados.superior.refeitorio, moveis: dados.superior.refeitorioMoveis, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), estamina, esperando: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente)), criticos: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente) && (rotinaCli.indicador(c)?.fracao ?? 1) <= estamina.config.clienteCritico) });
-const reposicao = criarReposicao({ loja: funcLoja, movimento: movLoja, postos, comercio, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), config: COMERCIO_TESTE, apto: o => estamina.aptoAtender(o) }); // [3.10]
+const reposicao = criarReposicao({ loja: funcLoja, movimento: movLoja, postos, comercio, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), config: COMERCIO_TESTE, apto: o => estamina.aptoAtender(o),
+  estoque: { pavimento: 'superior', acessos: [0, -1, 1].map(d => ({ x: dados.superior.estoque.porta.x + d, y: dados.superior.estoque.y + dados.superior.estoque.h })) } }); // [3.10] [3.14: busca a caixa na porta do estoque]
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina, reposicao });
 const rotinaCli = criarRotinaClientes({ clientes, comercio, aoPagar:(pagamento, compra) => compra?.comercial ? comercio.pagar(pagamento.clienteId, pagamento.id) : economia.registrarPagamento(pagamento, compra), aoAtendimentoConcluido: (id, ok, grupo) => estamina.registrarAtendimento(id, ok, grupo), aoAtendimentoIniciado: id => estamina.iniciarAtendimento(id), modificadorVenda: id => estamina.modificadorVenda(id), aptoAtender: v => estamina.aptoAtender(v) && !refeitorioRotina.descansando(v.contratadoId), podeNegociar: v => estamina.podeNegociar(v), bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const fluxoTesteBase = criarCenarioFluxoTeste({
@@ -372,7 +373,7 @@ const construcao = criarConstrucao({
     grafo.desmarcarConstruido(ev.nomeOrigem, ev.gradeOrigem);
     grafo.marcarConstruido(ev.nomeDestino, ev.gradeNova);
     lojaConstruida.atualizar(ev.entrada.objetoId, { pavimento: ev.nomeDestino, grade: ev.gradeNova, rotacaoGraus: ev.rotacaoGraus });
-    if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomDoPavimento(ev.nomeDestino), ev.nomeDestino); // a vista acompanha o objeto para o novo andar
+    if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomMag.zoom, ev.nomeDestino); // a vista acompanha o objeto para o novo andar
     estoqueVisual.atualizar(); // [3.11c] caixa de seleção volta a ficar oculta quando há modelo
     funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); movCli.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
@@ -1175,14 +1176,30 @@ if (MODO_DEBUG) {
     b.textContent = BOTAO_PAV[nome].rotulo;
     b.addEventListener('click', () => {
       if (cameraEmControleDaConstrucao()) return; // troca de pavimento bloqueada durante a construção
-      zoomMag.definirZoom(BOTAO_PAV[nome].zoomAlvo, nome);
-      camEstado.zoom = zoomMag.zoom;
-      atualizarCamera(window.innerWidth / window.innerHeight);
+      selecionarPavimento(nome); // [3.14] mantém o zoom atual
     });
     painel.querySelector('#pavimentos').appendChild(b);
     botoesPav[nome] = b;
   }
 }
+
+// [3.14] D-671: seleção de pavimento pela HUD (Térreo / Superior). Zoom, pan e giro se mantêm; só o andar em foco muda.
+function selecionarPavimento(nome) {
+  if (cameraEmControleDaConstrucao() || modoFunc?.ativo() || zoomMag.pavimento === nome) return false;
+  zoomMag.definirZoom(zoomMag.zoom, nome);
+  camEstado.zoom = zoomMag.zoom;
+  atualizarCamera(window.innerWidth / window.innerHeight);
+  return true;
+}
+{
+  const sel = document.createElement('div'); sel.id = 'pavsel'; sel.setAttribute('role', 'group'); sel.setAttribute('aria-label', 'Pavimento');
+  sel.innerHTML = '<button type="button" data-pav="superior">Superior</button><button type="button" data-pav="terreo">Térreo</button>';
+  document.getElementById('app').appendChild(sel);
+  sel.addEventListener('click', e => { const b = e.target.closest('button[data-pav]'); if (b) selecionarPavimento(b.dataset.pav); });
+  const sincPavSel = () => { for (const b of sel.querySelectorAll('button')) { const on = b.dataset.pav === zoomMag.pavimento; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } sel.classList.toggle('trava', !!inspecao || !!modoFunc?.ativo()); };
+  window.__sincPavSel = sincPavSel; sincPavSel();
+}
+window.__selecionarPavimento = selecionarPavimento;
 
 // ---------- laço principal ----------
 let quadros = 0, tUltimoFps = performance.now(), fps = 0, fpsMin = Infinity;
@@ -1194,8 +1211,8 @@ function animar() {
   const dtReal = Math.max(0, (agora - tQuadroAnterior) / 1000);
   const dt = Math.min(0.05, dtReal);
   tQuadroAnterior = agora;
-  const dtSim = Math.min(0.05 * fluxoTeste.velocidade(), fluxoTeste.avancar(dtReal));
-  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); hudStatus.atualizar(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
+  const dtSim = fluxoTeste.avancar(dt); // [3.14] relógio e simulação avançam o MESMO passo (dt ≤ 50 ms × velocidade 1×/2×)
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
@@ -1243,7 +1260,7 @@ function animar() {
       atualizarCamera(window.innerWidth / window.innerHeight);
     }
     const alfaSuavizacao = 1 - Math.exp(-dt / MIX_APRESENTACAO_TAU_S);
-    mixApresentacao = clamp(mixApresentacao + (zoomMag.mix - mixApresentacao) * alfaSuavizacao, 0, 1);
+    mixApresentacao = clamp(mixApresentacao + (zoomMag.mix - mixApresentacao) * alfaSuavizacao, 0, 1); window.__sincPavSel?.();
     atualizarTransicaoPavimentos(mixApresentacao);
 
     const pisoDesejado = pisoEmFoco(mixApresentacao);
@@ -1289,7 +1306,7 @@ window.__zoomMag = zoomMag;
 window.__pinca = fatorZoom => { if (modoFunc?.ativo()) { modoFunc.zoomPinca(fatorZoom); return; } zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__iniciarGestoPinca = () => !modoFunc?.ativo() && zoomMag.iniciarGesto();
 window.__finalizarGestoPinca = () => { if (modoFunc?.ativo()) return; zoomMag.finalizarGesto(); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
-window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom(z, z >= 1.6 && z <= 1.75 ? 'terreo' : undefined); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__definirZoom = (z, pav) => { if (modoFunc?.ativo()) return; zoomMag.definirZoom(z, pav ?? (z >= 2.2 || (z >= 1.6 && z <= 1.75) ? 'terreo' : z < 1.25 ? 'superior' : undefined) /* [3.14] gancho de teste: mapeia o zoom ao andar como os testes antigos esperam; o jogo real só troca pelos botões */); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração
