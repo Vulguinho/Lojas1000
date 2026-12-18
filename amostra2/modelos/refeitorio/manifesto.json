@@ -1,0 +1,290 @@
+[
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/mesa_inicial.glb",
+    "categoria": "conforto_descanso",
+    "nivel": "inicial",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.93,
+      0.595,
+      0.73
+    ],
+    "triangulos": 220,
+    "bytes": 16152,
+    "nota": "Tampo a 0,60 tile; posição e ocupação pela planta."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/cadeira_inicial.glb",
+    "categoria": "conforto_descanso",
+    "nivel": "inicial",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.38,
+      0.6,
+      0.38
+    ],
+    "triangulos": 384,
+    "bytes": 24208,
+    "nota": "Altura visual do assento 0,23; compatível com pose sentada aproximada."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/bebedouro_inicial.glb",
+    "categoria": "hidratacao",
+    "nivel": "inicial",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.41,
+      1.21,
+      0.44
+    ],
+    "triangulos": 568,
+    "bytes": 33308,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/microondas_inicial.glb",
+    "categoria": "alimentacao",
+    "nivel": "inicial",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.55,
+      0.34,
+      0.443
+    ],
+    "triangulos": 472,
+    "bytes": 30508,
+    "nota": "Instalar sobre bancada; altura do pivot no apoio."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/geladeira_refeitorio_inicial.glb",
+    "categoria": "alimentacao",
+    "nivel": "inicial",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.55,
+      1.34,
+      0.558
+    ],
+    "triangulos": 220,
+    "bytes": 14700,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/bancada_pia_inicial.glb",
+    "categoria": "alimentacao",
+    "nivel": "inicial",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      0.858,
+      0.542
+    ],
+    "triangulos": 532,
+    "bytes": 35628,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/mesa_comum.glb",
+    "categoria": "conforto_descanso",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.93,
+      0.595,
+      0.73
+    ],
+    "triangulos": 264,
+    "bytes": 19352,
+    "nota": "Tampo a 0,60 tile; posição e ocupação pela planta."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/cadeira_comum.glb",
+    "categoria": "conforto_descanso",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.38,
+      0.6,
+      0.38
+    ],
+    "triangulos": 384,
+    "bytes": 24200,
+    "nota": "Altura visual do assento 0,23; compatível com pose sentada aproximada."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/bebedouro_comum.glb",
+    "categoria": "hidratacao",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.41,
+      0.86,
+      0.44
+    ],
+    "triangulos": 472,
+    "bytes": 34080,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/microondas_comum.glb",
+    "categoria": "alimentacao",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.55,
+      0.34,
+      0.443
+    ],
+    "triangulos": 660,
+    "bytes": 43820,
+    "nota": "Instalar sobre bancada; altura do pivot no apoio."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/geladeira_refeitorio_comum.glb",
+    "categoria": "alimentacao",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.55,
+      1.34,
+      0.558
+    ],
+    "triangulos": 220,
+    "bytes": 14680,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/bancada_pia_comum.glb",
+    "categoria": "alimentacao",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      0.858,
+      0.542
+    ],
+    "triangulos": 532,
+    "bytes": 35072,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/mesa_premium.glb",
+    "categoria": "conforto_descanso",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.93,
+      0.595,
+      0.73
+    ],
+    "triangulos": 264,
+    "bytes": 19384,
+    "nota": "Tampo a 0,60 tile; posição e ocupação pela planta."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/cadeira_premium.glb",
+    "categoria": "conforto_descanso",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.445,
+      0.6,
+      0.38
+    ],
+    "triangulos": 472,
+    "bytes": 30696,
+    "nota": "Altura visual do assento 0,23; compatível com pose sentada aproximada."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/bebedouro_premium.glb",
+    "categoria": "hidratacao",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.41,
+      0.86,
+      0.44
+    ],
+    "triangulos": 516,
+    "bytes": 36680,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/microondas_premium.glb",
+    "categoria": "alimentacao",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.55,
+      0.34,
+      0.443
+    ],
+    "triangulos": 660,
+    "bytes": 43732,
+    "nota": "Instalar sobre bancada; altura do pivot no apoio."
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/geladeira_refeitorio_premium.glb",
+    "categoria": "alimentacao",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.55,
+      1.34,
+      0.558
+    ],
+    "triangulos": 264,
+    "bytes": 17952,
+    "nota": ""
+  },
+  {
+    "kit": "refeitorio",
+    "arquivo": "modelos/bancada_pia_premium.glb",
+    "categoria": "alimentacao",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      0.858,
+      0.542
+    ],
+    "triangulos": 532,
+    "bytes": 35908,
+    "nota": ""
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/posto_caixa_simples.glb",
+    "categoria": "caixa",
+    "nivel": "simples",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      1.035,
+      0.61
+    ],
+    "triangulos": 704,
+    "bytes": 46716,
+    "nota": "Módulo visual; manter quantidade/posição dos postos vigentes."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/posto_caixa_comum.glb",
+    "categoria": "caixa",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      1.035,
+      0.61
+    ],
+    "triangulos": 792,
+    "bytes": 52004,
+    "nota": "Módulo visual; manter quantidade/posição dos postos vigentes."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/posto_caixa_premium.glb",
+    "categoria": "caixa",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      1.035,
+      0.628
+    ],
+    "triangulos": 836,
+    "bytes": 55756,
+    "nota": "Módulo visual; manter quantidade/posição dos postos vigentes."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/porta_estoque.glb",
+    "categoria": "estoque",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.1,
+      2.1,
+      0.3
+    ],
+    "triangulos": 2096,
+    "bytes": 93736,
+    "nota": "Porta fechada visual; estoque sem interior exposto."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/escada_modular.glb",
+    "categoria": "circulacao",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.004,
+      2.112,
+      1.525
+    ],
+    "triangulos": 1128,
+    "bytes": 65604,
+    "nota": "Amostra geométrica, ajustar escala ao desnível e footprint reais sem mudar navegação."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/parapeito_vidro.glb",
+    "categoria": "circulacao",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      1.04,
+      0.08
+    ],
+    "triangulos": 220,
+    "bytes": 16176,
+    "nota": "Vidro estilizado opaco azulado; ajustar transparência no motor."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/organizador_fila.glb",
+    "categoria": "circulacao",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.06,
+      0.8,
+      0.26
+    ],
+    "triangulos": 404,
+    "bytes": 25940,
+    "nota": "Não cria área de fila além da existente."
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/mesa_escritorio.glb",
+    "categoria": "escritorio",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.12,
+      0.678,
+      0.764
+    ],
+    "triangulos": 440,
+    "bytes": 25992,
+    "nota": ""
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/cadeira_gerente.glb",
+    "categoria": "escritorio",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.565,
+      0.829,
+      0.443
+    ],
+    "triangulos": 1496,
+    "bytes": 64596,
+    "nota": ""
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/arquivo_escritorio.glb",
+    "categoria": "escritorio",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.47,
+      1.2,
+      0.473
+    ],
+    "triangulos": 572,
+    "bytes": 39080,
+    "nota": ""
+  },
+  {
+    "kit": "operacao_loja",
+    "arquivo": "modelos/papelaria_escritorio.glb",
+    "categoria": "escritorio",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.292,
+      0.054,
+      0.37
+    ],
+    "triangulos": 236,
+    "bytes": 16468,
+    "nota": "Sobre mesa; não substitui GIF oficial."
+  }
+]

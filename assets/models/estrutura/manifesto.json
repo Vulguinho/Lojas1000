@@ -1,0 +1,206 @@
+[
+  {
+    "arquivo": "piso_simples.glb",
+    "categoria": "piso",
+    "nivel": "simples",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "1 x 1 tile",
+    "nota": "Superfície em Y=0; espessura abaixo do piso. Albedo 128 px.",
+    "triangulos": 56,
+    "bytes": 27360,
+    "materiais": 2,
+    "texturas": 1,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      0.13,
+      1.0
+    ]
+  },
+  {
+    "arquivo": "parede_simples.glb",
+    "categoria": "parede",
+    "nivel": "simples",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "1 tile de comprimento",
+    "nota": "Altura visual 2,70; espessura 0,15 (guarnições até 0,194). Atravessa o eixo central; girar 90° para mudar direção.",
+    "triangulos": 48,
+    "bytes": 7008,
+    "materiais": 4,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      2.7,
+      0.194
+    ]
+  },
+  {
+    "arquivo": "pilar_simples.glb",
+    "categoria": "pilar",
+    "nivel": "simples",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "Visual: largura 0,53 tile; colisão vem do protótipo",
+    "nota": "Altura 2,72; pivot no centro do pilar. Não define quantos tiles devem ser bloqueados.",
+    "triangulos": 176,
+    "bytes": 14304,
+    "materiais": 4,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      0.53,
+      2.72,
+      0.53
+    ]
+  },
+  {
+    "arquivo": "luminaria_simples.glb",
+    "categoria": "luminaria",
+    "nivel": "simples",
+    "pivot": "centro do encaixe na parede (X/Y/Z locais=0)",
+    "ocupacao_referencia": "fixação de parede",
+    "nota": "Pivot no centro do ponto de encaixe na parede; instalar na altura desejada (não no chão). Material emissivo; nenhuma fonte de luz real embutida.",
+    "triangulos": 88,
+    "bytes": 6960,
+    "materiais": 2,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      0.87,
+      0.12,
+      0.126
+    ]
+  },
+  {
+    "arquivo": "piso_comum.glb",
+    "categoria": "piso",
+    "nivel": "comum",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "1 x 1 tile",
+    "nota": "Superfície em Y=0; espessura abaixo do piso. Albedo 128 px.",
+    "triangulos": 56,
+    "bytes": 23340,
+    "materiais": 2,
+    "texturas": 1,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      0.13,
+      1.0
+    ]
+  },
+  {
+    "arquivo": "parede_comum.glb",
+    "categoria": "parede",
+    "nivel": "comum",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "1 tile de comprimento",
+    "nota": "Altura visual 2,70; espessura 0,15 (guarnições até 0,194). Atravessa o eixo central; girar 90° para mudar direção.",
+    "triangulos": 48,
+    "bytes": 7020,
+    "materiais": 4,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      2.7,
+      0.194
+    ]
+  },
+  {
+    "arquivo": "pilar_comum.glb",
+    "categoria": "pilar",
+    "nivel": "comum",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "Visual: largura 0,53 tile; colisão vem do protótipo",
+    "nota": "Altura 2,72; pivot no centro do pilar. Não define quantos tiles devem ser bloqueados.",
+    "triangulos": 176,
+    "bytes": 14312,
+    "materiais": 4,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      0.53,
+      2.72,
+      0.53
+    ]
+  },
+  {
+    "arquivo": "luminaria_comum.glb",
+    "categoria": "luminaria",
+    "nivel": "comum",
+    "pivot": "centro do encaixe na parede (X/Y/Z locais=0)",
+    "ocupacao_referencia": "fixação de parede",
+    "nota": "Pivot no centro do ponto de encaixe na parede; instalar na altura desejada (não no chão). Material emissivo; nenhuma fonte de luz real embutida.",
+    "triangulos": 88,
+    "bytes": 7432,
+    "materiais": 2,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      0.87,
+      0.12,
+      0.126
+    ]
+  },
+  {
+    "arquivo": "piso_premium.glb",
+    "categoria": "piso",
+    "nivel": "premium",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "1 x 1 tile",
+    "nota": "Superfície em Y=0; espessura abaixo do piso. Albedo 128 px.",
+    "triangulos": 56,
+    "bytes": 24740,
+    "materiais": 2,
+    "texturas": 1,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      0.13,
+      1.0
+    ]
+  },
+  {
+    "arquivo": "parede_premium.glb",
+    "categoria": "parede",
+    "nivel": "premium",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "1 tile de comprimento",
+    "nota": "Altura visual 2,70; espessura 0,15 (guarnições até 0,194). Atravessa o eixo central; girar 90° para mudar direção.",
+    "triangulos": 60,
+    "bytes": 8744,
+    "materiais": 5,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      2.7,
+      0.194
+    ]
+  },
+  {
+    "arquivo": "pilar_premium.glb",
+    "categoria": "pilar",
+    "nivel": "premium",
+    "pivot": "centro da base no plano do piso (Y=0 no GLB)",
+    "ocupacao_referencia": "Visual: largura 0,53 tile; colisão vem do protótipo",
+    "nota": "Altura 2,72; pivot no centro do pilar. Não define quantos tiles devem ser bloqueados.",
+    "triangulos": 220,
+    "bytes": 17748,
+    "materiais": 5,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      0.53,
+      2.72,
+      0.53
+    ]
+  },
+  {
+    "arquivo": "luminaria_premium.glb",
+    "categoria": "luminaria",
+    "nivel": "premium",
+    "pivot": "centro do encaixe na parede (X/Y/Z locais=0)",
+    "ocupacao_referencia": "fixação de parede",
+    "nota": "Pivot no centro do ponto de encaixe na parede; instalar na altura desejada (não no chão). Material emissivo; nenhuma fonte de luz real embutida.",
+    "triangulos": 88,
+    "bytes": 6824,
+    "materiais": 2,
+    "texturas": 0,
+    "dimensoes_glb_X_Y_Z": [
+      0.95,
+      0.07,
+      0.0735
+    ]
+  }
+]

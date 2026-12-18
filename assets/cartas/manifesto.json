@@ -1,0 +1,436 @@
+[
+  {
+    "arquivo": "individuais/thaiti.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      0,
+      0,
+      257,
+      526
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/dalnes.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      257,
+      0,
+      514,
+      526
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/sr_rocha.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      514,
+      0,
+      765,
+      526
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/lorenso.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      765,
+      0,
+      1021,
+      526
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/alcantera.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      1021,
+      0,
+      1281,
+      526
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/valval.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      1281,
+      0,
+      1536,
+      526
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/lucao.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      0,
+      532,
+      287,
+      1008
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/mt.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      287,
+      532,
+      570,
+      1008
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/brocah.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      570,
+      532,
+      846,
+      1008
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/wal.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      846,
+      532,
+      1118,
+      1008
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/sr_batatas.png",
+    "lote": "lote_01.png",
+    "bbox": [
+      1118,
+      532,
+      1401,
+      1008
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/marcao.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      49,
+      0,
+      407,
+      504
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/gordao.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      407,
+      0,
+      765,
+      504
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "historico/sr_lima_historico.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      765,
+      0,
+      1123,
+      504
+    ],
+    "status": "histórico: não recrutável, retrato oficial substitui"
+  },
+  {
+    "arquivo": "individuais/denilson.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      1123,
+      0,
+      1485,
+      504
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/andilson.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      49,
+      505,
+      407,
+      1025
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/oster.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      407,
+      505,
+      765,
+      1025
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/ismael.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      765,
+      505,
+      1123,
+      1025
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/flaviao.png",
+    "lote": "lote_02.png",
+    "bbox": [
+      1123,
+      505,
+      1485,
+      1025
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/sr_cartoes.png",
+    "lote": "lote_03.png",
+    "bbox": [
+      120,
+      1,
+      747,
+      768
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/dedeia.png",
+    "lote": "lote_03.png",
+    "bbox": [
+      747,
+      1,
+      1412,
+      768
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/emirsu.png",
+    "lote": "lote_03.png",
+    "bbox": [
+      120,
+      769,
+      747,
+      1520
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/rosinha.png",
+    "lote": "lote_03.png",
+    "bbox": [
+      747,
+      769,
+      1412,
+      1520
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/evelin.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      31,
+      5,
+      365,
+      498
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/nadia.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      365,
+      5,
+      731,
+      498
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/naraia.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      731,
+      5,
+      1112,
+      498
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/kelycary.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      35,
+      505,
+      385,
+      969
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/ed_charles.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      385,
+      505,
+      738,
+      969
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/samira.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      738,
+      505,
+      1112,
+      969
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/grazy.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      39,
+      974,
+      393,
+      1484
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/sisney.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      393,
+      974,
+      739,
+      1484
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/debi.png",
+    "lote": "lote_04.png",
+    "bbox": [
+      739,
+      974,
+      1112,
+      1484
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/ingry.png",
+    "lote": "lote_05.png",
+    "bbox": [
+      25,
+      0,
+      483,
+      755
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/ronald.png",
+    "lote": "lote_05.png",
+    "bbox": [
+      483,
+      0,
+      923,
+      755
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/fran.png",
+    "lote": "lote_05.png",
+    "bbox": [
+      923,
+      0,
+      1386,
+      755
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/silva.png",
+    "lote": "lote_05.png",
+    "bbox": [
+      25,
+      756,
+      483,
+      1536
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/kelvinho.png",
+    "lote": "lote_05.png",
+    "bbox": [
+      483,
+      756,
+      923,
+      1536
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "individuais/eneah.png",
+    "lote": "lote_05.png",
+    "bbox": [
+      923,
+      756,
+      1386,
+      1536
+    ],
+    "status": "recorte sem alteração de pixels"
+  },
+  {
+    "arquivo": "eventos/supervisor.png",
+    "status": "arquivo original ZIP versão 1; evento, não recrutável"
+  },
+  {
+    "arquivo": "eventos/dono.png",
+    "status": "arquivo original ZIP versão 1; evento, não recrutável"
+  },
+  {
+    "arquivo": "eventos/treinador.png",
+    "status": "arquivo original ZIP versão 1; evento, não recrutável"
+  },
+  {
+    "arquivo": "sr_lima_oficial.png",
+    "status": "retrato aprovado; gerente fixo, não recrutável"
+  }
+]

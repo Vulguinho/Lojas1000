@@ -1,0 +1,227 @@
+[
+  {
+    "arquivo": "cama_simples.glb",
+    "categoria": "cama",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "2×3 (X×Z) em todos níveis, D-112/D-174",
+    "triangulos": 2792,
+    "bytes": 150776,
+    "materiais": 6,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.525,
+        0.0,
+        -1.1275
+      ],
+      "max": [
+        0.525,
+        0.8,
+        1.07
+      ]
+    },
+    "meshes": 6
+  },
+  {
+    "arquivo": "cama_comum.glb",
+    "categoria": "cama",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "2×3 (X×Z) em todos níveis, D-112/D-174",
+    "triangulos": 3168,
+    "bytes": 170452,
+    "materiais": 7,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.765,
+        0.0,
+        -1.2475
+      ],
+      "max": [
+        0.765,
+        0.88,
+        1.19
+      ]
+    },
+    "meshes": 7
+  },
+  {
+    "arquivo": "cama_premium.glb",
+    "categoria": "cama",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "2×3 (X×Z) em todos níveis, D-112/D-174",
+    "triangulos": 6844,
+    "bytes": 358292,
+    "materiais": 9,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.95,
+        0.0,
+        -1.4395
+      ],
+      "max": [
+        0.95,
+        1.06,
+        1.36
+      ]
+    },
+    "meshes": 9
+  },
+  {
+    "arquivo": "guarda_roupa_simples.glb",
+    "categoria": "guarda_roupa",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 572,
+    "bytes": 36188,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.67,
+        0.0,
+        -0.288
+      ],
+      "max": [
+        0.67,
+        1.67,
+        0.3885
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "guarda_roupa_comum.glb",
+    "categoria": "guarda_roupa",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 924,
+    "bytes": 58772,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.905,
+        0.0,
+        -0.343
+      ],
+      "max": [
+        0.905,
+        1.86,
+        0.4435
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "guarda_roupa_premium.glb",
+    "categoria": "guarda_roupa",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 836,
+    "bytes": 55944,
+    "materiais": 5,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.21,
+        0.0,
+        -0.383
+      ],
+      "max": [
+        1.21,
+        1.99,
+        0.4835
+      ]
+    },
+    "meshes": 5
+  },
+  {
+    "arquivo": "comoda_simples.glb",
+    "categoria": "comoda",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1104,
+    "bytes": 63764,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.548,
+        0.0,
+        -0.2875
+      ],
+      "max": [
+        0.548,
+        0.89,
+        0.3225
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "comoda_comum.glb",
+    "categoria": "comoda",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 1280,
+    "bytes": 75344,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.733,
+        0.0,
+        -0.3325
+      ],
+      "max": [
+        0.733,
+        1.02,
+        0.3675
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "comoda_premium.glb",
+    "categoria": "comoda",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "proposta visual; footprint comercial não definido",
+    "triangulos": 572,
+    "bytes": 35292,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.968,
+        0.0,
+        -0.3825
+      ],
+      "max": [
+        0.968,
+        1.06,
+        0.4175
+      ]
+    },
+    "meshes": 4
+  }
+]

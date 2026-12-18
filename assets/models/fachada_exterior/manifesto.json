@@ -1,0 +1,146 @@
+[
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/fachada_vitrine_simples.glb",
+    "categoria": "fachada",
+    "nivel": "simples",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      2.36,
+      0.225
+    ],
+    "triangulos": 308,
+    "bytes": 23376,
+    "nota": "Módulo de fechamento de 1 tile; não altera planta, janelas somente visuais."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/fachada_vitrine_comum.glb",
+    "categoria": "fachada",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      2.36,
+      0.225
+    ],
+    "triangulos": 352,
+    "bytes": 27148,
+    "nota": "Módulo de fechamento de 1 tile; não altera planta, janelas somente visuais."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/fachada_vitrine_premium.glb",
+    "categoria": "fachada",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      2.36,
+      0.725
+    ],
+    "triangulos": 396,
+    "bytes": 29276,
+    "nota": "Módulo de fechamento de 1 tile; não altera planta, janelas somente visuais."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/fachada_entrada.glb",
+    "categoria": "fachada",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.2,
+      2.34,
+      0.22
+    ],
+    "triangulos": 176,
+    "bytes": 13148,
+    "nota": "Vão aberto; colisão segue abertura existente."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/letreiro_lojas1000.glb",
+    "categoria": "fachada",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.94,
+      0.58,
+      0.123
+    ],
+    "triangulos": 2344,
+    "bytes": 95988,
+    "nota": "Proposta de letreiro original; fixar no centro do painel."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/calcada.glb",
+    "categoria": "exterior",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      0.128,
+      1.0
+    ],
+    "triangulos": 220,
+    "bytes": 15452,
+    "nota": "Superfície de caminhada Y≈0; decoração, não altera rotas."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/vaga_estacionamento.glb",
+    "categoria": "exterior",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      0.14,
+      1.85
+    ],
+    "triangulos": 176,
+    "bytes": 13668,
+    "nota": "Módulo visual, sem sistema de veículos."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/carro_exterior.glb",
+    "categoria": "exterior",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.737,
+      0.618,
+      1.192
+    ],
+    "triangulos": 788,
+    "bytes": 50296,
+    "nota": "Prop estático; variar material sem criar tráfego."
+  },
+  {
+    "kit": "fachada_exterior",
+    "arquivo": "modelos/jardineira_externa.glb",
+    "categoria": "exterior",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.0,
+      0.785,
+      0.4
+    ],
+    "triangulos": 1768,
+    "bytes": 55920,
+    "nota": ""
+  }
+]

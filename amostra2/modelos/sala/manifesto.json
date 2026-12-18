@@ -1,0 +1,227 @@
+[
+  {
+    "arquivo": "sofa_simples.glb",
+    "categoria": "sofa",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "3×2 (X×Z) em todos os níveis, D-226",
+    "triangulos": 2952,
+    "bytes": 150576,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.06,
+        0.0,
+        -0.535
+      ],
+      "max": [
+        1.06,
+        0.9031,
+        0.49
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "sofa_comum.glb",
+    "categoria": "sofa",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "3×2 (X×Z) em todos os níveis, D-226",
+    "triangulos": 3488,
+    "bytes": 180104,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.35,
+        0.0,
+        -0.535
+      ],
+      "max": [
+        1.35,
+        0.9031,
+        0.49
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "sofa_premium.glb",
+    "categoria": "sofa",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "3×2 (X×Z) em todos os níveis, D-226",
+    "triangulos": 4448,
+    "bytes": 228656,
+    "materiais": 5,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.4355,
+        0.0,
+        -0.535
+      ],
+      "max": [
+        1.4355,
+        0.9031,
+        0.93
+      ]
+    },
+    "meshes": 5
+  },
+  {
+    "arquivo": "rack_simples.glb",
+    "categoria": "rack",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "conceito visual; grade comercial não definida neste pack",
+    "triangulos": 704,
+    "bytes": 43368,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.86,
+        0.0,
+        -0.285
+      ],
+      "max": [
+        0.86,
+        0.55,
+        0.3345
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "rack_comum.glb",
+    "categoria": "rack",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "conceito visual; grade comercial não definida neste pack",
+    "triangulos": 704,
+    "bytes": 43328,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.125,
+        0.0,
+        -0.33
+      ],
+      "max": [
+        1.125,
+        0.61,
+        0.3795
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "rack_premium.glb",
+    "categoria": "rack",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "conceito visual; grade comercial não definida neste pack",
+    "triangulos": 880,
+    "bytes": 53504,
+    "materiais": 4,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.37,
+        0.0,
+        -0.36
+      ],
+      "max": [
+        1.37,
+        0.56,
+        0.4005
+      ]
+    },
+    "meshes": 4
+  },
+  {
+    "arquivo": "painel_tv_simples.glb",
+    "categoria": "painel_tv",
+    "nivel": "simples",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "conceito visual; grade e montagem comercial não definidas",
+    "triangulos": 352,
+    "bytes": 23348,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.86,
+        0.0,
+        -0.18
+      ],
+      "max": [
+        0.86,
+        1.48,
+        0.3493
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "painel_tv_comum.glb",
+    "categoria": "painel_tv",
+    "nivel": "comum",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "conceito visual; grade e montagem comercial não definidas",
+    "triangulos": 396,
+    "bytes": 27544,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.15,
+        0.0,
+        -0.18
+      ],
+      "max": [
+        1.15,
+        1.64,
+        0.3801
+      ]
+    },
+    "meshes": 3
+  },
+  {
+    "arquivo": "painel_tv_premium.glb",
+    "categoria": "painel_tv",
+    "nivel": "premium",
+    "frente_glb": "+Z",
+    "pivot": "centro da base Y=0",
+    "area_logica": "conceito visual; grade e montagem comercial não definidas",
+    "triangulos": 1056,
+    "bytes": 57500,
+    "materiais": 3,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -1.39,
+        0.0,
+        -0.18
+      ],
+      "max": [
+        1.39,
+        1.8,
+        0.434
+      ]
+    },
+    "meshes": 3
+  }
+]

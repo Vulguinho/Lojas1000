@@ -1,0 +1,167 @@
+{
+  "rig": "Kit08",
+  "front": "+Z",
+  "fps": 24,
+  "clips": [
+    {
+      "name": "talk",
+      "duration_s": 1.6,
+      "loop": true,
+      "actors": "vendedor, cliente",
+      "notes": "Gestos alternados discretos; diálogo não dispara resultados.",
+      "visual_prop": null
+    },
+    {
+      "name": "listen",
+      "duration_s": 2,
+      "loop": true,
+      "actors": "vendedor, cliente",
+      "notes": "Escuta com aceno leve.",
+      "visual_prop": null
+    },
+    {
+      "name": "point",
+      "duration_s": 1.35,
+      "loop": false,
+      "actors": "vendedor",
+      "notes": "Apontar para a exposição; orientar root externamente.",
+      "visual_prop": null
+    },
+    {
+      "name": "inspect",
+      "duration_s": 2.2,
+      "loop": true,
+      "actors": "cliente",
+      "notes": "Observar produto sem deslocar.",
+      "visual_prop": null
+    },
+    {
+      "name": "think",
+      "duration_s": 2,
+      "loop": true,
+      "actors": "cliente",
+      "notes": "Gesto de reflexão.",
+      "visual_prop": null
+    },
+    {
+      "name": "thank",
+      "duration_s": 1.2,
+      "loop": false,
+      "actors": "cliente",
+      "notes": "Agradecimento sem mudar aprovação.",
+      "visual_prop": null
+    },
+    {
+      "name": "happy",
+      "duration_s": 1.3,
+      "loop": false,
+      "actors": "cliente, vendedor",
+      "notes": "Reação corporal de satisfação. Sem salto.",
+      "visual_prop": null
+    },
+    {
+      "name": "disappointed",
+      "duration_s": 1.5,
+      "loop": false,
+      "actors": "cliente",
+      "notes": "Reação discreta, sem choro.",
+      "visual_prop": null
+    },
+    {
+      "name": "type",
+      "duration_s": 0.88,
+      "loop": true,
+      "actors": "caixa",
+      "notes": "Digitação sobre balcão; ajustar altura visual do teclado.",
+      "visual_prop": null
+    },
+    {
+      "name": "payment",
+      "duration_s": 1.35,
+      "loop": false,
+      "actors": "caixa",
+      "notes": "Receber/devolver item conforme ação de pagamento vigente; sem criar meios de pagamento.",
+      "visual_prop": null
+    },
+    {
+      "name": "pickup",
+      "duration_s": 1.2,
+      "loop": false,
+      "actors": "vendedor, auxiliar",
+      "notes": "Pegar caixa; acoplar visualmente somente quando estado lógico confirmar.",
+      "visual_prop": "box"
+    },
+    {
+      "name": "carry",
+      "duration_s": 1,
+      "loop": true,
+      "actors": "vendedor, auxiliar",
+      "notes": "Marcha com mãos estáveis; item ancorado externamente.",
+      "visual_prop": "box"
+    },
+    {
+      "name": "place",
+      "duration_s": 1.25,
+      "loop": false,
+      "actors": "vendedor, auxiliar",
+      "notes": "Depositar produto em altura média; não alterar estoque.",
+      "visual_prop": "box"
+    },
+    {
+      "name": "push_cart",
+      "duration_s": 1,
+      "loop": true,
+      "actors": "vendedor, auxiliar",
+      "notes": "Empurrar carrinho premium quando previsto pela lógica.",
+      "visual_prop": "cart"
+    },
+    {
+      "name": "sit",
+      "duration_s": 1,
+      "loop": false,
+      "actors": "funcionario",
+      "notes": "Transição para assento; pivot no centro do quadril em pé.",
+      "visual_prop": null
+    },
+    {
+      "name": "sit_idle",
+      "duration_s": 2,
+      "loop": true,
+      "actors": "funcionario",
+      "notes": "Descanso sentado, sem restaurar estamina por evento visual.",
+      "visual_prop": null
+    },
+    {
+      "name": "stand",
+      "duration_s": 1,
+      "loop": false,
+      "actors": "funcionario",
+      "notes": "Levantar do assento; reversão da pose sentada.",
+      "visual_prop": null
+    },
+    {
+      "name": "drink",
+      "duration_s": 1.8,
+      "loop": false,
+      "actors": "funcionario",
+      "notes": "Beber sentado; copo ancorado à mão direita.",
+      "visual_prop": "cup"
+    },
+    {
+      "name": "eat",
+      "duration_s": 2.2,
+      "loop": true,
+      "actors": "funcionario",
+      "notes": "Comer sentado; sem efeitos na simulação.",
+      "visual_prop": "food"
+    },
+    {
+      "name": "sit_talk",
+      "duration_s": 2,
+      "loop": true,
+      "actors": "funcionario",
+      "notes": "Conversa no intervalo.",
+      "visual_prop": null
+    }
+  ]
+}

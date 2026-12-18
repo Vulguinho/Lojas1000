@@ -1,0 +1,506 @@
+[
+  {
+    "arquivo": "vendedor_01.glb",
+    "categoria": "vendedor",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.0,
+      1.0,
+      1.02
+    ],
+    "cabelo": "curto",
+    "paleta": {
+      "skin": "D49A6B",
+      "hair": "39291F",
+      "shirt": "ED927E",
+      "pants": "30323B"
+    },
+    "triangulos": 6336,
+    "bytes": 260608,
+    "materiais": 10,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.266,
+        -0.0,
+        -0.162
+      ],
+      "max": [
+        0.266,
+        1.1939,
+        0.1805
+      ]
+    },
+    "meshes": 24,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "vendedor_02.glb",
+    "categoria": "vendedor",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      0.94,
+      1.0,
+      0.97
+    ],
+    "cabelo": "coque",
+    "paleta": {
+      "skin": "945A3E",
+      "hair": "28201F",
+      "shirt": "ED927E",
+      "pants": "30323B"
+    },
+    "triangulos": 6504,
+    "bytes": 265332,
+    "materiais": 10,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.25,
+        -0.0,
+        -0.213
+      ],
+      "max": [
+        0.25,
+        1.2237,
+        0.1805
+      ]
+    },
+    "meshes": 24,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "vendedor_03.glb",
+    "categoria": "vendedor",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.1,
+      1.0,
+      0.99
+    ],
+    "cabelo": "curto",
+    "paleta": {
+      "skin": "E8B38B",
+      "hair": "533628",
+      "shirt": "ED927E",
+      "pants": "30323B"
+    },
+    "triangulos": 6972,
+    "bytes": 281064,
+    "materiais": 11,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2926,
+        0.0,
+        -0.162
+      ],
+      "max": [
+        0.2926,
+        1.1588,
+        0.1805
+      ]
+    },
+    "meshes": 26,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "caixa_01.glb",
+    "categoria": "caixa",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      0.95,
+      1.0,
+      0.99
+    ],
+    "cabelo": "longo",
+    "paleta": {
+      "skin": "D19B70",
+      "hair": "292326",
+      "shirt": "292B30",
+      "pants": "34363C"
+    },
+    "triangulos": 5880,
+    "bytes": 238296,
+    "materiais": 10,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2522,
+        -0.0,
+        -0.163
+      ],
+      "max": [
+        0.2522,
+        1.1583,
+        0.1805
+      ]
+    },
+    "meshes": 26,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "caixa_02.glb",
+    "categoria": "caixa",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.06,
+      1.0,
+      1.0
+    ],
+    "cabelo": "crespo",
+    "paleta": {
+      "skin": "70482F",
+      "hair": "201D1C",
+      "shirt": "292B30",
+      "pants": "34363C"
+    },
+    "triangulos": 6852,
+    "bytes": 270244,
+    "materiais": 11,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2814,
+        0.0,
+        -0.162
+      ],
+      "max": [
+        0.2814,
+        1.1705,
+        0.1805
+      ]
+    },
+    "meshes": 27,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "auxiliar_01.glb",
+    "categoria": "auxiliar",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cabelo": "curto",
+    "paleta": {
+      "skin": "AA704D",
+      "hair": "302723",
+      "shirt": "3A5676",
+      "pants": "42464B"
+    },
+    "triangulos": 6024,
+    "bytes": 238120,
+    "materiais": 10,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2655,
+        0.0,
+        -0.162
+      ],
+      "max": [
+        0.2655,
+        1.1705,
+        0.1805
+      ]
+    },
+    "meshes": 24,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "cliente_01.glb",
+    "categoria": "cliente",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      0.94,
+      1.0,
+      1.02
+    ],
+    "cabelo": "longo",
+    "paleta": {
+      "skin": "E5B090",
+      "hair": "9C673D",
+      "shirt": "6C8B70",
+      "pants": "526681"
+    },
+    "triangulos": 5340,
+    "bytes": 208884,
+    "materiais": 9,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2496,
+        0.0,
+        -0.163
+      ],
+      "max": [
+        0.2496,
+        1.1934,
+        0.1805
+      ]
+    },
+    "meshes": 23,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "cliente_02.glb",
+    "categoria": "cliente",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.06,
+      1.0,
+      0.98
+    ],
+    "cabelo": "crespo",
+    "paleta": {
+      "skin": "65432E",
+      "hair": "211D20",
+      "shirt": "E3AF49",
+      "pants": "485B76"
+    },
+    "triangulos": 6180,
+    "bytes": 236536,
+    "materiais": 9,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2814,
+        0.0,
+        -0.162
+      ],
+      "max": [
+        0.2814,
+        1.1471,
+        0.1805
+      ]
+    },
+    "meshes": 23,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "cliente_idoso.glb",
+    "categoria": "cliente",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.02,
+      1.0,
+      0.96
+    ],
+    "cabelo": "recuado",
+    "paleta": {
+      "skin": "D9AB87",
+      "hair": "A5A1A0",
+      "shirt": "6C718D",
+      "pants": "585353"
+    },
+    "triangulos": 5400,
+    "bytes": 213944,
+    "materiais": 10,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2708,
+        -0.0,
+        -0.155
+      ],
+      "max": [
+        0.2708,
+        1.1069,
+        0.1805
+      ]
+    },
+    "meshes": 25,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "crianca_01.glb",
+    "categoria": "crianca",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 0.7,
+    "crianca": true,
+    "escala_corpo": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cabelo": "curto",
+    "paleta": {
+      "skin": "BC8057",
+      "hair": "382622",
+      "shirt": "3C94B8",
+      "pants": "364C71"
+    },
+    "triangulos": 5700,
+    "bytes": 221956,
+    "materiais": 9,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.1858,
+        -0.0,
+        -0.1134
+      ],
+      "max": [
+        0.1858,
+        0.8193,
+        0.1264
+      ]
+    },
+    "meshes": 23,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "crianca_02.glb",
+    "categoria": "crianca",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 0.7,
+    "crianca": true,
+    "escala_corpo": [
+      0.95,
+      1.0,
+      0.96
+    ],
+    "cabelo": "coque",
+    "paleta": {
+      "skin": "744D3A",
+      "hair": "262021",
+      "shirt": "C56881",
+      "pants": "565477"
+    },
+    "triangulos": 5868,
+    "bytes": 225504,
+    "materiais": 9,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.1766,
+        0.0,
+        -0.1491
+      ],
+      "max": [
+        0.1766,
+        0.8477,
+        0.1264
+      ]
+    },
+    "meshes": 23,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "cliente_vip.glb",
+    "categoria": "cliente",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      0.97,
+      1.0,
+      1.0
+    ],
+    "cabelo": "longo",
+    "paleta": {
+      "skin": "BA845D",
+      "hair": "201C22",
+      "shirt": "9B56A0",
+      "pants": "E5B95A"
+    },
+    "triangulos": 5808,
+    "bytes": 223740,
+    "materiais": 10,
+    "texturas": 0,
+    "bounds_glb": {
+      "min": [
+        -0.2575,
+        0.0,
+        -0.163
+      ],
+      "max": [
+        0.2575,
+        1.17,
+        0.1805
+      ]
+    },
+    "meshes": 24,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  }
+]

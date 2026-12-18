@@ -1,0 +1,17 @@
+# Lojas 1000 — Kit 3D 08 | Personagens modulares
+
+12 presets originais inspirados em AR-013 e no ADD: 3 vendedores com camisa salmão/gravata azul, 2 caixas com polo preta e detalhes salmão, 1 auxiliar com uniforme azul provisório, 4 clientes adultos (inclui idoso e look extravagante ilustrativo), 2 crianças. As fisionomias genéricas não substituem os retratos pixel art dos funcionários. Sr. Lima oficial fica preservado; não está neste kit genérico.
+
+## Rig e compatibilidade
+- GLB 2.0, Y para cima e frente +Z (corresponde a `atan2(dx,dy)` do protótipo). Origem centro ao nível do chão. Os adultos possuem altura aproximada 1,1–1,25 tiles e crianças circa 0,8 tile, sem alterar colisão, rotas, posição do balão, estados de cliente, parâmetros da câmera ou comportamento.
+- Rig **rígido hierárquico por juntas**, não armature com skin/deformação contínua. Peças com cantos arredondados e articulação por pivôs. `character_root` recebe a transformação de posição/rotação externa, `motion_root` recebe apenas bob vertical. Juntas iguais por arquivo: `hips`, `torso`, `head_socket`, `hair_socket`, `accessory_socket`, `upper_arm_L/R`, `forearm_L/R`, `hand_L/R`, `thigh_L/R`, `shin_L/R`, `foot_L/R`. Juntas são nós glTF comuns.
+- Cada GLB contém clips `idle` e `walk` de ~1 segundo, in-place, não substituem movimentação lógica. Animar com mixer por instância, manter a lógica vigente de caminhada e parada. Não há animação de negociação, caixa, levantar produto ou sentar neste pack; elaborar depois de validar a base.
+- Materiais canônicos `skin`, `hair`, `shirt`, `pants`, `shoe`, `accent`, etc. Paleta em `paletas.json`. Clonar materiais por combinação; cachear geometrias e materiais de paletas iguais. Não multiplicar assets por pessoa.
+- Adultos têm sockets com mesma coordenada local para cabeça/cabelo/acessórios; trocar filhos mesh entre sockets correspondentes preservando suas transforms locais. A cabeça/cabelo do corpo infantil pode requerer ajuste, usar seus próprios presets. L/R são lados anatômicos. Os presets têm modestas variações de escala no root; a criança já vem com escala 0,7 e cabeça proporcionalmente maior. Evitar escala infantil duplicada. Módulos não são arquivos soltos, são nós intercambiáveis nos GLBs. Selecionar um preset e variar material/cabelo; não importar todos os personagens de demonstração no jogo.
+- O aspecto VIP (roupa colorida/óculos escuros) é somente referência visual: nunca inferir renda, chance de compra ou qualquer atributo de aparência. Preservar o sistema comercial.
+- Auxiliar azul é uma proposta artística, não especificação nova do GDD. Não criar mecânicas nem alterar o Sr. Lima, os retratos ou a funcionária de limpeza.
+- **Desempenho:** modelos de detalhe de perto (LOD0), com malhas por material e junta; não afirmar que centenas simultâneos são leves. Para zoom distante, manter os bonecos simplificados atuais como fallback/LOD, agrupar paletas, frustum culling e limitar mixers fora da tela. Avaliar draw calls e FPS em dispositivos móveis antes de migrar todos os NPCs. O pack não inclui implementação de LOD automático.
+- Fonte Blender editável, prévias dos próprios modelos. As versões de rosto/cabelo são genéricas; sua aparência pode ser refinada após teste ingame.
+
+## Validação
+Reimportação Blender 4.3, verificação de malhas/pivôs/limites, 12 hierarquias e 24 clips; rotação das coxas reimportadas testada. Ainda não validado no motor do jogo. Reproduzir: `blender -b -P gerar_kit.py`, `python validar_glb.py`, `blender -b --python-exit-code 1 -P testar_importacao.py`.

@@ -1,0 +1,44 @@
+[
+  {
+    "arquivo": "sr_lima_3d.glb",
+    "categoria": "gerente",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cabelo": "lima",
+    "paleta": {
+      "skin": "B8753F",
+      "hair": "252222",
+      "shirt": "85BAEF",
+      "pants": "303239"
+    }
+  },
+  {
+    "arquivo": "funcionaria_limpeza.glb",
+    "categoria": "limpeza",
+    "frente_glb": "+Z",
+    "pivot": "centro base Y=0",
+    "rig": "rígido hierárquico",
+    "escala_raiz": 1.0,
+    "crianca": false,
+    "escala_corpo": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cabelo": "coque",
+    "paleta": {
+      "skin": "956449",
+      "hair": "262223",
+      "shirt": "2863A0",
+      "pants": "353945"
+    }
+  }
+]

@@ -1,0 +1,626 @@
+[
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/planta_simples.glb",
+    "categoria": "planta",
+    "nivel": "simples",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.43,
+      0.827,
+      0.372
+    ],
+    "triangulos": 1776,
+    "bytes": 71828,
+    "nota": "Categoria visual candidata; não ativa pontuação automaticamente."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/tapete_decorativo_simples.glb",
+    "categoria": "tapete",
+    "nivel": "simples",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.85,
+      0.038,
+      0.58
+    ],
+    "triangulos": 220,
+    "bytes": 16468,
+    "nota": "Não substitui tapete vermelho fixo."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/quadro_simples.glb",
+    "categoria": "quadro",
+    "nivel": "simples",
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.65,
+      0.44,
+      0.083
+    ],
+    "triangulos": 220,
+    "bytes": 18632,
+    "nota": "Ancoragem na parede."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/luz_decorativa_simples.glb",
+    "categoria": "luz_decorativa",
+    "nivel": "simples",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.36,
+      1.0,
+      0.36
+    ],
+    "triangulos": 332,
+    "bytes": 17680,
+    "nota": "Sem fonte de luz dinâmica embutida."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/adorno_simples.glb",
+    "categoria": "adorno",
+    "nivel": "simples",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.31,
+      0.396,
+      0.27
+    ],
+    "triangulos": 548,
+    "bytes": 20944,
+    "nota": "Objeto decorativo candidato; não cria elegibilidade."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/planta_comum.glb",
+    "categoria": "planta",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.479,
+      0.908,
+      0.422
+    ],
+    "triangulos": 2460,
+    "bytes": 96224,
+    "nota": "Categoria visual candidata; não ativa pontuação automaticamente."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/tapete_decorativo_comum.glb",
+    "categoria": "tapete",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.85,
+      0.038,
+      0.58
+    ],
+    "triangulos": 220,
+    "bytes": 16492,
+    "nota": "Não substitui tapete vermelho fixo."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/quadro_comum.glb",
+    "categoria": "quadro",
+    "nivel": "comum",
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.65,
+      0.44,
+      0.083
+    ],
+    "triangulos": 220,
+    "bytes": 18624,
+    "nota": "Ancoragem na parede."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/luz_decorativa_comum.glb",
+    "categoria": "luz_decorativa",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.36,
+      1.0,
+      0.36
+    ],
+    "triangulos": 332,
+    "bytes": 17672,
+    "nota": "Sem fonte de luz dinâmica embutida."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/adorno_comum.glb",
+    "categoria": "adorno",
+    "nivel": "comum",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.31,
+      0.396,
+      0.27
+    ],
+    "triangulos": 548,
+    "bytes": 19800,
+    "nota": "Objeto decorativo candidato; não cria elegibilidade."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/planta_premium.glb",
+    "categoria": "planta",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.529,
+      0.988,
+      0.471
+    ],
+    "triangulos": 3144,
+    "bytes": 120620,
+    "nota": "Categoria visual candidata; não ativa pontuação automaticamente."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/tapete_decorativo_premium.glb",
+    "categoria": "tapete",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.85,
+      0.038,
+      0.58
+    ],
+    "triangulos": 220,
+    "bytes": 16500,
+    "nota": "Não substitui tapete vermelho fixo."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/quadro_premium.glb",
+    "categoria": "quadro",
+    "nivel": "premium",
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.65,
+      0.44,
+      0.083
+    ],
+    "triangulos": 220,
+    "bytes": 18636,
+    "nota": "Ancoragem na parede."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/luz_decorativa_premium.glb",
+    "categoria": "luz_decorativa",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.36,
+      1.0,
+      0.36
+    ],
+    "triangulos": 332,
+    "bytes": 17664,
+    "nota": "Sem fonte de luz dinâmica embutida."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/adorno_premium.glb",
+    "categoria": "adorno",
+    "nivel": "premium",
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.31,
+      0.396,
+      0.27
+    ],
+    "triangulos": 548,
+    "bytes": 20944,
+    "nota": "Objeto decorativo candidato; não cria elegibilidade."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/lixeira_reciclavel.glb",
+    "categoria": "ambientacao",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.575,
+      0.657,
+      0.315
+    ],
+    "triangulos": 264,
+    "bytes": 19160,
+    "nota": "Item de cenário, elegibilidade a definir."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/relogio_parede.glb",
+    "categoria": "ambientacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.5,
+      0.5,
+      0.095
+    ],
+    "triangulos": 1088,
+    "bytes": 66320,
+    "nota": "Relógio decorativo: ponteiros estáticos; não indica hora de jogo."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/ventilador_mesa.glb",
+    "categoria": "ambientacao",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.48,
+      0.66,
+      0.28
+    ],
+    "triangulos": 1972,
+    "bytes": 92100,
+    "nota": ""
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/ar_condicionado_parede.glb",
+    "categoria": "ambientacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.85,
+      0.29,
+      0.214
+    ],
+    "triangulos": 264,
+    "bytes": 20920,
+    "nota": "Sem bônus funcional implícito."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/extintor.glb",
+    "categoria": "ambientacao",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.292,
+      0.567,
+      0.235
+    ],
+    "triangulos": 436,
+    "bytes": 24400,
+    "nota": ""
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/carrinho_limpeza.glb",
+    "categoria": "limpeza",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.43,
+      1.022,
+      0.69
+    ],
+    "triangulos": 656,
+    "bytes": 42836,
+    "nota": "Adereço cosmético sem mecânica de sujeira."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/mop.glb",
+    "categoria": "limpeza",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.25,
+      0.855,
+      0.09
+    ],
+    "triangulos": 148,
+    "bytes": 11752,
+    "nota": "Pivot no chão para posicionar via mão; adereço cosmético."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/bexiga_azul.glb",
+    "categoria": "liquidacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.22,
+      0.78,
+      0.22
+    ],
+    "triangulos": 396,
+    "bytes": 15172,
+    "nota": "Pivot na amarração no produto; não ocupa chão."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/bexiga_laranja.glb",
+    "categoria": "liquidacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.22,
+      0.78,
+      0.22
+    ],
+    "triangulos": 396,
+    "bytes": 15180,
+    "nota": "Pivot na amarração no produto; não ocupa chão."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/bexiga_branco.glb",
+    "categoria": "liquidacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.22,
+      0.78,
+      0.22
+    ],
+    "triangulos": 396,
+    "bytes": 15176,
+    "nota": "Pivot na amarração no produto; não ocupa chão."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/bexigas_trio.glb",
+    "categoria": "liquidacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.48,
+      0.932,
+      0.32
+    ],
+    "triangulos": 1188,
+    "bytes": 43036,
+    "nota": "Pivot amarração; retirar ao encerrar lote."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/arco_baloes.glb",
+    "categoria": "evento",
+    "nivel": null,
+    "pivot": "chao",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.76,
+      1.285,
+      0.3
+    ],
+    "triangulos": 3064,
+    "bytes": 96932,
+    "nota": "Temporário; não pontua decoração."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_promocao.glb",
+    "categoria": "evento",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      0.63,
+      0.29,
+      0.064
+    ],
+    "triangulos": 1000,
+    "bytes": 44080,
+    "nota": "Sem preço fixo."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_sala.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 680,
+    "bytes": 31628,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_quarto.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1724,
+    "bytes": 71696,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_cozinha.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1024,
+    "bytes": 45288,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_tv_audio.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1160,
+    "bytes": 51004,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_linha_branca.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1560,
+    "bytes": 66184,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_portateis.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1724,
+    "bytes": 72660,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_guarda_roupas.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 3312,
+    "bytes": 133024,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_mesas_cadeiras.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 2852,
+    "bytes": 115928,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_caixas.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1104,
+    "bytes": 48136,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_refeitorio.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1796,
+    "bytes": 75496,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  },
+  {
+    "kit": "decoracao_promocoes",
+    "arquivo": "modelos/placa_estoque.glb",
+    "categoria": "sinalizacao",
+    "nivel": null,
+    "pivot": "ancora",
+    "frente_glb": "+Z",
+    "dimensoes_XYZ": [
+      1.05,
+      0.27,
+      0.107
+    ],
+    "triangulos": 1876,
+    "bytes": 77796,
+    "nota": "Fixar em altura/parede definida; texto não cria departamento."
+  }
+]
