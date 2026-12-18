@@ -3,7 +3,7 @@ async () => {
  const T=await import('./js3d/vendor/three.module.min.js');
  const render=renderer.render.bind(renderer);
  renderer.render=(s,c)=>{s.updateMatrixWorld();c.updateMatrixWorld();};
- __definirZoom(1);
+ __definirZoom(0);
  __panCamera.set(2,0,-4);
  const frames=n=>{for(let i=0;i<n;i++)passo();};
  frames(60);

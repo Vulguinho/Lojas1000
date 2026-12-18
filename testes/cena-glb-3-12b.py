@@ -31,7 +31,7 @@ def abrir(browser, servidor, w, h, bloquear=()):
     p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
     p.add_init_script("let seed=320915;Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}")
     if bloquear: p.route(lambda u: any(f'/modelos/{k}/' in u for k in bloquear) and u.endswith('.glb'), lambda r: r.abort())
-    p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
+    p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial&inicio=superior')
     p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"', polling=250)
     p.evaluate('()=>{for(let i=0;i<5;i++)passo()}')
     ok(p.evaluate(teste) == 'ok', 'preparação')

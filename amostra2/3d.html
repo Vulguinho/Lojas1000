@@ -145,13 +145,17 @@ const alvo = new THREE.Vector3(centroTerreoX, ALTURA_PAV / 2, centroTerreoZ);
 // ---------- câmera: mesmos valores de enquadramento já aprovados no Estudo 3D (escala0/raio/corte
 // não vêm de config.js — são só composição 3D); o RANGE de zoom em si (zoomMin/zoomMax) vem direto
 // de CFG.NIVEIS, o dado oficial ----------
-const ESCALA_CAMERA = 18, LIMITE_TERREO = 1.25;
+// [3.12] jogo horizontal: câmera padrão ~40% mais próxima (18 → 18/1,4) e zoom máximo maior (fator 2 → 3)
+const ESCALA_CAMERA = 18 / 1.4;
+const LIMITE_TERREO = 1.25;
 // [3.11c] D-647: zoom máximo de aproximação = 2× o anterior (referência TESTE). ZOOM_MAX_ANTERIOR (config.js)
 // continua sendo a base do botão Térreo e do tamanho dos botões flutuantes (não crescem além do máximo antigo).
-const ZOOM_MAX_ANTERIOR = CFG.NIVEIS[1], FATOR_ZOOM_MAX = 2, ZOOM_MAX_3D = ZOOM_MAX_ANTERIOR * FATOR_ZOOM_MAX;
+const ZOOM_MAX_ANTERIOR = CFG.NIVEIS[1], FATOR_ZOOM_MAX = 3, ZOOM_MAX_3D = ZOOM_MAX_ANTERIOR * FATOR_ZOOM_MAX;
+// [3.12] a partida normal abre no térreo (mesmo zoom do botão Térreo); laboratório/testes antigos continuam no superior
+const INICIA_NO_TERREO = !['debug', 'semequipeinicial', 'inicio=superior'].some(k => k.includes('=') ? new URLSearchParams(location.search).get('inicio') === 'superior' : new URLSearchParams(location.search).has(k));
 const { cam, estado: camEstado, atualizar: projetarCamera } = criarCamera(
   window.innerWidth / window.innerHeight, alvo,
-  { escala0: ESCALA_CAMERA, raio: 42, corte: 220, zoomMin: CFG.NIVEIS[0], zoomMax: ZOOM_MAX_3D, zoomInicial: CFG.NIVEIS[0], azimuteInicialGraus: 35 }
+  { escala0: ESCALA_CAMERA, raio: 42, corte: 220, zoomMin: CFG.NIVEIS[0] / 1.4, zoomMax: ZOOM_MAX_3D, zoomInicial: INICIA_NO_TERREO ? 1.7 : CFG.NIVEIS[0], /* zoomMin/1,4: "Ver loja" ainda mostra a planta inteira; o padrão (zoom 1) fica 40% mais perto */ azimuteInicialGraus: 35 }
 );
 
 // ---------- zoom magnético: todos os parâmetros do "ímã" em si vêm direto de config.js (mesma
@@ -162,7 +166,8 @@ const { cam, estado: camEstado, atualizar: projetarCamera } = criarCamera(
 // Navegação normal: o superior aproxima até 1,85×; somente depois ocorre a
 // transição para o térreo. Ao afastar, o térreo permanece até 1,25×.
 const desenharLoja = criarFundoTerreo(renderer, scene, cam, grupoTerreo, pisos);
-const DESCE_INI_3D = 1.85, DESCE_FIM_3D = 2.10;
+// [3.12] com a câmera 40% mais próxima, a descida ao térreo acontece em zoom menor (mesmo enquadramento de antes)
+const DESCE_INI_3D = 1.45, DESCE_FIM_3D = 1.60, ZOOM_TERREO = 1.7;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
   desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
@@ -375,7 +380,7 @@ const construcao = criarConstrucao({
     funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); movCli.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
 });
-const zoomDoPavimento = nome => nome === 'terreo' ? DESCE_FIM_3D + (ZOOM_MAX_ANTERIOR - DESCE_FIM_3D) * 0.6 : camEstado.zoomMin;
+const zoomDoPavimento = nome => nome === 'terreo' ? ZOOM_TERREO : camEstado.zoomMin;
 
 // ---------- gestos: 1 dedo gira a câmera livremente (fora da construção) ou arrasta o móvel em
 // construção; 2 dedos em pinça sempre fazem zoom (igual ao Estudo 3D aprovado). Prioridade testada
@@ -1135,7 +1140,7 @@ if (MODO_DEBUG) {
   painel.innerHTML = '<div id="leitura">carregando…</div><div class="grupo" id="pavimentos"></div>';
   document.getElementById('app').appendChild(painel);
   leituraEl = painel.querySelector('#leitura');
-  const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: DESCE_FIM_3D + (ZOOM_MAX_ANTERIOR - DESCE_FIM_3D) * 0.6 }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
+  const BOTAO_PAV = { terreo: { rotulo: 'Térreo', zoomAlvo: ZOOM_TERREO }, superior: { rotulo: 'Superior', zoomAlvo: camEstado.zoomMin } };
   const bCat = document.createElement('button');
   bCat.textContent = 'Catálogo (M3.1)';
   bCat.addEventListener('click', () => catalogoUI.alternar(bCat));

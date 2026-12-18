@@ -30,7 +30,7 @@
  // prévia (sem confirmar): inicia a construção pelo fluxo real, gira e posiciona
  q.previa=(produtoId,x,y,rot,pav)=>{
   if(C.ativo)C.cancelar();
-  __definirZoom(pav==='superior'?1:2.35);__panCamera?.set?.(0,0,0);frames(50);
+  __definirZoom(pav==='superior'?0:2.35);__panCamera?.set?.(0,0,0);frames(50);
   const r=definicaoParaProduto(produtoId,'simples');ck(r.ok,'def '+produtoId);
   __iniciarConstrucao(r.def);
   ck(C.ativo&&C.pisoAtivoNome===pav,'piso ativo '+C.pisoAtivoNome+' esperado '+pav);
@@ -48,7 +48,7 @@
  q.editar=(objetoId,x,y,rot,pav)=>{
   if(C.ativo)C.cancelar();
   const entrada=__pisosRef[pav].objetos.find(o=>o.objetoId===objetoId);ck(entrada,'entrada '+objetoId);
-  __definirZoom(pav==='superior'?1:2.35);frames(50);
+  __definirZoom(pav==='superior'?0:2.35);frames(50);
   const reg=lojaConstruida.obter(objetoId);
   ck(C.editar(entrada,pav,entrada.def,reg?reg.rotacaoGraus:0),'iniciou edição');
   for(let i=0;(C.rotacaoGraus??0)!==rot&&i<4;i++)C.girar();

@@ -78,11 +78,11 @@ window.__T = {
     return 'ok';
   },
   // 4) no jogo real: funcionários carregam o GLB, LOD por zoom, bloco vira fallback/hitbox, seleção, marcador, rotação +Z
-  async jogo(zoom = 3.2) {
+  async jogo(zoom = 2.3) {
     const A = __amostra2_3d, f = A.func3d; const T = await THREE_();
     await f.personagens.precarregar(); frames(5);
     const info = () => f.ids().map(id => { const o = f.objeto(id), h = o.userData.glb; return { id, modelo: o.userData.modeloGLB, modo: h.modo, px: Math.round(h.px), andar: f.andarDe(id) }; });
-    __definirZoom(1); frames(30); const longe = info();
+    __definirZoom(0); frames(30); const longe = info();
     const pxMin = f.personagens.configuracao.pxMin;
     ck(longe.every(x => x.modo === 'bloco' || x.px >= pxMin * 0.8), 'zoom afastado: GLB só se ≥ pxMin ' + JSON.stringify(longe));
     __definirZoom(zoom); frames(30); const perto = info();

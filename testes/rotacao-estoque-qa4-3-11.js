@@ -260,10 +260,10 @@
  // toque na sala do estoque (pavimento superior): o .py dá toques reais (touchscreen) nos pontos devolvidos aqui
  const pontoTela=(g,x,y,z)=>{const rect=renderer.domElement.getBoundingClientRect();const p=g.localToWorld(new S.T.Vector3(x,y,z)).project(cam);return {cx:rect.left+(p.x+1)/2*rect.width,cy:rect.top+(1-p.y)/2*rect.height,w:rect.width,h:rect.height};};
  api.pontosSala=()=>{
-  __definirZoom(1);frames(60);cam.updateMatrixWorld();
+  __definirZoom(0);frames(60);cam.updateMatrixWorld();
   const a=__amostra2_3d.dados.superior.estoque,g=grupoDe('superior');ck(g.visible,'pavimento superior visível');
   const r=[];
-  for(const fx of [0.5,0.3,0.7])for(const fz of [0.5,0.3,0.7])for(const hy of [4,4.5,5.5]){const q=pontoTela(g,a.x+a.w*fx,hy,a.y+a.h*fz);if(q.cx>0&&q.cx<q.w&&q.cy>0&&q.cy<q.h)r.push([q.cx,q.cy]);}
+  for(const fx of [0.5,0.3,0.7])for(const fz of [0.5,0.3,0.7])for(const hy of [4,4.5,5.5]){const q=pontoTela(g,a.x+a.w*fx,hy,a.y+a.h*fz);if(q.cx>0&&q.cx<q.w&&q.cy>0&&q.cy<q.h&&document.elementFromPoint(q.cx,q.cy)?.tagName==='CANVAS')r.push([q.cx,q.cy]);}
   return r;
  };
  api.pontoFora=()=>{
@@ -286,7 +286,7 @@
   const ps=Object.values(S.posRot);const mx=ps.reduce((s,p)=>s+p.x,0)/ps.length,mz=ps.reduce((s,p)=>s+p.y,0)/ps.length;
   __panCamera.x=mx-(base.x+base.w/2);__panCamera.z=mz-(base.y+base.h/2);frames(40);
  };
- api.camSuperior=()=>{__definirZoom(1);__panCamera.set(0,0,0);frames(60);};
+ api.camSuperior=()=>{__definirZoom(0);__panCamera.set(0,0,0);frames(60);};
  api.render=on=>{if(on){renderer.render=renderOriginal;frames(3);}else neutralizar();};
  api.estado=()=>({estagios:Object.fromEntries((S.todas||[]).map(id=>[id,EV.estagio(id)]))});
  window.__qa=api;

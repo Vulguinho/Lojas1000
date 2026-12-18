@@ -15,7 +15,7 @@ class Handler(SimpleHTTPRequestHandler):
 arquivo = Path(__file__).resolve()
 RES = [(844,390),(640,360),(932,430),(740,360),(1280,800),(1024,768),(1180,820)]
 PONTOS = """async () => { const T = await import('./js3d/vendor/three.module.min.js'); const {cenaLoja, cam, renderer} = __amostra2_3d;
-  __definirZoom(1); for (let i = 0; i < 60; i++) passo(); cam.updateMatrixWorld();
+  __definirZoom(0); for (let i = 0; i < 60; i++) passo(); cam.updateMatrixWorld();
   const a = __amostra2_3d.dados.superior.estoque, g = cenaLoja.grupoSuperior, rect = renderer.domElement.getBoundingClientRect(), r = [];
   for (const fx of [0.5, 0.3, 0.7]) for (const fz of [0.5, 0.3, 0.7]) for (const hy of [4, 4.5, 5.5]) {
     const p = g.localToWorld(new T.Vector3(a.x + a.w * fx, hy, a.y + a.h * fz)).project(cam);
@@ -31,7 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         erros = []
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
-        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
+        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial&inicio=superior')
         p.wait_for_function('typeof __amostra2_3d!=="undefined" && typeof passo==="function"')
         p.evaluate('()=>{for(let i=0;i<5;i++)passo()}')
         pts = p.evaluate(PONTOS); assert pts

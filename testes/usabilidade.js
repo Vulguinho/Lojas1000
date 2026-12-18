@@ -25,7 +25,7 @@ async () => {
   },
   mover(){this.terreo(2.1);M.ordenar(1,{x:9,y:11,pav:'terreo'});frames(18);},
   sobrepostos(){this.terreo(1.4);v2.posicao={x:7.1,y:11.5};v2.tile={x:7,y:11};func3d.aplicar(F.ocupantes());this.idAtual=2;},
-  superior(z=1){this.idAtual='operadora-fixa-1';__panCamera.set(2,0,-4);__definirZoom(1);frames(45);__definirZoom(z);frames(45);},
+  superior(z=1){this.idAtual='operadora-fixa-1';__panCamera.set(2,0,-4);__definirZoom(0);frames(45);__definirZoom(z);frames(45);},
   admin(margem=false){
    const obj=cenaLoja.grupoSuperior.getObjectByName('registradora-administrativa');
    if(margem){const r=retanguloProjetado(obj,cam,innerWidth,innerHeight);return[r.x1+7,r.cy];}

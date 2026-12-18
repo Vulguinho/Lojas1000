@@ -83,7 +83,7 @@ async () => {
 
   // Operacional real, seleção e dados de Agilidade.
   __amostra2_3d.func3d.aplicar(F.ocupantes());
-  __definirZoom(1);for(let i=0;i<24;i++)passo();
+  __definirZoom(0);for(let i=0;i<24;i++)passo();
   const obj=__amostra2_3d.func3d.objeto(inicial.contratadoId);
   check(!!obj,'modelo');
   __modoFuncionariosRef.selecionar?.(inicial.contratadoId);

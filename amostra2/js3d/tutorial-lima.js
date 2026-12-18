@@ -30,6 +30,7 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
   function permitido(alvo) {
     if (!alvo || !(alvo instanceof Element)) return true;
     if (el && el.contains(alvo)) return true;
+    if (alvo.closest?.('#modoFuncionarioFechar, #modoFuncionarioBarra, #modoFuncionarioPainel')) return true; // sair/trocar do modo funcionário nunca fica preso no tutorial
     if (alvo.closest?.('#avisoOrientacao, .ao-raiz')) return true; // aviso de girar o aparelho tem prioridade própria
     if ([...marcados, ...alvosDestaque()].some(n => n === alvo || n.contains(alvo))) { queueMicrotask?.(destacar); return true; } // o destacado (inclusive o recém-aparecido) é sempre tocável
     const p = passo(), lista = p?.permitir ?? [];

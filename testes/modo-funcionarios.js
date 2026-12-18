@@ -83,7 +83,7 @@ async () => {
     },
     async negociar(){
 
-      __definirZoom(1); frames(80);
+      __definirZoom(0); frames(80);
       const {definicaoParaProduto} = await import('./js3d/construcao-catalogo.js');
       C.iniciar(definicaoParaProduto('sofa','simples').def);
       const g = __amostra2_3d.cenaLoja.grupoSuperior;

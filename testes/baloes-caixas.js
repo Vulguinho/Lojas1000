@@ -7,7 +7,7 @@ async () => {
  const frames=n=>{for(let i=0;i<n;i++)passo();};
  for(let i=2;i<=4;i++){g.desbloquearTeste('caixa-'+i);g.definirAtivo('caixa-'+i,true);}
  F.revalidar();__amostra2_3d.func3d.aplicar(F.ocupantes());
- __definirZoom(1);frames(40);
+ __definirZoom(0);frames(40);
  for(let i=0;i<8;i++){
   ck(C.criar().ok,'criar');
   const c=C.ocupantesRef().at(-1);
@@ -60,7 +60,7 @@ async () => {
  let visivel=false;
  __amostra2_3d.scene.traverseVisible(obj=>{if(obj.userData.interacaoCaixa)visivel=true;});
  ck(!visivel,'balões do outro andar');
- __definirZoom(1);for(let i=0;i<45;i++){frames(1);conferir();}
+ __definirZoom(0);for(let i=0;i<45;i++){frames(1);conferir();}
  for(const angulo of [0,90,180,270]){
   __girarPara(angulo);
   for(let i=0;i<10;i++){frames(1);conferir();}

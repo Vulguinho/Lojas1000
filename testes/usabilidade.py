@@ -22,16 +22,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         p.on('pageerror', lambda e: erros.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
         p.add_init_script("const real=Math.random;Math.random=()=>window.sorteios?.length ? sorteios.shift() : real()")
-        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial')
+        p.goto(f'http://127.0.0.1:{servidor.server_port}/amostra2/3d.html?semtutorial&inicio=superior')
         p.evaluate(teste)
         def tocar_funcionario(tipo):
             x,y=p.evaluate('tipo=>tUI.ponto(tipo)',tipo)
             assert 0<x<w and 0<y<h,(tipo,x,y,w,h)
             p.touchscreen.tap(x,y)
-            assert p.evaluate('__modoFuncionariosRef.estado().contratadoId')==p.evaluate('tUI.idAtual')
+            assert p.evaluate('__modoFuncionariosRef.estado().contratadoId')==p.evaluate('tUI.idAtual'),(tipo,x,y,w,h,p.evaluate('__zoomMag.zoom'))
             p.locator('#modoFuncionarioFechar').tap()
             p.evaluate('tUI.frames(45)')
-        for zoom in [1.4,2.1,2.6]:
+        for zoom in [1.3,1.5,1.9]:
             p.evaluate('z=>tUI.terreo(z)',zoom)
             for parte in ['cabeca','corpo','pes','margem']:
                 tocar_funcionario(parte)
@@ -39,7 +39,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         tocar_funcionario('cabeca')
         p.evaluate('tUI.sobrepostos()')
         tocar_funcionario('corpo')
-        for zoom in [1,1.85]:
+        for zoom in [0.8,1.4]:
             p.evaluate('z=>tUI.superior(z)',zoom)
             for parte in ['cabeca','corpo','pes','margem']:
                 tocar_funcionario(parte)

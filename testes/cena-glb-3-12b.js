@@ -22,7 +22,7 @@
  C.opacidades = piso => { const m = new Set(); A.scene.traverse(o => { if (o.isMesh && o.material.userData?.pisoKit === piso) m.add(o.material); }); return [...m].map(x => ({ op: +x.opacity.toFixed(3), t: x.transparent, base: x.userData.opBase })); };
  C.caixasRefe = () => A.cenaLoja.pisos.superior.objetos.map(o => ({ visivel: o.mesh.visible, grade: o.grade }));
  C.medir = () => { frames(3); const i = A.renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geometrias: i.memory.geometries, texturas: i.memory.textures, programas: i.programs?.length ?? 0, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null }; };
- C.zoomPiso = piso => { __definirZoom(piso === 'terreo' ? 3.4 : 1); frames(70); return { zoom: __zoomMag.zoom, terreoVis: CL.grupoTerreo.visible, supVis: CL.grupoSuperior.visible }; };
+ C.zoomPiso = piso => { __definirZoom(piso === 'terreo' ? 3.4 : 0); frames(70); return { zoom: __zoomMag.zoom, terreoVis: CL.grupoTerreo.visible, supVis: CL.grupoSuperior.visible }; };
 
  // ---- kit 11 ----
  C.op = () => CL.operacaoKit.estado();

@@ -36,7 +36,9 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV, personagen
     g.userData.modeloGLB = nome || null;
     if (nome) g.userData.glb = personagens.anexar(g, nome, { aoMudar: (modo, hd) => {
       const glb = modo === 'glb'; blocos.forEach(m => { m.material.visible = !glb; });
-      marcador.position.y = glb ? hd.altura + B.marcador.altura / 2 + 0.03 : yMarcador;
+      // no GLB o marcador deixa de ser uma faixa larga (parecia um livro na cabeça): vira uma pedrinha flutuando acima dela
+      marcador.position.y = glb ? hd.altura + B.marcador.altura * 0.6 + 0.16 : yMarcador;
+      marcador.scale.set(glb ? 0.4 : 1, glb ? 1.3 : 1, glb ? 0.4 : 1); marcador.rotation.y = glb ? Math.PI / 4 : 0;
     } });
     return g;
   }
