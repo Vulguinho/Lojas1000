@@ -1,5 +1,32 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 17/12/2026 — Integração dos Kits 3D 01–16 (Issue #33) — fase 1 e 2 (3.12a/b) (Claude, equipe de agentes)
+
+**Branch:** `feat/integracao-kits-3d` (derivada de `feat/complementacao-3-11`; os assets vieram da main só como arquivos, sem merge). Não mesclada à main. GDD, economia, regras, timings e layout funcional intocados. Validação no celular PENDENTE (a Issue diz que desempenho e encaixes ainda não foram validados no aparelho).
+
+### Integrado (GLB original, com cache, materiais/instâncias compartilhados, fallback ao visual anterior)
+- **Kits 03/04/05/07 (objetos de loja):** sofá, cama, lavadora, setor de refrigeradores e prateleira de portáteis nas 3 raridades, encaixe uniforme à pegada, frente pelo manifesto, caixa lógica oculta mas selecionável. `modelos-glb.js` agora é um registro por kit.
+- **Kits 08/09/14 (personagens):** `personagens-glb.js`; idle/walk; LOD (GLB só com ≥20 px de altura e no máx. 14 por vez; fora disso, bloco). Rotinas do kit 09, Sr. Lima 3D e limpeza: fábricas prontas, NÃO ligadas a regra/cenário.
+- **Kit 15 (UI) e Sr. Lima:** retrato oficial e 4 GIFs originais no tutorial (mapeamento passo→GIF proposto, revisável); ícones nas telas existentes (catálogo, Gestão, HUD) com fallback; fiação dormente de carta original (`cartaOriginal`).
+- **Kit 10 (refeitório):** mesa, 4 cadeiras, pia, bebedouro, geladeira e micro-ondas, nível `inicial` (o jogo só tem o equipamento base).
+- **Kit 11 (operação):** 4 postos de caixa (simples), escada modular, parapeito de vidro (opacidade 0,38 no motor), organizador de fila, porta do estoque.
+
+### NÃO integrado (motivo)
+- **Kit 01 estrutura:** parede 2,7 vs ALT_PAREDE 2; pilar 0,53 vs 2×2×4; piso +38 mil tris e perde tint por zona; sem luminárias no cenário.
+- **Kit 12 fachada, 13 decoração/promoções/bexigas, 16 objetos animados, escritório/gerente:** o jogo não tem sistema correspondente; a Issue proíbe criar mecânica. Pontos possíveis: fachada na parede sul do térreo (entrada).
+- Expositores de celular e de ar-condicionado (sem modelo coerente), 2 armários do refeitório, 9 produtos portáteis sem item no catálogo, cartas originais (sem vínculo no manifesto), molduras de raridade, banners, fundo de menu, corações, 7 expressões.
+
+### Medidas (motor de software, sem celular)
+- Personagens (40 NPCs): só blocos 162 draw calls/1,9 mil tris; 14 GLB 450/86 mil; 40 GLB ~930–990/230–245 mil. Cada personagem GLB: 5,3–7 mil tris.
+- Cena (A/B superior, estática): draw calls 148→96, tris 1,8 mil→31,6 mil (+31 mil: 18 mil são do organizador de fila, 404 tris/módulo).
+- Pesos: GLBs de cena ~400 KB; `assets-ui` publicado 14,8 MB (≈11,3 MB não usados hoje).
+
+### Pedidos à direção artística
+escada modular maciça/proporcional; organizador de fila leve; vidro com transparência real; modelo de armário do refeitório; padronizar manifestos (`arquivo` com prefixo, kit 01 sem `frente_glb`); vínculo carta→personagem; aprovar mapeamento passo→GIF; lavadora (escala limitada a 1,5×) e refrigerador (1,8–2,0 de altura).
+
+### Testes
+`node --test`: 394/394. Suítes de navegador novas: objetos-glb-3-12a, personagens-glb-3-12a, ui-kit15-3-12a, cena-glb-3-12b. Observação de ambiente: com o Chromium do Playwright o primeiro carregamento pede `/favicon.ico` (404) e várias suítes antigas tratam erro de console como falha; igual na base, não é regressão (com `favicon.ico` vazio temporário passam).
+
 ## 17/12/2026 — Ajustes 2 da Etapa 3.11 (3.11d) (Claude, equipe de agentes)
 
 **Branch:** `feat/complementacao-3-11` (continua). Não mesclada à main; Etapa 3.12 não iniciada; aguarda validação no celular.
