@@ -1,0 +1,55 @@
+{
+  "rig": "Kit08",
+  "front": "+Z",
+  "fps": 24,
+  "clips": [
+    {
+      "name": "manager_greet",
+      "duration_s": 1.1,
+      "loop": false,
+      "actors": "gerente",
+      "notes": "Cumprimento visual breve.",
+      "visual_prop": null
+    },
+    {
+      "name": "manager_inspect",
+      "duration_s": 2,
+      "loop": true,
+      "actors": "gerente",
+      "notes": "Inspeciona exposição; reclamação é balão existente.",
+      "visual_prop": null
+    },
+    {
+      "name": "manager_write",
+      "duration_s": 0.9,
+      "loop": true,
+      "actors": "gerente",
+      "notes": "Gesto 3D suplementar, não substitui GIF aprovado.",
+      "visual_prop": "pen"
+    },
+    {
+      "name": "manager_align_papers",
+      "duration_s": 1.9,
+      "loop": false,
+      "actors": "gerente",
+      "notes": "Duas batidinhas; animar papel externamente, gesto 3D suplementar.",
+      "visual_prop": "papers"
+    },
+    {
+      "name": "clean_mop",
+      "duration_s": 1.2,
+      "loop": true,
+      "actors": "limpeza",
+      "notes": "Limpeza cosmética: nenhum efeito operacional.",
+      "visual_prop": "mop"
+    },
+    {
+      "name": "clean_push_cart",
+      "duration_s": 1,
+      "loop": true,
+      "actors": "limpeza",
+      "notes": "Carrinho de limpeza, sem alteração de rota.",
+      "visual_prop": "cleaning_cart"
+    }
+  ]
+}

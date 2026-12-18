@@ -1,0 +1,20 @@
+[
+  {
+    "arquivo": "modelos/armario_porta_animada.glb",
+    "clip": "open_close",
+    "loop": false,
+    "nota": "exemplo de dobradiça; não substitui armários de catálogo"
+  },
+  {
+    "arquivo": "modelos/gaveteiro_animado.glb",
+    "clip": "open_close",
+    "loop": false,
+    "nota": "exemplo de gaveta; não substitui modelos anteriores"
+  },
+  {
+    "arquivo": "modelos/bexigas_trio_animado.glb",
+    "clip": "sway",
+    "loop": true,
+    "nota": "pivot de amarração; os sinais seguem o estado de liquidação"
+  }
+]

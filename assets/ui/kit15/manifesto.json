@@ -1,0 +1,272 @@
+[
+  {
+    "arquivo": "icones/camas_colchoes.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/guarda_roupas.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/cozinhas.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/salas.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/mesas_cadeiras.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/linha_branca.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/tv_audio.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/portateis.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/catalogo.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/funcionarios.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/caixa.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/estoque.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/configuracoes.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/relogio.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/relatorio.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/loja.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/contratos.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/calendario.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/pavimento.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/girar.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/mover.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/remover.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/confirmar.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "icones/fechar.png",
+    "categoria": "icones",
+    "nota": "96×96 RGBA"
+  },
+  {
+    "arquivo": "emocoes/bravo.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "emocoes/triste.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "emocoes/insatisfeito.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "emocoes/neutro.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "emocoes/satisfeito.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "emocoes/feliz.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "emocoes/gargalhada.png",
+    "categoria": "emocoes",
+    "nota": "Sem atribuição de resultado; usar evento final existente."
+  },
+  {
+    "arquivo": "estados/reposicao_suspensa.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/compra_bloqueada.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/reposicao_progresso.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/tile_permitido.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/tile_bloqueado.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/desbloqueado.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/bloqueado.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/coracao_vazio.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/coracao_meio.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/coracao_cheio.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/liquidacao.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "estados/brilho_evolucao.png",
+    "categoria": "estados",
+    "nota": "Estado visual; motor fornece valor/ocorrência real."
+  },
+  {
+    "arquivo": "cartas/moldura_simples.png",
+    "categoria": "cartas",
+    "nota": "Moldura transparente; preservar o retrato oficial e dados vigentes."
+  },
+  {
+    "arquivo": "cartas/moldura_comum.png",
+    "categoria": "cartas",
+    "nota": "Moldura transparente; preservar o retrato oficial e dados vigentes."
+  },
+  {
+    "arquivo": "cartas/moldura_epica.png",
+    "categoria": "cartas",
+    "nota": "Moldura transparente; preservar o retrato oficial e dados vigentes."
+  },
+  {
+    "arquivo": "cartas/moldura_lendaria.png",
+    "categoria": "cartas",
+    "nota": "Moldura transparente; preservar o retrato oficial e dados vigentes."
+  },
+  {
+    "arquivo": "promocao/oferta.png",
+    "categoria": "promocao",
+    "nota": "Sem preço ou desconto inventado."
+  },
+  {
+    "arquivo": "promocao/liquidacao.png",
+    "categoria": "promocao",
+    "nota": "Sem preço ou desconto inventado."
+  },
+  {
+    "arquivo": "promocao/evolucao.png",
+    "categoria": "promocao",
+    "nota": "Sem preço ou desconto inventado."
+  },
+  {
+    "arquivo": "promocao/sazonal_natal.png",
+    "categoria": "promocao",
+    "nota": "Textura decorativa de referência; não cria evento/calendário/desconto."
+  },
+  {
+    "arquivo": "promocao/sazonal_black_friday.png",
+    "categoria": "promocao",
+    "nota": "Textura decorativa de referência; não cria evento/calendário/desconto."
+  },
+  {
+    "arquivo": "promocao/sazonal_dia_das_maes.png",
+    "categoria": "promocao",
+    "nota": "Textura decorativa de referência; não cria evento/calendário/desconto."
+  },
+  {
+    "arquivo": "promocao/sazonal_aniversario.png",
+    "categoria": "promocao",
+    "nota": "Textura decorativa de referência; não cria evento/calendário/desconto."
+  }
+]

@@ -1,0 +1,519 @@
+[
+  {
+    "arquivo": "animacoes_objetos/modelos/armario_porta_animada.glb",
+    "bytes": 14408,
+    "meshes": 8,
+    "clips": [
+      "open_close"
+    ]
+  },
+  {
+    "arquivo": "animacoes_objetos/modelos/bexigas_trio_animado.glb",
+    "bytes": 90172,
+    "meshes": 9,
+    "clips": [
+      "sway"
+    ]
+  },
+  {
+    "arquivo": "animacoes_objetos/modelos/gaveteiro_animado.glb",
+    "bytes": 20140,
+    "meshes": 12,
+    "clips": [
+      "open_close"
+    ]
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/adorno_comum.glb",
+    "bytes": 19800,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/adorno_premium.glb",
+    "bytes": 20944,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/adorno_simples.glb",
+    "bytes": 20944,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/ar_condicionado_parede.glb",
+    "bytes": 20920,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/arco_baloes.glb",
+    "bytes": 96932,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/bexiga_azul.glb",
+    "bytes": 15172,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/bexiga_branco.glb",
+    "bytes": 15176,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/bexiga_laranja.glb",
+    "bytes": 15180,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/bexigas_trio.glb",
+    "bytes": 43036,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/carrinho_limpeza.glb",
+    "bytes": 42836,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/extintor.glb",
+    "bytes": 24400,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/lixeira_reciclavel.glb",
+    "bytes": 19160,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/luz_decorativa_comum.glb",
+    "bytes": 17672,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/luz_decorativa_premium.glb",
+    "bytes": 17664,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/luz_decorativa_simples.glb",
+    "bytes": 17680,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/mop.glb",
+    "bytes": 11752,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_caixas.glb",
+    "bytes": 48136,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_cozinha.glb",
+    "bytes": 45288,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_estoque.glb",
+    "bytes": 77796,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_guarda_roupas.glb",
+    "bytes": 133024,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_linha_branca.glb",
+    "bytes": 66184,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_mesas_cadeiras.glb",
+    "bytes": 115928,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_portateis.glb",
+    "bytes": 72660,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_promocao.glb",
+    "bytes": 44080,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_quarto.glb",
+    "bytes": 71696,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_refeitorio.glb",
+    "bytes": 75496,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_sala.glb",
+    "bytes": 31628,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/placa_tv_audio.glb",
+    "bytes": 51004,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/planta_comum.glb",
+    "bytes": 96224,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/planta_premium.glb",
+    "bytes": 120620,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/planta_simples.glb",
+    "bytes": 71828,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/quadro_comum.glb",
+    "bytes": 18624,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/quadro_premium.glb",
+    "bytes": 18636,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/quadro_simples.glb",
+    "bytes": 18632,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/relogio_parede.glb",
+    "bytes": 66320,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/tapete_decorativo_comum.glb",
+    "bytes": 16492,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/tapete_decorativo_premium.glb",
+    "bytes": 16500,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/tapete_decorativo_simples.glb",
+    "bytes": 16468,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "decoracao_promocoes/modelos/ventilador_mesa.glb",
+    "bytes": 92100,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/calcada.glb",
+    "bytes": 15452,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/carro_exterior.glb",
+    "bytes": 50296,
+    "meshes": 6,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/fachada_entrada.glb",
+    "bytes": 13148,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/fachada_vitrine_comum.glb",
+    "bytes": 27148,
+    "meshes": 7,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/fachada_vitrine_premium.glb",
+    "bytes": 29276,
+    "meshes": 7,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/fachada_vitrine_simples.glb",
+    "bytes": 23376,
+    "meshes": 6,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/jardineira_externa.glb",
+    "bytes": 55920,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/letreiro_lojas1000.glb",
+    "bytes": 95988,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "fachada_exterior/modelos/vaga_estacionamento.glb",
+    "bytes": 13668,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/arquivo_escritorio.glb",
+    "bytes": 39080,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/cadeira_gerente.glb",
+    "bytes": 64596,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/escada_modular.glb",
+    "bytes": 65604,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/mesa_escritorio.glb",
+    "bytes": 25992,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/organizador_fila.glb",
+    "bytes": 25940,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/papelaria_escritorio.glb",
+    "bytes": 16468,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/parapeito_vidro.glb",
+    "bytes": 16176,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/porta_estoque.glb",
+    "bytes": 93736,
+    "meshes": 6,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/posto_caixa_comum.glb",
+    "bytes": 52004,
+    "meshes": 7,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/posto_caixa_premium.glb",
+    "bytes": 55756,
+    "meshes": 8,
+    "clips": []
+  },
+  {
+    "arquivo": "operacao_loja/modelos/posto_caixa_simples.glb",
+    "bytes": 46716,
+    "meshes": 7,
+    "clips": []
+  },
+  {
+    "arquivo": "personagens_especiais/modelos/funcionaria_limpeza.glb",
+    "bytes": 243952,
+    "meshes": 24,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "personagens_especiais/modelos/sr_lima_3d.glb",
+    "bytes": 426064,
+    "meshes": 24,
+    "clips": [
+      "idle",
+      "walk"
+    ]
+  },
+  {
+    "arquivo": "personagens_especiais/rotinas_especiais.glb",
+    "bytes": 75112,
+    "meshes": 0,
+    "clips": [
+      "clean_mop",
+      "clean_push_cart",
+      "manager_align_papers",
+      "manager_greet",
+      "manager_inspect",
+      "manager_write"
+    ]
+  },
+  {
+    "arquivo": "refeitorio/modelos/bancada_pia_comum.glb",
+    "bytes": 35072,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/bancada_pia_inicial.glb",
+    "bytes": 35628,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/bancada_pia_premium.glb",
+    "bytes": 35908,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/bebedouro_comum.glb",
+    "bytes": 34080,
+    "meshes": 6,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/bebedouro_inicial.glb",
+    "bytes": 33308,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/bebedouro_premium.glb",
+    "bytes": 36680,
+    "meshes": 6,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/cadeira_comum.glb",
+    "bytes": 24200,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/cadeira_inicial.glb",
+    "bytes": 24208,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/cadeira_premium.glb",
+    "bytes": 30696,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/geladeira_refeitorio_comum.glb",
+    "bytes": 14680,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/geladeira_refeitorio_inicial.glb",
+    "bytes": 14700,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/geladeira_refeitorio_premium.glb",
+    "bytes": 17952,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/mesa_comum.glb",
+    "bytes": 19352,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/mesa_inicial.glb",
+    "bytes": 16152,
+    "meshes": 2,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/mesa_premium.glb",
+    "bytes": 19384,
+    "meshes": 3,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/microondas_comum.glb",
+    "bytes": 43820,
+    "meshes": 5,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/microondas_inicial.glb",
+    "bytes": 30508,
+    "meshes": 4,
+    "clips": []
+  },
+  {
+    "arquivo": "refeitorio/modelos/microondas_premium.glb",
+    "bytes": 43732,
+    "meshes": 5,
+    "clips": []
+  }
+]
