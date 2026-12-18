@@ -104,6 +104,18 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV, personagen
     }
     sp.material.map = texturaFala(simbolo); sp.material.needsUpdate = true; sp.visible = true; sp.userData.simbolo = simbolo;
   }
-  return { personagens, aplicar, atualizarPoses, balao, falaDe: id => { const sp = (bonecos.get(id) || {}).obj?.userData.fala; return sp && sp.visible ? sp.userData.simbolo : null; }, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
+  // [3.14 b5] caixa nas mãos durante a reposição (vem de o.transportando; some ao entregar)
+  let geoCaixa = null, matCaixa = null;
+  function carregar(id, ativo) {
+    const obj = (bonecos.get(id) || {}).obj; if (!obj) return false;
+    let c = obj.userData.caixaCarga;
+    if (!ativo) { if (c) c.visible = false; return false; }
+    if (!c) {
+      geoCaixa ??= new THREE.BoxGeometry(0.34, 0.26, 0.3); matCaixa ??= new THREE.MeshLambertMaterial({ color: 0xc89a5a });
+      c = new THREE.Mesh(geoCaixa, matCaixa); c.position.set(0, 0.78, 0.3); c.name = 'caixa-carga'; obj.add(c); obj.userData.caixaCarga = c;
+    }
+    c.visible = true; return true;
+  }
+  return { personagens, aplicar, atualizarPoses, balao, carregar, carregando: id => !!(bonecos.get(id)?.obj.userData.caixaCarga?.visible), falaDe: id => { const sp = (bonecos.get(id) || {}).obj?.userData.fala; return sp && sp.visible ? sp.userData.simbolo : null; }, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
     andarDe: id => { const g = (bonecos.get(id) || {}).obj; if (!g) return null; return Object.keys(sub).find(p => sub[p] === g.parent) || null; } };
 }

@@ -15,7 +15,7 @@ const PAD = { duracaoSeg: 2, intervaloTentativaSeg: 1, maxIdaSeg: 45, bloqueioEx
 // (a tabela padrão de dados/rotinas-trabalho.js só conhece setor_tv, prateleira_portateis, sofa, cama, lavadora e setor_refrigerador).
 export const POSTOS_COMPLEMENTO_3_11 = { expositor_celulares: 'portatil', expositor_ar: 'geral', expositor_chapinhas: 'portatil', expositor_notebooks: 'portatil', expositor_caixas_som: 'portatil' }; // [3.14] novos expositores de portáteis
 
-export function criarReposicao({ loja, movimento, postos, comercio, vendedores = () => [], balao = () => {}, config = null, apto = () => true, estoque = null, fatorSetorista = () => 1 }) {
+export function criarReposicao({ loja, movimento, postos, comercio, vendedores = () => [], balao = () => {}, config = null, apto = () => true, estoque = null, fatorSetorista = () => 1, aoRepor = () => {} }) {
   const cfg = { ...PAD, ...(config?.reposicao ?? config ?? {}) };
   const est = new Map();      // contratadoId -> { tarefa, chave, posto, tile, fase, resta, idaResta }
   const recargas = new Map(); // contratadoId -> segundos até nova tentativa
@@ -122,6 +122,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
     }
     const r = comercio.concluirReposicao(s.tarefa); // revalida; pode falhar sem efeito
     if (r && r.ok === false) { liberar(id); return false; }
+    aoRepor(o, s.tarefa, s.posto); // [3.14] efeito visual de reposição (só quando a reposição de fato ocorreu)
     s.restante -= 1;
     // continua sem andar se ainda houver caixa, tarefa para o mesmo expositor e ninguém a segura
     const prox = s.restante > 0 ? comercio.proximaTarefa(new Set([...[...est.entries()].filter(([k]) => k !== id).map(([, e]) => e.tarefa.expositorId), ...semAcesso(), ...ignorados(id)])) : null;

@@ -3,7 +3,7 @@
 // buffs temporários (o.humorBuffs) e humor efetivo = base + buffs.
 import { ESTAMINA_TESTE } from '../dados/estamina-teste.js';
 
-export function criarEstamina({ fatorSetorista = () => 1, vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, pausado = () => false, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
+export function criarEstamina({ aoRestaurar = () => {}, fatorSetorista = () => 1, vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, pausado = () => false, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
   const config = { ...configBase, maximoPorHumor: configBase.maximoPorHumor.map(x => ({ ...x })), desgaste: { ...configBase.desgaste, extraPorEstadoSeg: { ...configBase.desgaste.extraPorEstadoSeg } }, custoPorEstado: { ...configBase.custoPorEstado }, modificadorVenda: { ...configBase.modificadorVenda }, recuperacaoHumor: { ...configBase.recuperacaoHumor } }; // cópia ajustável (simulações de TESTE)
   let ativa = config.ativa;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -70,7 +70,7 @@ export function criarEstamina({ fatorSetorista = () => 1, vendedores, expediente
       const r = config.recuperacaoHumor;
       o.humorBase = r.parcial ? Math.min(config.humorInicial, o.humorBase + r.base + r.porPonto * humorCarta(o)) : config.humorInicial;
       if (config.pisoPosDescanso > 0) o.humorBase = Math.max(o.humorBase, Math.min(config.humorInicial, config.pisoPosDescanso));
-      notar(o);
+      notar(o); aoRestaurar(o); // [3.14] efeito visual de recuperação
     },
     // modificador de venda (pontos percentuais) pelo estado emocional no INÍCIO do atendimento; também fixa o estado usado no custo
     modificadorVenda(id) { const o = porId(id); if (!o || !ativa) return 0; garantir(o); o._estadoAtend = faixa(o).id; return config.modificadorVendaAtivo ? (config.modificadorVenda[o._estadoAtend] ?? 0) : 0; },
