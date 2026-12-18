@@ -1,0 +1,86 @@
+[
+  {
+    "arquivo": "modelos/condensadora_externa.glb",
+    "categoria": "decoracao_exterior",
+    "pivot": "centro do encaixe na parede, Z=0",
+    "frente_glb": "+Z",
+    "dimensoes_glb_X_Y_Z": [
+      1.092,
+      0.8067,
+      0.4165
+    ],
+    "bounds_glb": {
+      "min": [
+        -0.546,
+        -0.4687,
+        -0.0
+      ],
+      "max": [
+        0.546,
+        0.338,
+        0.4165
+      ]
+    },
+    "triangulos": 4604,
+    "bytes": 296680,
+    "materiais": 7,
+    "animacoes": 0,
+    "cosmetico": true
+  },
+  {
+    "arquivo": "modelos/piso_branco.glb",
+    "categoria": "piso",
+    "pivot": "centro superior, Y=0",
+    "frente_glb": null,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      0.13,
+      1.0
+    ],
+    "bounds_glb": {
+      "min": [
+        -0.5,
+        -0.13,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    },
+    "triangulos": 56,
+    "bytes": 5700,
+    "materiais": 2,
+    "animacoes": 0,
+    "cosmetico": true
+  },
+  {
+    "arquivo": "modelos/piso_cinza_setor.glb",
+    "categoria": "piso",
+    "pivot": "centro superior, Y=0",
+    "frente_glb": null,
+    "dimensoes_glb_X_Y_Z": [
+      1.0,
+      0.13,
+      1.0
+    ],
+    "bounds_glb": {
+      "min": [
+        -0.5,
+        -0.13,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.0,
+        0.5
+      ]
+    },
+    "triangulos": 56,
+    "bytes": 5720,
+    "materiais": 2,
+    "animacoes": 0,
+    "cosmetico": true
+  }
+]
