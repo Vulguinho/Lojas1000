@@ -1,5 +1,44 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Ajustes 3.12c e fechamento da sessão (Claude)
+
+**Branch:** `feat/integracao-kits-3d` · **commit dos ajustes:** `53f27a8` (anterior: `fa0534a`) · commit de documentação logo acima na mesma branch (`git log -3`). Não mesclada à main; push direto à main foi bloqueado e não deve ser repetido sem autorização explícita. Prévia mais recente (artefato): https://claude.ai/artifact/L1nWKXbG2RbD4JLNrSxhN9
+
+### Alterações implementadas em 3.12c
+- **Marcador de especialidade (parecia um "livro" na cabeça):** no modo GLB virou uma pedrinha pequena flutuando acima da cabeça (`funcionarios-3d.js`); o bloco antigo continua como fallback/área de toque.
+- **Tutorial travava o modo funcionário:** `tutorial-lima.js` agora sempre libera `#modoFuncionarioFechar`, `#modoFuncionarioBarra` e `#modoFuncionarioPainel`.
+- **Abertura no térreo:** a partida normal começa no térreo (`INICIA_NO_TERREO` em `3d.html`; `?debug`, `?semequipeinicial` e `?inicio=superior` mantêm o superior). Zoom de abertura e do botão Térreo = `ZOOM_TERREO` (1,7).
+- **Câmera:** `ESCALA_CAMERA` 18 → 18/1,4 (padrão ~40% mais próximo); `zoomMin` = 1/1,4 (Ver loja ainda mostra a planta inteira); zoom máximo `FATOR_ZOOM_MAX` 2 → 3 (7,8); descida ao térreo em 1,45–1,60 (antes 1,85–2,10); retorno ao superior mantém 1,25 → zoomMin.
+- **Testes antigos adaptados** ao novo enquadramento (zoom 1 virou 0 = mínimo, limites e constantes novos, `&inicio=superior`, pontos de toque filtrados por `elementFromPoint`). Novo: `testes/ajustes-3-12c.py`.
+
+### Concluído (Issue #33, fases 1–3)
+Kits 03/04/05/07, 08/09/14 (só modelos e idle/walk), 15 + Sr. Lima (retrato e GIFs), 10 e 11 integrados; ajustes 3.12c acima. Detalhes por kit na seção seguinte.
+
+### Pendente
+- **Validação no celular real** (FPS, memória, draw calls, enquadramento do térreo inicial): nada disso foi medido; só renderizador por software.
+- Decisões do usuário: push do GDD (`gdd/d-646-horizontal`, D-646–D-662) à main; valores TESTE dos contratos (LV exige 10 sofás); proposta de balanceamento; manter ou não "Pular tutorial"; mapeamento passo→GIF; vínculo carta↔personagem; escala de lavadora/refrigerador; status da validação da 3.11 no celular.
+- Não integrados por falta de sistema no jogo (a Issue proíbe criar mecânica): kit 12 fachada, 13 decoração/promoções/balões, 16 objetos animados, escritório/gerente; kit 01 estrutura (parede 2,7 vs 2; pilar 0,53; piso perde tom por zona); Sr. Lima 3D, funcionária de limpeza e rotinas do kit 09 (fábricas existem, não ligadas).
+- Pedidos à arte: TVs quase escondidas no expositor Simples; expositor Comum mais escuro que a prévia; lavadora limitada a 1,5×; organizador de fila pesado (18k triângulos); armários do refeitório sem modelo.
+
+### Bugs conhecidos / observações
+- Suítes antigas dependem de `/favicon.ico`: no Chromium do Playwright o 404 vira erro (ambiental, idêntico à base). Contorno: criar `favicon.ico` vazio na raiz durante o teste e removê-lo depois (não commitar).
+- Com o zoom em faixa (0,71–1,25) o térreo "gruda" até o mínimo: o retorno ao superior só ocorre abaixo de 1,25 (histerese herdada). Testes que querem o superior devem usar `__definirZoom(0)`.
+- `assets-ui` pesa 14,8 MB (≈11 MB sem uso); 40 NPCs em GLB ≈ 950 draw calls (por isso o limite de 14).
+- O servidor de artefatos não serve `.glb`; a prévia usa `.glb.b64.txt` e um shim de `fetch`.
+
+### Testes realizados (não repetir sem alteração que os invalide)
+- `node --test testes/*.test.mjs`: 394/394.
+- Suítes de navegador, todas passando após 3.12c: modo-funcionarios, jogo-real-qa4-3-11, baloes-caixas, caixas, gestao-caixas, melhorias-caixas, rotacao-estoque-qa4-3-11, toque-estoque-qa4-3-11, usabilidade, cena-glb-3-12b, personagens-glb-3-12a, objetos-glb-3-12a, ui-kit15-3-12a, glb-expositores-3-11c, catalogo-expositores-3-11c, partida-nova-3-11c, tutorial-lima-3-11c, expositor-info-3-11d, economia, recrutamento-financeiro, troca-funcionarios, pos-negociacao, secoes-equipe-3-11, secoes-comercio-3-11, zoom-d647-3-11c, ajustes-3-12c. Não reexecutadas nesta rodada: as demais (~28) suítes antigas, que não dependem de zoom/enquadramento conhecido.
+
+### Como continuar em uma nova conversa
+1. Clonar `Vulguinho/Lojas1000` e `git checkout feat/integracao-kits-3d`; ler este arquivo, `HANDOFF.md` e a Issue #33 (`gh api repos/Vulguinho/Lojas1000/issues/33`; `gh issue view` é bloqueado).
+2. Regras: sem merge na main; não alterar o GDD, `amostra2/js/*.js`, `css/estilo.css`, `gdd/GDD_v1.0.md`, `index.html` sem autorização; commit/push só em branches de desenvolvimento; não avançar de etapa sem validação do usuário no celular; respostas breves em português.
+3. Testes: Chromium em `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` (o `google-chrome` do sistema é um wrapper quebrado), um navegador por vez (2 núcleos); `PATH=/tmp/bin2:$PATH` com symlink `chromium`.
+4. Prévia: copiar o build para `/home/claude/previa-NN` (último: 20), converter GLBs para `.glb.b64.txt`, injetar o shim de `fetch` no `index.html`, `publish_files` com lista explícita (máx. 256 arquivos; podar `assets-ui` não usado), ícone "game", artefato novo por entrega; dizer "criei", não "publiquei".
+5. Próximos passos sugeridos: levar a prévia ao celular e medir FPS/memória; ajustar `ZOOM_TERREO`/escala conforme o feedback; só então avaliar as pendências de decisão acima.
+
+---
+
 ## 17/12/2026 — Integração dos Kits 3D 01–16 (Issue #33) — fase 1 e 2 (3.12a/b) (Claude, equipe de agentes)
 
 **Branch:** `feat/integracao-kits-3d` (derivada de `feat/complementacao-3-11`; os assets vieram da main só como arquivos, sem merge). Não mesclada à main. GDD, economia, regras, timings e layout funcional intocados. Validação no celular PENDENTE (a Issue diz que desempenho e encaixes ainda não foram validados no aparelho).
