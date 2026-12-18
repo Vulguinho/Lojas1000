@@ -21,8 +21,14 @@
 //  * Evolução visual imediata: a versão do registro (`reg.def.versao`) escolhe o modelo/tom a cada atualização.
 //  * Áreas de exposição direta (sofá, cama, lavadora, refrigerador): marcação da área vazia; a peça aparece quando há unidade exposta.
 //  * Demais expositores (portáteis, celulares, ar): volume provisório + unidades pequenas sobre ele, conforme as expostas.
+//
+// 3.12a — GLBs dos kits 03 (linha branca), 04 (sala), 05 (quarto) e 07 (portáteis): sofá, cama, lavadora, refrigerador e prateleira de portáteis usam o
+// modelo da raridade do objeto (`modelos.encaixar`: escala uniforme à pegada local w×h, centralizado, frente do GLB girada para a frente do objeto — +z sofá/cama,
+// +x demais). Os kits carregam sob demanda na 1ª vez que o objeto aparece (sem mexer no pré-carregamento das TVs). A caixa lógica segue existindo (picking/colisão)
+// e fica invisível com o GLB. Unidades da prateleira de portáteis usam cafeteira/aspirador/celular quando carregados. Sem o GLB (falha/carregando): visual anterior.
+// Sem modelo no kit (fica placeholder): expositor de celulares (1×1, a vitrine 1×2 ficaria a ~0,5×) e expositor de ar-condicionado (sem modelo coerente).
 import * as THREE from './vendor/three.module.min.js';
-import { nomeExpositorTV, nomeTelevisor } from './modelos-glb.js';
+import { nomeExpositorTV, nomeTelevisor, nomeModeloEstrutura, MODELO_DE_PRODUTO } from './modelos-glb.js';
 
 const ESTAGIOS = 6; // TESTE: quantidade máxima de TVs desenhadas por prateleira (placeholder; com GLB vale o nº de slots do modelo)
 const COR_UNIDADE = { cafeteira: 0x2a2f3a, aspirador: 0x3f82cc, celular: 0x7c6be0, 'ar-condicionado': 0xf4f6f8 };
@@ -57,9 +63,29 @@ function criarPecaDireta(estruturaId, versao, w, h, qtd = 1) {
   return g;
 }
 
+// peça GLB da exposição direta (null enquanto não carregou/falhou -> o chamador usa a caixa provisória)
+function criarPecaGLB(modelos, estruturaId, versao, w, h, qtd, piso, frente) {
+  const nome = nomeModeloEstrutura(estruturaId, versao); if (!nome || !modelos?.pronto(nome)) return null;
+  const g = new THREE.Group(); g.name = 'peca-direta'; g.userData.glb = true;
+  const opc = { frente, piso, escalaMax: ESCALA_MAX_PECA };
+  if (estruturaId === 'setor_refrigerador' && qtd >= 2 && versao === 'simples') { // dois simples no setor 1×2; evoluído = um só
+    for (const dz of [-1, 1]) { const m = modelos.encaixar(nome, w, h / 2, opc); if (!m) return null; m.position.z = dz * h / 4; g.add(m); }
+  } else { const m = modelos.encaixar(nome, w, h, opc); if (!m) return null; g.add(m); }
+  return g;
+}
+
 // modelos: instância de criarModelosGLB (opcional). emEdicao(objetoId) → true enquanto o objeto está em edição.
 // infoExpositor(estruturaId) → { exposicaoDireta, capacidade, ... } ou null (de dados/balanceamento-teste.js).
+const ESCALA_MAX_PECA = 1.5; // teto da ampliação à pegada (modelos muito menores que a área não são esticados além disso)
 export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao = () => false, infoExpositor = () => null }) {
+  const pedidos = new Set();
+  // pede o carregamento sob demanda (uma vez) e reatualiza quando chegar; devolve true se o modelo já está pronto
+  function garantir(nome) {
+    if (!nome || !modelos?.pronto) return false;
+    if (modelos.pronto(nome)) return true;
+    if (!pedidos.has(nome) && modelos.carregar) { pedidos.add(nome); Promise.resolve(modelos.carregar(nome)).then(() => atualizar(), () => {}); }
+    return false;
+  }
   const marcadores = new Map(); // objetoId -> { grupo, estagio, mesh, chave }  (TVs da prateleira)
   const unidades = new Map();   // objetoId -> { grupo, chave, mesh }           (unidades dos demais expositores/áreas)
   const vestidos = new WeakMap(); // mesh -> { modelo, nomeModelo, piso, faixa, versaoFaixa, area }
@@ -181,6 +207,14 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
       const f = mesh.getObjectByName('frente-tv'); if (f) f.visible = !v.modelo; // o próprio modelo mostra a frente
     }
     const info = infoExpositor(id), direta = !!info?.exposicaoDireta;
+    if (id === 'prateleira_portateis') { // 3.12a: modelo GLB da prateleira (raridade = versão)
+      const nome = nomeModeloEstrutura(id, versao);
+      if (garantir(nome) && (v.nomeModelo !== nome || v.piso !== piso || !v.modelo?.parent)) {
+        if (v.modelo) mesh.remove(v.modelo);
+        const inst = modelos.encaixar(nome, larg, prof, { frente: frenteLocalDe(id), piso, escalaMax: ESCALA_MAX_PECA });
+        if (inst) { inst.name = 'modelo-expositor'; inst.position.set(0, -alt / 2, 0); mesh.add(inst); v.modelo = inst; v.nomeModelo = nome; v.piso = piso; }
+      }
+    }
     if (id !== 'setor_tv' && !direta && v.versaoFaixa !== versao) { // faixa de versão nos demais expositores
       if (v.faixa) { mesh.remove(v.faixa); v.faixa = null; }
       if (COR_FAIXA[versao]) {
@@ -195,16 +229,19 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
       g.add(new THREE.Mesh(geoA, new THREE.MeshLambertMaterial({ color: COR_AREA.simples })), new THREE.LineSegments(new THREE.EdgesGeometry(geoA), new THREE.LineBasicMaterial({ color: 0x5b4630 })));
       g.position.set(0, -alt / 2 + 0.04, 0); mesh.add(g); v.area = g;
     }
+    if (v.faixa) v.faixa.visible = !v.modelo; // com o GLB, a faixa provisória sai (o modelo já carrega a raridade)
     if (v.area) v.area.children[0].material.color.set(COR_AREA[versao] ?? COR_AREA.simples);
     mesh.material.visible = previa || emEdicao(reg.objetoId) || !(v.modelo || v.area);
   }
   // unidades dos demais expositores e das áreas de exposição direta
-  function atualizarUnidades(reg, p) {
+  function atualizarUnidades(reg, p, piso = 'terreo') {
     const id = estruturaDe(reg), info = infoExpositor(id), direta = !!info.exposicaoDireta, versao = versaoDe(reg);
     const n = direta ? Math.min(p?.expostas ?? 0, p?.capacidade ?? info.capacidade?.[versao] ?? 1) : estagioDe(p, 6);
     const produtos = (p?.porProduto && Object.keys(p.porProduto).filter(k => p.porProduto[k] > 0)) || [];
     if (!produtos.length) produtos.push(p?.produtoId || reg.def?.aceitaProdutos?.[0] || reg.def?.origemCatalogo);
-    const chave = `${n}|${versao}|${produtos.join(',')}`;
+    const prontoGLB = direta ? !!modelos?.pronto(nomeModeloEstrutura(id, versao) || '') : produtos.map(k => MODELO_DE_PRODUTO[k] && modelos?.pronto(MODELO_DE_PRODUTO[k]) ? 1 : 0).join('');
+    if (n > 0) { if (direta) garantir(nomeModeloEstrutura(id, versao)); else for (const k of produtos) garantir(MODELO_DE_PRODUTO[k]); }
+    const chave = `${n}|${versao}|${produtos.join(',')}|${piso}|${prontoGLB}|${!!reg.mesh.getObjectByName('modelo-expositor')}`;
     let u = unidades.get(reg.objetoId);
     if (u && u.mesh !== reg.mesh) { removerUnidades(reg.objetoId); u = null; }
     if (u && u.chave === chave) return;
@@ -212,15 +249,19 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
     u.grupo.clear(); u.chave = chave;
     const { larg, alt, prof } = dimensoes(reg.mesh);
     if (direta) {
-      if (n > 0) { const peca = criarPecaDireta(id, versao, larg, prof, n); peca.position.set(0, -alt / 2 + 0.06, 0); u.grupo.add(peca); }
+      if (n > 0) { const peca = criarPecaGLB(modelos, id, versao, larg, prof, n, piso, frenteLocalDe(id)) || criarPecaDireta(id, versao, larg, prof, n); peca.position.set(0, -alt / 2 + 0.06, 0); u.grupo.add(peca); }
       return;
     }
     const colunas = Math.max(1, Math.round(larg * 2)), linhas = Math.max(1, Math.round(prof * 2));
     for (let i = 0; i < n; i++) {
-      const cor = COR_UNIDADE[produtos[i % produtos.length]] ?? 0x4d5a6a;
+      const prod = produtos[i % produtos.length], cor = COR_UNIDADE[prod] ?? 0x4d5a6a;
       const c = i % colunas, l = Math.floor(i / colunas) % linhas;
+      const px = (c + 0.5) / colunas * larg - larg / 2, pz = (l + 0.5) / linhas * prof - prof / 2;
+      const topo = reg.mesh.getObjectByName('modelo-expositor')?.userData.encaixe?.final[1]; // com o GLB do expositor, as unidades pousam no topo dele
+      const glbUn = MODELO_DE_PRODUTO[prod] && modelos?.pronto(MODELO_DE_PRODUTO[prod]) ? modelos.encaixar(MODELO_DE_PRODUTO[prod], Math.min(1, larg / colunas * 0.85), Math.min(1, prof / linhas * 0.85), { frente: [1, 0], piso, escalaMax: 1 }) : null;
+      if (glbUn) { glbUn.userData.glb = true; glbUn.position.set(px, -alt / 2 + (topo ?? alt), pz); u.grupo.add(glbUn); continue; }
       const m = new THREE.Mesh(geoUnidade, new THREE.MeshLambertMaterial({ color: cor }));
-      m.position.set((c + 0.5) / colunas * larg - larg / 2, alt / 2 + 0.13, (l + 0.5) / linhas * prof - prof / 2);
+      m.position.set(px, topo != null ? -alt / 2 + topo + 0.13 : alt / 2 + 0.13, pz);
       u.grupo.add(m);
     }
   }
@@ -234,7 +275,7 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
       if (!reg.objetoId || !reg.mesh) continue;
       if (est !== 'setor_tv') {
         if (!est || !infoExpositor(est)) continue;
-        vistosU.add(reg.objetoId); atualizarUnidades(reg, comercial ? comercio.painel(reg.objetoId) : null);
+        vistosU.add(reg.objetoId); atualizarUnidades(reg, comercial ? comercio.painel(reg.objetoId) : null, nome);
         continue;
       }
       if (!comercial) continue;
