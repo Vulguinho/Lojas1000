@@ -36,3 +36,18 @@
 #pavsel button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 #pavsel.trava button{opacity:.45;pointer-events:none}
 @media (max-height:420px){#pavsel button{min-height:36px;font-size:11px}}
+/* 3.14 b3: setores */
+#btnsetores{position:absolute;left:calc(6px + env(safe-area-inset-left,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));min-width:68px;min-height:40px;padding:6px 10px;z-index:6;font:600 12px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:rgba(31,42,60,.96);border:1px solid var(--borda);border-radius:10px;cursor:pointer}
+#btnsetores .st-ponto{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--ac);border:1px solid #201400}
+#setores3d{position:absolute;left:calc(80px + env(safe-area-inset-left,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));width:min(330px,calc(100vw - 100px));max-height:calc(100vh - 20px);overflow:auto;z-index:7;padding:8px 10px;color:var(--tx);background:rgba(24,32,46,.97);border:1px solid var(--borda);border-radius:12px;font:12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#setores3d[hidden]{display:none}
+#setores3d header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+#setores3d button,#setores3d select{min-height:36px;padding:4px 8px;font:600 12px system-ui,sans-serif;color:var(--tx);background:rgba(45,60,84,.95);border:1px solid var(--borda);border-radius:8px}
+#setores3d button:disabled{opacity:.45}
+#setores3d .st-ok{background:var(--ac);color:#201400;border-color:var(--ac)}
+#setores3d .st-linha{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#setores3d .st-sug{display:flex;flex-direction:column;gap:4px;margin:4px 0;padding:6px;border:1px solid var(--ac);border-radius:8px}
+#setores3d .st-sug div{display:flex;gap:6px}
+#setores3d .st-item{display:flex;flex-direction:column;gap:4px;margin:6px 0;padding:6px;border:1px solid var(--borda);border-radius:8px}
+#setores3d .st-dica,#setores3d .st-msg{margin:4px 0;opacity:.85}
+#setores3d .st-msg{color:#ffb4a8}

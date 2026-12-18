@@ -5,11 +5,11 @@ import { ROTINAS } from '../dados/rotinas-trabalho.js';
 
 import { kp } from './tiles-andar.js';
 
-export function criarRotinas({ loja, movimento, postos, config = ROTINAS, rng = Math.random, caminhoAte = null, tilesExtras = () => new Set(), espontaneas = null, refeitorio = null, reposicao = null }) {
+export function criarRotinas({ loja, movimento, postos, config = ROTINAS, rng = Math.random, caminhoAte = null, tilesExtras = () => new Set(), espontaneas = null, refeitorio = null, reposicao = null, setores = null }) {
   const asg = new Map();   // contratadoId -> { postoId, tile, tentativas }
   const bloq = new Map();  // contratadoId -> Map(postoId -> segundos restantes)
   let acumulado = 0;
-  const patrulha=criarPatrulha({loja,movimento,postos,tilesExtras,rng,espontaneas,refeitorio,reposicao});
+  const patrulha=criarPatrulha({loja,movimento,postos,tilesExtras,rng,espontaneas,refeitorio,reposicao,setores});
   const refs = () => loja.ocupantesRef();
   const igual = (a, b) => a.x === b.x && a.y === b.y;
   // o ocupante está no tile do posto (no pavimento certo)

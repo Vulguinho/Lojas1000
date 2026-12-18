@@ -3,7 +3,7 @@
 // buffs temporários (o.humorBuffs) e humor efetivo = base + buffs.
 import { ESTAMINA_TESTE } from '../dados/estamina-teste.js';
 
-export function criarEstamina({ vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, pausado = () => false, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
+export function criarEstamina({ fatorSetorista = () => 1, vendedores, expedienteAtivo = () => false, config: configBase = ESTAMINA_TESTE, pausado = () => false, aoEstado = () => {}, emojiOcupado = () => false, ocultarEmoji = () => {} }) {
   const config = { ...configBase, maximoPorHumor: configBase.maximoPorHumor.map(x => ({ ...x })), desgaste: { ...configBase.desgaste, extraPorEstadoSeg: { ...configBase.desgaste.extraPorEstadoSeg } }, custoPorEstado: { ...configBase.custoPorEstado }, modificadorVenda: { ...configBase.modificadorVenda }, recuperacaoHumor: { ...configBase.recuperacaoHumor } }; // cópia ajustável (simulações de TESTE)
   let ativa = config.ativa;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,7 +37,7 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
         if (ativa && expedienteAtivo() && !o.recuperando && !pausado(o)) { // desgaste natural por contadores de tempo, em pontos inteiros
           const ms = Math.round(dt * 1000); // milissegundos inteiros (sem erro de ponto flutuante acumulado)
           o._contDesgaste += ms;
-          const n = Math.round(config.desgaste.intervaloBaseSeg * 1000);
+          const n = Math.round(config.desgaste.intervaloBaseSeg * 1000 / (fatorSetorista(o, 'consumoEstamina') || 1)); // [3.14] setorista no próprio setor (neutro = 1)
           while (o._contDesgaste >= n) { o._contDesgaste -= n; o.estamina = Math.max(0, o.estamina - 1); }
           const ex = config.desgaste.extraPorEstadoSeg[faixa(o).id] || 0; // acréscimo conforme o estado emocional atual (recalculado a cada passo)
           if (ex > 0) { o._contExtra += ms; const m = Math.round(ex * 1000); while (o._contExtra >= m) { o._contExtra -= m; o.estamina = Math.max(0, o.estamina - 1); } } else o._contExtra = 0;
@@ -58,9 +58,9 @@ export function criarEstamina({ vendedores, expedienteAtivo = () => false, confi
       const est = o._estadoAtend ?? faixa(o).id; delete o._estadoAtend;
       // 3.8: grupo acompanhado = +15% (aritmética inteira, arredonda para cima; uma vez por atendimento resolvido)
       const grupo = v => acompanhado ? Math.ceil(v * (100 + config.acrescimoGrupoPct) / 100) : v;
-      o.estamina = Math.max(0, o.estamina - grupo(config.custoPorEstado[est] ?? config.custoPorEstado.feliz));
+      o.estamina = Math.max(0, o.estamina - Math.ceil(grupo(config.custoPorEstado[est] ?? config.custoPorEstado.feliz) * fatorSetorista(o, 'consumoEstamina')));
       // ordem: (1) custo pelo estado do início, (2) perda de humor do resultado (fracasso substitui a normal), (3) emoji
-      o.humorBase = Math.max(0, o.humorBase - grupo(Math.max(0, (sucesso ? config.perdaHumorBase : config.perdaHumorFracasso) - humorCarta(o))));
+      o.humorBase = Math.max(0, o.humorBase - Math.ceil(grupo(Math.max(0, (sucesso ? config.perdaHumorBase : config.perdaHumorFracasso) - humorCarta(o))) * fatorSetorista(o, 'perdaHumor')));
       notar(o);
     },
     registrarReposicao(id) { const o = porId(id); if (o && ativa) { garantir(o); o.estamina = Math.max(0, o.estamina - config.porReposicao); } }, // gancho: reposição futura

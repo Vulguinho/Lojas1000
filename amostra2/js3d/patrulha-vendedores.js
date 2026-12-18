@@ -1,6 +1,6 @@
 import {PATRULHA_TESTE} from '../dados/patrulha-teste.js';
 import {kp} from './tiles-andar.js';
-export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random,config=PATRULHA_TESTE,espontaneas=null,refeitorio=null,reposicao=null}){
+export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random,config=PATRULHA_TESTE,espontaneas=null,refeitorio=null,reposicao=null,setores=null}){
  const estados=new Map();let ativa=true;
  const refs=()=>loja.ocupantesRef();
  const mesmoDestino=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y&&a.pav===b.pav;
@@ -24,7 +24,10 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
     candidatos.push({t,k,comp,peso,postoId:p.postoId});
    }
   }
-  const preferidos=candidatos.filter(c=>incursao?!c.comp:c.comp);
+  // [3.14] setorista: ocioso volta de preferência ao próprio setor (sem excluir os demais; incursões e atendimento fora seguem livres)
+  const meu=setores?.setorDe(o.contratadoId);
+  const noMeu=meu?candidatos.filter(c=>c.t.pav===meu.pavimento&&c.t.x>=meu.area.x&&c.t.y>=meu.area.y&&c.t.x<meu.area.x+meu.area.w&&c.t.y<meu.area.y+meu.area.h):[];
+  const preferidos=noMeu.length&&!incursao?noMeu:candidatos.filter(c=>incursao?!c.comp:c.comp);
   const base=preferidos.length?preferidos:candidatos;
   const variados=base.filter(c=>!s.ultimosPostos.includes(c.postoId));
   const lista=variados.length?variados:base;

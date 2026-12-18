@@ -15,7 +15,7 @@ const PAD = { duracaoSeg: 2, intervaloTentativaSeg: 1, maxIdaSeg: 45, bloqueioEx
 // (a tabela padrão de dados/rotinas-trabalho.js só conhece setor_tv, prateleira_portateis, sofa, cama, lavadora e setor_refrigerador).
 export const POSTOS_COMPLEMENTO_3_11 = { expositor_celulares: 'portatil', expositor_ar: 'geral', expositor_chapinhas: 'portatil', expositor_notebooks: 'portatil', expositor_caixas_som: 'portatil' }; // [3.14] novos expositores de portáteis
 
-export function criarReposicao({ loja, movimento, postos, comercio, vendedores = () => [], balao = () => {}, config = null, apto = () => true, estoque = null }) {
+export function criarReposicao({ loja, movimento, postos, comercio, vendedores = () => [], balao = () => {}, config = null, apto = () => true, estoque = null, fatorSetorista = () => 1 }) {
   const cfg = { ...PAD, ...(config?.reposicao ?? config ?? {}) };
   const est = new Map();      // contratadoId -> { tarefa, chave, posto, tile, fase, resta, idaResta }
   const recargas = new Map(); // contratadoId -> segundos até nova tentativa
@@ -114,7 +114,7 @@ export function criarReposicao({ loja, movimento, postos, comercio, vendedores =
       if (o.pavimento !== pav || o.tile.x !== t.x || o.tile.y !== t.y) { cancelar(o); return false; }
       s.fase = noEstoque ? 'pegando' : 'repondo'; s.resta = noEstoque ? cfg.pegarSeg : cfg.duracaoSeg; balao(id, '📦');
     } else if (o.ordem || o.proximo || o.transito) { cancelar(o); return false; } // ordem alheia interrompe
-    if ((s.resta -= dt) > 0) return true;
+    if ((s.resta -= dt * (fatorSetorista(o, 'eficienciaReposicao') || 1)) > 0) return true; // [3.14] setorista (neutro = 1)
     if (s.fase === 'pegando') { // caixa na mão: segue para o expositor
       o.transportando = 'reposicao';
       if (!movimento.ordenar(id, { x: s.tile.x, y: s.tile.y, pav: s.posto.pavimento }).ok) { cancelar(o); return false; }

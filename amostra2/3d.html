@@ -91,6 +91,10 @@ import { criarTutorialLima } from './js3d/tutorial-lima.js';
 import { montarPassosLima } from './dados/tutorial-lima.js';
 import { SALDO_INICIAL_CENTAVOS, EXPOSITORES } from './dados/balanceamento-teste.js';
 import { criarReposicao } from './js3d/reposicao-fisica.js';
+import { criarSetores } from './js3d/setores.js';
+import { criarSetores3D } from './js3d/setores-3d.js';
+import { criarSetoresUI } from './js3d/setores-ui.js';
+import { BALCAO_PORTATEIS } from './js3d/dados-loja-3d.js';
 import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
 import { criarMarcasUI } from './js3d/marcas-ui.js';
 import { verificarAcessos } from './js3d/validacao-acessos.js';
@@ -298,14 +302,24 @@ const movLoja = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multi
 const movCli = criarMovimentoLoja({ multiplicadorCaminhada:caminhadaTeste.multiplicador, loja: clientes.loja, lotacao, ligacoes: LIGACOES_ESCADA, // mesmo A*, outra instância
   config: { ...MOVIMENTO_LOJA, velocidadeTilesPorSegundo: CLIENTES.velocidadeTilesPorSegundo, bloquearAreasProibidas: false } }); // [M4.7] movimentação (lógica separada da representação)
 const postos = criarPostosTrabalho({ loja: funcLoja, objetos: () => lojaConstruida.lista(), tabela: { ...POSTO_POR_ESTRUTURA, ...POSTOS_COMPLEMENTO_3_11 } }); // [M5.0] postos de trabalho (setores/expositores)
+
+// [3.14 b3] setores: lógica pura; fixos = obstáculos que não são móveis construídos (escada, balcão...) ou áreas proibidas (entrada, estoque)
+const sobrepoeRet = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const setores = criarSetores({
+  objetos: () => lojaConstruida.lista(),
+  limites: pav => { const p = pisos[pav]?.piso; return p ? { w: p.x + p.w, h: p.y + p.h } : null; },
+  bloqueado: (pav, x, y) => { const t = { x, y, w: 1, h: 1 }, p = pisos[pav]; return !p || x < p.piso.x || y < p.piso.y || (p.areasProibidas || []).some(a => sobrepoeRet(t, a)) || (p.objetos || []).some(o => !o.objetoId && o.grade && sobrepoeRet(t, o.grade)); },
+  fixosDoDepartamento: (dep, pav) => dep === 'portateis' && pav === 'terreo' ? [BALCAO_PORTATEIS.caixa] : [],
+});
+const fatorSetorista = (o, chave) => setores.bonusSetorista(o.contratadoId, o.pavimento, o.tile?.x, o.tile?.y)[chave] ?? 1;
 const espontaneas = criarEspontaneas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s) });
-const estamina = criarEstamina({ vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), expedienteAtivo: () => ['executando', 'encerrando'].includes(fluxoTeste.resumo().estado), pausado: o => refeitorioRotina.descansando(o.contratadoId) || (!!o.aguardandoVaga && !o.atendimento),
+const estamina = criarEstamina({ fatorSetorista, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), expedienteAtivo: () => ['executando', 'encerrando'].includes(fluxoTeste.resumo().estado), pausado: o => refeitorioRotina.descansando(o.contratadoId) || (!!o.aguardandoVaga && !o.atendimento),
   aoEstado: (o, f) => { if (!func3d.falaDe(o.contratadoId) && !o.atendimento) func3d.balao(o.contratadoId, f.emoji); }, // emoji breve, sem cobrir balões em uso
   emojiOcupado: id => func3d.falaDe(id), ocultarEmoji: id => func3d.balao(id, null) });
 const refeitorioRotina = criarRefeitorio({ loja: funcLoja, movimento: movLoja, refeitorio: dados.superior.refeitorio, moveis: dados.superior.refeitorioMoveis, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), estamina, esperando: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente)), criticos: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente) && (rotinaCli.indicador(c)?.fracao ?? 1) <= estamina.config.clienteCritico) });
-const reposicao = criarReposicao({ loja: funcLoja, movimento: movLoja, postos, comercio, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), config: COMERCIO_TESTE, apto: o => estamina.aptoAtender(o),
+const reposicao = criarReposicao({ fatorSetorista, loja: funcLoja, movimento: movLoja, postos, comercio, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), config: COMERCIO_TESTE, apto: o => estamina.aptoAtender(o),
   estoque: { pavimento: 'superior', acessos: [0, -1, 1].map(d => ({ x: dados.superior.estoque.porta.x + d, y: dados.superior.estoque.y + dados.superior.estoque.h })) } }); // [3.10] [3.14: busca a caixa na porta do estoque]
-const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina, reposicao });
+const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina, reposicao, setores });
 const rotinaCli = criarRotinaClientes({ clientes, comercio, aoPagar:(pagamento, compra) => compra?.comercial ? comercio.pagar(pagamento.clienteId, pagamento.id) : economia.registrarPagamento(pagamento, compra), aoAtendimentoConcluido: (id, ok, grupo) => estamina.registrarAtendimento(id, ok, grupo), aoAtendimentoIniciado: id => estamina.iniciarAtendimento(id), modificadorVenda: id => estamina.modificadorVenda(id), aptoAtender: v => estamina.aptoAtender(v) && !refeitorioRotina.descansando(v.contratadoId), podeNegociar: v => estamina.podeNegociar(v), bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const fluxoTesteBase = criarCenarioFluxoTeste({
   iniciarOperacao:()=>{
@@ -337,7 +351,7 @@ const fluxoTeste = { ...fluxoTesteBase, iniciar(cfg) {
   return fluxoTesteBase.iniciar(cfg);
 } };
 const clientes3d = criarClientes3D({ atendimentosCaixa:()=>rotinaCli.caixas?.atendimentos() || [], objetoVendedor: id => func3d.objeto(id), grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
-const reavaliarRotinas = () => { comercio.sincronizarExpositores(objetosComerciais()); lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); comercio.sincronizarExpositores(objetosComerciais()); }; // chamada após construir/editar/remover e mudar a equipe
+const reavaliarRotinas = () => { window.__setoresAtualizar?.(); comercio.sincronizarExpositores(objetosComerciais()); lotacao.recalcular(); postos.sincronizar(); rotinas.reavaliar(); clientes.revalidar(); rotinaCli.reavaliar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); comercio.sincronizarExpositores(objetosComerciais()); }; // chamada após construir/editar/remover e mudar a equipe
 const func3d = criarFuncionarios3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior } });
 const construcao = criarConstrucao({
   grupos: { terreo: grupoTerreo, superior: grupoSuperior }, // [M5.2] móveis construídos vivem no grupo do seu andar
@@ -1201,6 +1215,31 @@ function selecionarPavimento(nome) {
 }
 window.__selecionarPavimento = selecionarPavimento;
 
+// [3.14 b3] setores: visual (plataforma + placa suspensa), painel da HUD e demarcação manual por dois toques no piso
+const setores3d = criarSetores3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior }, baseY: pav => pisos[pav].y });
+const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2();
+function tileNoPiso(cx, cy, pav) {
+  const r = renderer.domElement.getBoundingClientRect(); _v2.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  _ray.setFromCamera(_v2, cam); const g = pav === 'terreo' ? grupoTerreo : grupoSuperior; g.updateMatrixWorld(true);
+  const yMundo = g.localToWorld(new THREE.Vector3(0, pisos[pav].y, 0)).y, pt = new THREE.Vector3();
+  if (!_ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -yMundo), pt)) return null;
+  g.worldToLocal(pt); const x = Math.floor(pt.x), y = Math.floor(pt.z), p = pisos[pav].piso;
+  return x < 0 || y < 0 || x >= p.x + p.w || y >= p.y + p.h ? null : { x, y };
+}
+const setoresUI = criarSetoresUI({
+  setores, setores3d, raiz: document.getElementById('app'), pegarTile: tileNoPiso, pavimentoAtual: () => zoomMag.pavimento,
+  vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor' && !o.postoFixo).map(o => ({ id: o.contratadoId, nome: o.nome || o.contratadoId })),
+  aoMudar: () => { setores3d.sincronizar(setores.lista()); reavaliarRotinas(); },
+});
+{ // toque (sem arrasto) no piso durante a demarcação
+  const el = renderer.domElement; let d = null;
+  el.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, t: performance.now(), n: (window.__toquesAtivos = (window.__toquesAtivos || 0) + 1) }; });
+  el.addEventListener('pointerup', e => { window.__toquesAtivos = Math.max(0, (window.__toquesAtivos || 1) - 1); if (d && d.n === 1 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10 && performance.now() - d.t < 600 && setoresUI.demarcando()) setoresUI.toque(e.clientX, e.clientY); d = null; });
+  el.addEventListener('pointercancel', () => { window.__toquesAtivos = 0; d = null; });
+}
+window.__setoresAtualizar = () => { setores3d.sincronizar(setores.lista()); setoresUI.atualizar(); };
+window.__setoresRef = { setores, setores3d, ui: setoresUI, tileNoPiso };
+
 // ---------- laço principal ----------
 let quadros = 0, tUltimoFps = performance.now(), fps = 0, fpsMin = Infinity;
 let tQuadroAnterior = performance.now();
@@ -1212,7 +1251,7 @@ function animar() {
   const dt = Math.min(0.05, dtReal);
   tQuadroAnterior = agora;
   const dtSim = fluxoTeste.avancar(dt); // [3.14] relógio e simulação avançam o MESMO passo (dt ≤ 50 ms × velocidade 1×/2×)
-  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
@@ -1223,7 +1262,7 @@ function animar() {
   if(fixasAgora.length!==fixasNaLoja.length || fixasAgora.some(o=>!fixasNaLoja.includes(o))){
     funcLoja.revalidar();func3d.aplicar(funcLoja.ocupantes());modoFunc?.atualizarBarra();
   }
-  cenaLoja.atualizarPorta(dtSim, funcLoja.ocupantesRef());
+  cenaLoja.atualizarPorta(dtSim, funcLoja.ocupantesRef()); setores3d.atualizar(dtSim);
   clientes3d.aplicar(clientes.ocupantesRef(), o => rotinaCli.indicador(o), agora / 1000, modoFunc.ativo(), clientes.acompanhantes()); func3d.atualizarPoses(funcLoja.poses()); // [M4.7] funcionários andam (dt já limitado a 50 ms)
   orientarPersonagens(funcLoja.ocupantesRef(), clientes.ocupantesRef(), func3d, clientes3d, dtSim, rotinaCli.caixas?.atendimentos());
 
