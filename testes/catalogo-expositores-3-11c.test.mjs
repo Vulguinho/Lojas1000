@@ -43,9 +43,9 @@ test('catálogo: definições e compatibilidade com o que já construía', () =>
 
 test('produtos que precisam de expositor apontam para uma entrada existente da categoria Expositores', () => {
   const ids = new Set(PRODUTOS_POR_CATEGORIA.expositores.map(p => p.id));
-  assert.equal(ids.size, 4);
+  assert.equal(ids.size, 7); // [3.14] +chapinhas, notebooks, caixas de som premium
   for (const [produto, alvo] of Object.entries(EXPOSITOR_DO_PRODUTO)) { assert.ok(ids.has(alvo), produto + ' → ' + alvo); assert.ok(PRODUTO_PARA_ESTRUTURA[alvo]); }
-  assert.deepEqual(Object.keys(EXPOSITOR_DO_PRODUTO).sort(), ['ar-condicionado', 'aspirador', 'cafeteira', 'celular', 'televisor']);
+  assert.deepEqual(Object.keys(EXPOSITOR_DO_PRODUTO).sort(), ['ar-condicionado', 'aspirador', 'cafeteira', 'caixa-som', 'celular', 'chapinha', 'notebook', 'televisor']);
   for (const p of PRODUTOS_POR_CATEGORIA.expositores) assert.ok(infoExpositor(p.estruturaId), p.id);
 });
 

@@ -32,6 +32,8 @@ const PALETA = {
   tapete: 0xb33b3b,
   estoque: 0xc9a86a,
   comercial: 0xbec5cd,
+  balcao: 0x3f9d8f,      // [3.14] balcão de portáteis (cor da prateleira de portáteis)
+  balcaoTampo: 0xe9eef0,
 };
 
 export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
@@ -113,7 +115,16 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
   // camera.js: REF.tile e REF.pilarT) anima a opacidade dos dois em tempo real.
   const pisoTerreoMesh = caixa(grupoTerreo, T.piso.x, T.piso.y, T.piso.w, T.piso.h, -0.1, 0, PALETA.pisoTerreo, { transparente: true, azulejo: true });
   caixa(grupoTerreo, T.tapete.x, T.tapete.y, T.tapete.w, T.tapete.h, 0, 0.02, PALETA.tapete);
-  const pilarMesh = caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar, { transparente: true });
+  // [3.14] D-673: sem pilastra; `pilarMesh` vira um objeto solto (fora da cena) para quem ainda ajusta a opacidade dele
+  const pilarMesh = T.pilar ? caixa(grupoTerreo, T.pilar.x, T.pilar.y, T.pilar.w, T.pilar.h, 0, ALTURA_PAV, PALETA.pilar, { transparente: true })
+    : new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), new THREE.MeshBasicMaterial({ transparent: true, visible: false }));
+  // [3.14] balcão em U do departamento de portáteis (representação provisória: caixas simples, sem GLB)
+  const balcaoMeshes = [];
+  if (T.balcaoPortateis) for (const b of T.balcaoPortateis.partes) {
+    const corpo = caixa(grupoTerreo, b.x, b.y, b.w, b.h, 0, 0.9, PALETA.balcao);
+    const tampo = caixa(grupoTerreo, b.x - 0.04, b.y - 0.04, b.w + 0.08, b.h + 0.08, 0.9, 0.98, PALETA.balcaoTampo);
+    corpo.userData.balcao = tampo.userData.balcao = T.balcaoPortateis.id; balcaoMeshes.push(corpo, tampo);
+  }
 
   // Vidro e perfis inclinados na mesma prumada, dentro da largura da escada.
   function guardaCorpo(grupo, x, z, comprimento, altura, desnivel = 0) {
@@ -156,7 +167,8 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
   // [MIGRAÇÃO ETAPA 4] obstáculos fixos do térreo para a construção/navegação (não removíveis):
   // pilar e a área da escada (rampa inteira, do topo à base).
   const objetosTerreo = [
-    { mesh: pilarMesh, grade: { x: T.pilar.x, y: T.pilar.y, w: T.pilar.w, h: T.pilar.h } },
+    ...(T.pilar ? [{ mesh: pilarMesh, grade: { x: T.pilar.x, y: T.pilar.y, w: T.pilar.w, h: T.pilar.h } }] : []),
+    ...(T.balcaoPortateis?.partes ?? []).map((b, i) => ({ mesh: balcaoMeshes[i * 2] ?? null, grade: { x: b.x, y: b.y, w: b.w, h: b.h } })), // [3.14]
     { mesh: null, grade: { x: esc.x, y: esc.topoY, w: esc.w, h: esc.baseY - esc.topoY } },
   ];
 

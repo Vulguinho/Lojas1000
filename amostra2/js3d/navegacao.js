@@ -70,7 +70,8 @@ export function criarGrafoNavegacao({ mapa, moveisProvTerreo, moveisProvSuperior
   }
 
   const obstaculosTerreo = [
-    { x: T.pilar.x, y: T.pilar.y, w: T.pilar.w, h: T.pilar.h },
+    ...(T.pilar ? [{ x: T.pilar.x, y: T.pilar.y, w: T.pilar.w, h: T.pilar.h }] : []),
+    ...(T.balcaoPortateis?.partes ?? []).map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h })), // [3.14] balcão em U (o interior fica livre)
     ...obstaculosParede(T.paredes, 'terreo'),
     { x: T.escada.x, y: T.escada.topoY, w: T.escada.w, h: T.escada.baseY - T.escada.topoY },
     ...moveisProvTerreo.map(m => ({ x: m.x, y: m.y, w: m.w, h: m.h })),

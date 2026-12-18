@@ -87,7 +87,13 @@ const MARCAS_PAGAS_TESTE = [
     {vendasMinimas: 15, vendasPorProduto: {cafeteira: 6, aspirador: 4}},
     {reputacaoMinima: 1, vendasMinimas: 175, vendasPorProduto: {cafeteira: 50, aspirador: 40}, planoAnterior: true},
     {reputacaoMinima: 2, vendasMinimas: 720, vendasPorProduto: {cafeteira: 200, aspirador: 160}, faturamentoMinimoCentavos: R$(480000), planoAnterior: true},
-  ], [linha('cafeteira', [18000, 28000, 42000], [6, 6, 8]), linha('aspirador', [28000, 42000, 65000], [4, 5, 6])]),
+  ], [linha('cafeteira', [18000, 28000, 42000], [6, 6, 8]), linha('aspirador', [28000, 42000, 65000], [4, 5, 6]),
+    // [3.14] D-674 (TESTE): chapinhas em todas as raridades; notebooks só Comum e Premium (progressão aprovada dos expositores)
+    linha('chapinha', [13000, 19000, 28000], [6, 6, 8]), linha('notebook', [0, 250000, 400000], [0, 3, 4]).filter(o => o.raridade !== 'simples')]),
+  // [3.14] D-674: VIBRAX — marca fictícia inicial das caixas de som premium (só a linha Premium existe; sem planos Simples/Comum).
+  {id: 'vibrax', nome: 'VIBRAX', teste: true,
+    planos: {premium: plano(40000, {reputacaoMinima: 2, vendasMinimas: 300, faturamentoMinimoCentavos: R$(400000), marcos: ['primeiro_mes_concluido']})},
+    ofertas: linha('caixa-som', [0, 0, 180000], [0, 0, 4]).filter(o => o.raridade === 'premium')},
 ];
 // 3.11c/3.11d (D-649): conjunto usado pelo jogo = marca inaugural (primeiro item, garantida, sem requisitos) + fabricantes do GDD.
 export const MARCAS_JOGO_TESTE = [structuredClone(MARCA_INAUGURAL), ...MARCAS_PAGAS_TESTE.map(m => structuredClone(m))];

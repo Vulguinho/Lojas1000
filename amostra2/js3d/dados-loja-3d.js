@@ -53,6 +53,21 @@ function construirParedesPerimetro(piso, vaos, prefixo) {
   return paredes.map((p, i) => ({ id: `${prefixo}-${i}`, alt: ALT_PAREDE, ...p }));
 }
 
+// [3.14] D-673: balcão do departamento de portáteis, em U, já construído no térreo (peça fixa da planta, como a escada).
+// Aproximadamente 4 tiles acima da frente da entrada (entrada y 22–23; U em y 15–17; corredor livre em y 18–21).
+// Abertura voltada para a entrada; interior 3×2 com três postos para vendedores de portáteis. Valores de posição = TESTE.
+export const BALCAO_PORTATEIS = Object.freeze({
+  id: 'balcao-portateis', departamento: 'portateis', nome: 'Balcão de portáteis', provisorio: true,
+  caixa: Object.freeze({ x: 5, y: 15, w: 5, h: 3 }),
+  partes: Object.freeze([
+    Object.freeze({ id: 'balcao-portateis-esq', x: 5, y: 15, w: 1, h: 3 }),
+    Object.freeze({ id: 'balcao-portateis-fundo', x: 6, y: 15, w: 3, h: 1 }),
+    Object.freeze({ id: 'balcao-portateis-dir', x: 9, y: 15, w: 1, h: 3 }),
+  ]),
+  interior: Object.freeze({ x: 6, y: 16, w: 3, h: 2 }),
+  postos: Object.freeze([{ x: 6, y: 17 }, { x: 7, y: 17 }, { x: 8, y: 17 }].map(t => Object.freeze(t))),
+});
+
 export function lerDadosLoja() {
   if (!window.L2 || !window.L2.MUNDO || !window.L2.CFG) {
     throw new Error('L2.MUNDO/L2.CFG não carregados — inclua config.js e mundo.js antes deste módulo.');
@@ -130,7 +145,8 @@ export function lerDadosLoja() {
     terreo: {
       piso: pisoTerreo,
       escada,
-      pilar: M.pilar,
+      pilar: null, // [3.14] D-673: a pilastra central foi removida do térreo (o 2D legado em js/mundo.js, protegido, continua com ela)
+      balcaoPortateis: BALCAO_PORTATEIS,
       entrada: M.entrada,
       tapete: M.tapete,
       paredes: paredesTerreo,

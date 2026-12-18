@@ -100,7 +100,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         toque('#modoFuncionarioFechar')
         executar('t.frames(10)')
         # Após X, os mesmos eventos voltam a controlar a câmera normal.
-        for inicio,fim,piso,z in [(30,100,'superior',2.6),(100,30,'superior',1)]  # [3.14] sem troca de andar pelo zoom:
+        for inicio,fim,piso,z in [(30,100,'superior',2.6),(100,30,'superior',1)]:  # [3.14] sem troca de andar pelo zoom
             for i in range(11):
                 d = inicio+(fim-inicio)*i/10
                 cdp.send('Input.dispatchTouchEvent', dict(type='touchMove' if i else 'touchStart',

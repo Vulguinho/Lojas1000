@@ -31,7 +31,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { nomeExpositorTV, nomeTelevisor, nomeModeloEstrutura, MODELO_DE_PRODUTO } from './modelos-glb.js';
 
 const ESTAGIOS = 6; // TESTE: quantidade máxima de TVs desenhadas por prateleira (placeholder; com GLB vale o nº de slots do modelo)
-const COR_UNIDADE = { cafeteira: 0x2a2f3a, aspirador: 0x3f82cc, celular: 0x7c6be0, 'ar-condicionado': 0xf4f6f8 };
+const COR_UNIDADE = { cafeteira: 0x2a2f3a, aspirador: 0x3f82cc, celular: 0x7c6be0, 'ar-condicionado': 0xf4f6f8, chapinha: 0xd2477a, notebook: 0x8d98a8, 'caixa-som': 0x111318 }; // [3.14] chapinha/notebook/caixa-som: unidades provisórias
 const COR_FAIXA = { comum: 0xc0c7d0, premium: 0xe3b23c }; // faixa de versão (visual provisório)
 const FRENTE_LOCAL = { sofa: [0, 1], cama: [0, 1] }; // [x, z] no espaço local da malha; padrão [1, 0]
 export const frenteLocalDe = estruturaId => FRENTE_LOCAL[estruturaId] ?? [1, 0];

@@ -27,19 +27,19 @@ function diaCheio(c, vendas) { // abre o dia, repõe e faz N vendas de TV (inaug
 }
 
 test('fabricantes do GDD no jogo; MARCAS_TESTE (legado) intocada', () => {
-  assert.deepEqual(MARCAS_JOGO_TESTE.map(m => m.id), ['inaugural', 'panaflash', 'tgl', 'filcons', 'king', 'samzurb', 'mimdia', 'lv', 'pamponic']);
+  assert.deepEqual(MARCAS_JOGO_TESTE.map(m => m.id), ['inaugural', 'panaflash', 'tgl', 'filcons', 'king', 'samzurb', 'mimdia', 'lv', 'pamponic', 'vibrax']);
   assert.deepEqual(MARCAS_TESTE.map(m => m.id), ['panaflash', 'tgl', 'filcons']);
   assert.equal(MARCAS_TESTE[1].planos.simples.requisitosContrato, undefined);
   const prod = id => [...new Set(MARCAS_JOGO_TESTE.find(m => m.id === id).ofertas.map(o => o.produtoId))].sort();
   assert.deepEqual(prod('king'), ['cama', 'sofa']); assert.deepEqual(prod('samzurb'), ['celular', 'refrigerador']);
-  assert.deepEqual(prod('mimdia'), ['ar-condicionado']); assert.deepEqual(prod('lv'), ['lavadora']); assert.deepEqual(prod('pamponic'), ['aspirador', 'cafeteira']);
+  assert.deepEqual(prod('mimdia'), ['ar-condicionado']); assert.deepEqual(prod('lv'), ['lavadora']); assert.deepEqual(prod('pamponic'), ['aspirador', 'cafeteira', 'chapinha', 'notebook']); assert.deepEqual(prod('vibrax'), ['caixa-som']);
   for (const m of MARCAS_JOGO_TESTE.filter(m => !m.inaugural)) for (const o of m.ofertas) {
     const margem = (o.precoCentavos - o.custoCentavos) / o.precoCentavos;
     assert.ok(margem >= 0.15 && margem <= 0.20, `${m.id} ${o.produtoId} ${o.raridade} margem ${margem}`);
     assert.ok(Number.isSafeInteger(o.precoCentavos) && Number.isSafeInteger(o.custoCentavos));
   }
-  // todas as marcas pagas têm os 3 planos; só Panaflash Simples é de entrada
-  for (const m of MARCAS_JOGO_TESTE.filter(m => !m.inaugural)) for (const r of ['simples', 'comum', 'premium']) assert.ok(m.planos[r].mensalidadeCentavos > 0);
+  // todas as marcas pagas têm os 3 planos (exceto a VIBRAX, só Premium, 3.14); só Panaflash Simples é de entrada
+  for (const m of MARCAS_JOGO_TESTE.filter(m => !m.inaugural && m.id !== 'vibrax')) for (const r of ['simples', 'comum', 'premium']) assert.ok(m.planos[r].mensalidadeCentavos > 0);
 });
 
 test('início da partida: só a inaugural e o Panaflash Simples estão disponíveis; o resto bloqueado com requisitos', () => {
@@ -143,6 +143,10 @@ test('inaugural continua garantida mesmo sem estatísticas; criarContratos sem e
 
 test('custo da evolução = custo de construção da raridade de destino (não a diferença)', () => {
   for (const [id, e] of Object.entries(EXPOSITORES)) {
+    if (e.raridadesDisponiveis && e.raridadesDisponiveis.length < 3) { // [3.14] D-674: expositor sem a raridade Simples (notebooks) ou só Premium (caixas de som)
+      const d = e.raridadesDisponiveis; if (d.includes('comum') && d.includes('premium')) assert.equal(custoEvolucao(id, 'comum', 'premium'), e.custoCentavos.premium, id);
+      continue;
+    }
     assert.equal(custoEvolucao(id, 'simples', 'comum'), e.custoCentavos.comum, id);
     assert.equal(custoEvolucao(id, 'simples', 'premium'), e.custoCentavos.premium, id);
     assert.equal(custoEvolucao(id, 'comum', 'premium'), e.custoCentavos.premium, id);
@@ -154,7 +158,7 @@ test('custo da evolução = custo de construção da raridade de destino (não a
 test('infoPainelExpositor: nome, categoria, raridade, capacidade, depósito, expostas e próxima raridade (TV e área de sofá)', () => {
   const {c} = jogo();
   assert.equal(c.infoPainelExpositor('nao'), null);
-  c.sincronizarExpositores([obj('tv1', 'setor_tv'), obj('s1', 'sofa'), obj('p1', 'prateleira_portateis', 'comum')]);
+  c.sincronizarExpositores([obj('tv1', 'setor_tv'), obj('s1', 'sofa'), obj('p1', 'prateleira_portateis', 'comum')]); c.definirProdutosExpositor('p1', ['cafeteira', 'aspirador']); // [3.14] variada aceita também celular e chapinha
   let i = c.infoPainelExpositor('tv1');
   assert.deepEqual([i.objetoId, i.estruturaId, i.nome, i.categoria, i.exposicaoDireta, i.raridade, i.capacidade, i.expostas, i.deposito],
     ['tv1', 'setor_tv', 'Prateleira de TVs', 'Televisores', false, 'simples', 15, 0, 0]);
@@ -164,7 +168,7 @@ test('infoPainelExpositor: nome, categoria, raridade, capacidade, depósito, exp
   c.abrirDia(); // lote do dia 1: 6 TVs, 3 sofás, 6 cafeteiras, 4 aspiradores no depósito
   i = c.infoPainelExpositor('tv1'); assert.equal(i.deposito, 6);
   assert.equal(c.infoPainelExpositor('s1').deposito, 3); assert.equal(c.infoPainelExpositor('s1').categoria, 'Sofás'); assert.equal(c.infoPainelExpositor('s1').exposicaoDireta, true);
-  assert.equal(c.infoPainelExpositor('p1').deposito, 10); // cafeteiras + aspiradores
+  assert.equal(c.infoPainelExpositor('p1').deposito, 16); // cafeteiras + aspiradores + 6 chapinhas (lote TESTE 3.14)
   reporTudo(c);
   i = c.infoPainelExpositor('tv1'); assert.deepEqual([i.expostas, i.deposito], [6, 0]); // 6 saem do depósito (D-652)
   assert.equal(c.infoPainelExpositor('p1').expostas, 10);

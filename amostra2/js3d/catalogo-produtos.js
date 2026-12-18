@@ -73,6 +73,9 @@ export const PRODUTOS_POR_CATEGORIA = {
     { id: 'expositor-tv', nome: 'Prateleira de TVs', expositor: true, estruturaId: 'setor_tv', descricao: 'Expõe televisores. Ocupa 1×2.' },
     { id: 'expositor-portateis', nome: 'Prateleira de portáteis', expositor: true, estruturaId: 'prateleira_portateis', descricao: 'Expõe cafeteiras e aspiradores. Ocupa 1×2; você escolhe quais produtos ficam nela.' },
     { id: 'expositor-celulares', nome: 'Expositor de celulares', expositor: true, estruturaId: 'expositor_celulares', descricao: 'Expõe celulares. Ocupa 1×1.' },
+    { id: 'expositor-chapinhas', nome: 'Expositor de chapinhas', expositor: true, estruturaId: 'expositor_chapinhas', descricao: 'Expõe chapinhas. Ocupa 1×1. Modelo 3D provisório.' }, // [3.14] D-674
+    { id: 'expositor-notebooks', nome: 'Expositor de notebooks', expositor: true, estruturaId: 'expositor_notebooks', descricao: 'Expõe notebooks. Ocupa 1×2. Só nas versões Comum e Premium. Modelo 3D provisório.' },
+    { id: 'expositor-caixas-som', nome: 'Expositor de caixas de som premium', expositor: true, estruturaId: 'expositor_caixas_som', descricao: 'Expõe caixas de som premium (VIBRAX). Ocupa 1×1. Só na versão Premium. Modelo 3D provisório.' },
     { id: 'expositor-ar', nome: 'Expositor de ar-condicionado', expositor: true, estruturaId: 'expositor_ar', descricao: 'Expõe aparelhos de ar-condicionado. Ocupa 1×2.' },
   ],
   camas: [
@@ -111,6 +114,9 @@ export const PRODUTOS_POR_CATEGORIA = {
   portateis: [
     { id: 'celular', nome: 'Celular', descricao: 'Produto portátil, exposto em prateleira de 1×2.', niveis: { comum: 'Celulares smart.', premium: 'Celulares smart.' } },                            // D-161 (portáteis)
     { id: 'cafeteira', nome: 'Cafeteira', descricao: 'Produto portátil, exposto em prateleira de 1×2.', niveis: { comum: null, premium: 'Cafeteiras de sachê.' } },                        // D-161
-    { id: 'aspirador', nome: 'Aspirador', descricao: 'Produto portátil, exposto em prateleira de 1×2.', niveis: { comum: 'Aspiradores.', premium: 'Robôs que limpam a casa.' } },                        // D-161
+    { id: 'aspirador', nome: 'Aspirador', descricao: 'Produto portátil, exposto em prateleira de 1×2.', niveis: { comum: 'Aspiradores.', premium: 'Robôs que limpam a casa.' } },
+    { id: 'chapinha', nome: 'Chapinha', descricao: 'Produto portátil, exposto em prateleira de portáteis ou no expositor de chapinhas.', niveis: { comum: null, premium: null } }, // [3.14] D-674
+    { id: 'notebook', nome: 'Notebook', descricao: 'Produto portátil, exposto no expositor de notebooks (Comum e Premium).', niveis: { comum: null, premium: null } },
+    { id: 'caixa-som', nome: 'Caixa de som premium', descricao: 'Produto portátil premium da marca VIBRAX, exposto no expositor de caixas de som.', niveis: { comum: null, premium: null } },                        // D-161
   ],
 };

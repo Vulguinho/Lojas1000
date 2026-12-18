@@ -139,7 +139,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=ROOT)) as 
             es = p.evaluate('__c.estrutura()')
             ok(not es['kitEstrutura'] and not es['glbEstrutura'], f'kit 01 não integrado {es}')
             ok(es['paredes'] == 16 and es['todasComFlags'] and es['altParede'] == 2, f'paredes (isParede, normalFora, depthWrite) intactas {es}')
-            ok(es['pilar'] == [2, 4, 2] and es['pilarTransp'] and es['pisoTransp'] and es['pisoAzulejo'], f'pilar 2x2x4, piso azulejo e destaque alternado intactos {es}')
+            ok(es['pilar'] == [0.01, 0.01, 0.01] and es['pilarTransp'] and es['pisoTransp'] and es['pisoAzulejo'], f'pilastra removida [3.14] (sem volume), piso azulejo e destaque alternado intactos {es}')
             medidas[tag]['superior'] = p.evaluate('__c.medir()')
             p.evaluate('__c.zoomPiso("terreo")'); medidas[tag]['terreo'] = p.evaluate('__c.medir()'); p.evaluate('__c.zoomPiso("superior")')
             ok(not erros, f'erros de página: {erros[:3]}')

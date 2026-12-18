@@ -14,7 +14,11 @@ export const ESTRUTURAS = {
   setor_tv:              { nome: 'Prateleira de TVs',      tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x4d5a6a, fonte: 'D-314 (exposição 1×2)', aceitaProdutos: ['televisor'] },
   expositor_celulares:   { nome: 'Expositor de celulares', tipo: 'expositor', w: 1, h: 1, alt: 1.2, cor: 0x6f5aa8, fonte: 'D-651 (tamanho TESTE 1×1)', aceitaProdutos: ['celular'] },
   expositor_ar:          { nome: 'Expositor de ar-condicionado', tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x8fb4c9, fonte: 'D-651 (tamanho TESTE 1×2)', aceitaProdutos: ['ar-condicionado'] },
-  prateleira_portateis:  { nome: 'Prateleira de portáteis', tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x3f9d8f, fonte: 'D-356 (prateleira de portáteis 1×2)', aceitaProdutos: ['celular', 'cafeteira', 'aspirador'] },
+  prateleira_portateis:  { nome: 'Prateleira de portáteis', tipo: 'expositor', w: 1, h: 2, alt: 1.8, cor: 0x3f9d8f, fonte: 'D-356 (prateleira de portáteis 1×2)', aceitaProdutos: ['celular', 'cafeteira', 'aspirador', 'chapinha'] },
+  // [3.14] D-674: expositores específicos do departamento de portáteis. Tamanhos/alturas TESTE; modelo 3D PROVISÓRIO (volume simples identificado).
+  expositor_chapinhas:   { nome: 'Expositor de chapinhas', tipo: 'expositor', w: 1, h: 1, alt: 1.2, cor: 0xb5527a, fonte: 'D-674 (tamanho TESTE 1×1)', aceitaProdutos: ['chapinha'], provisorio: true },
+  expositor_notebooks:   { nome: 'Expositor de notebooks', tipo: 'expositor', w: 1, h: 2, alt: 1.2, cor: 0x4a6fa5, fonte: 'D-674 (tamanho TESTE 1×2)', aceitaProdutos: ['notebook'], provisorio: true },
+  expositor_caixas_som:  { nome: 'Expositor de caixas de som premium', tipo: 'expositor', w: 1, h: 1, alt: 1.5, cor: 0x23262f, fonte: 'D-674 (tamanho TESTE 1×1)', aceitaProdutos: ['caixa-som'], provisorio: true },
 };
 
 // Produto do catálogo → estrutura que ele constrói. Produto ausente = tamanho indefinido ("A definir"): não constrói.
@@ -22,15 +26,17 @@ export const ESTRUTURAS = {
 export const PRODUTO_PARA_ESTRUTURA = {
   cama: 'cama', sofa: 'sofa', lavadora: 'lavadora',
   refrigerador: 'setor_refrigerador', televisor: 'setor_tv',
-  celular: 'prateleira_portateis', cafeteira: 'prateleira_portateis', aspirador: 'prateleira_portateis',
+  celular: 'prateleira_portateis', cafeteira: 'prateleira_portateis', aspirador: 'prateleira_portateis', chapinha: 'prateleira_portateis',
 };
 
 // [3.11c, D-651] Entradas da categoria "Expositores" do catálogo → estrutura. Os produtos acima continuam construindo o que construíam
 // (compatibilidade); o catálogo mostra "Precisa de expositor" para os produtos de EXPOSITOR_DO_PRODUTO.
 Object.assign(PRODUTO_PARA_ESTRUTURA, {
   'expositor-tv': 'setor_tv', 'expositor-portateis': 'prateleira_portateis', 'expositor-celulares': 'expositor_celulares', 'expositor-ar': 'expositor_ar',
+  'expositor-chapinhas': 'expositor_chapinhas', 'expositor-notebooks': 'expositor_notebooks', 'expositor-caixas-som': 'expositor_caixas_som', // [3.14]
 });
 // produto que NÃO se expõe sozinho → entrada do catálogo do expositor que o recebe (atalho "Precisa de expositor")
 export const EXPOSITOR_DO_PRODUTO = {
   televisor: 'expositor-tv', celular: 'expositor-celulares', cafeteira: 'expositor-portateis', aspirador: 'expositor-portateis', 'ar-condicionado': 'expositor-ar',
+  chapinha: 'expositor-chapinhas', notebook: 'expositor-notebooks', 'caixa-som': 'expositor-caixas-som', // [3.14]
 };

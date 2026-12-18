@@ -14,6 +14,7 @@ export const NOMES_PRODUTOS = Object.freeze({
   televisor: 'Televisores', sofa: 'Sofás', cafeteira: 'Cafeteiras', aspirador: 'Aspiradores', celular: 'Celulares',
   'ar-condicionado': 'Ar-condicionado', cama: 'Camas', lavadora: 'Lavadoras', refrigerador: 'Refrigeradores',
   liquidificador: 'Liquidificadores', microondas: 'Micro-ondas',
+  chapinha: 'Chapinhas', notebook: 'Notebooks', 'caixa-som': 'Caixas de som premium', // [3.14] D-674
 });
 
 // ---- Marca inaugural (D-649). Formato de MARCAS_TESTE (dados/contratos-teste.js). ----
@@ -36,16 +37,18 @@ export const MARCA_INAUGURAL = Object.freeze({
     oferta('sofa', 'simples', 4, 60000, 55000, 0, 0),
     oferta('cafeteira', 'simples', 8, 15000, 13800, 0, 0),
     oferta('aspirador', 'simples', 6, 25000, 23000, 0, 0),
+    oferta('chapinha', 'simples', 6, 12000, 11000, 0, 0), // [3.14] TESTE
     // Comum: liberáveis por requisitos (reputação + pagamento). Margens ~15%.
     oferta('televisor', 'comum', 6, 120000, 102000, 1, 60000),
     oferta('sofa', 'comum', 3, 80000, 68000, 1, 40000),
     oferta('cafeteira', 'comum', 6, 20000, 17000, 1, 15000),
     oferta('aspirador', 'comum', 4, 33000, 28000, 1, 20000),
+    oferta('chapinha', 'comum', 4, 17000, 14500, 1, 12000), // [3.14] TESTE
   ],
 });
 
 // Lote gratuito do dia 1 (unidades Simples; custo 0 na venda; uma única vez por partida).
-export const LOTE_INAUGURAL = Object.freeze({televisor: 6, sofa: 3, cafeteira: 6, aspirador: 4});
+export const LOTE_INAUGURAL = Object.freeze({televisor: 6, sofa: 3, cafeteira: 6, aspirador: 4, chapinha: 6}); // [3.14] chapinha: TESTE
 
 // ---- Expositores e áreas de exposição direta (D-651). ----
 // w,h = tamanhos atuais da grade (não mudar). Capacidades: TV = D-581 (15/25/35); demais TESTE.
@@ -54,10 +57,18 @@ const cap = (simples, comum, premium) => Object.freeze({simples, comum, premium}
 export const EXPOSITORES = Object.freeze({
   setor_tv: Object.freeze({nome: 'Prateleira de TVs', categoria: 'televisor', produtos: ['televisor'], exposicaoDireta: false, w: 1, h: 2,
     capacidade: cap(15, 25, 35), custoCentavos: cap(60000, 120000, 200000)}),
-  prateleira_portateis: Object.freeze({nome: 'Prateleira de portáteis', categoria: 'portateis', produtos: ['cafeteira', 'aspirador'] /* liquidificador e micro-ondas entram quando existirem no catálogo */,
+  prateleira_portateis: Object.freeze({nome: 'Prateleira de portáteis', categoria: 'portateis', produtos: ['cafeteira', 'aspirador', 'celular', 'chapinha'] /* [3.14] vários tipos compatíveis ao mesmo tempo, dentro da capacidade; liquidificador e micro-ondas entram quando existirem */,
     exposicaoDireta: false, w: 1, h: 2, capacidade: cap(12, 18, 24), custoCentavos: cap(40000, 80000, 130000)}), // D-356 (1×2); capacidade TESTE
   expositor_celulares: Object.freeze({nome: 'Expositor de celulares', categoria: 'celular', produtos: ['celular'], exposicaoDireta: false, w: 1, h: 1,
     capacidade: cap(6, 10, 14), custoCentavos: cap(30000, 60000, 100000)}), // tamanho TESTE 1×1
+  // [3.14] D-674: expositores específicos dos portáteis. `raridadesDisponiveis` = progressão aprovada (Notebooks: Comum e Premium; Caixas premium: só Premium).
+  // Capacidades e custos TESTE (sem valor aprovado); os valores das raridades indisponíveis existem só porque o estoque exige as três capacidades (nunca são usados). A VIBRAX é a marca fictícia inicial das caixas de som premium.
+  expositor_chapinhas: Object.freeze({nome: 'Expositor de chapinhas', categoria: 'chapinha', produtos: ['chapinha'], exposicaoDireta: false, w: 1, h: 1,
+    capacidade: cap(6, 10, 14), custoCentavos: cap(30000, 60000, 100000), raridadesDisponiveis: Object.freeze(['simples', 'comum', 'premium'])}),
+  expositor_notebooks: Object.freeze({nome: 'Expositor de notebooks', categoria: 'notebook', produtos: ['notebook'], exposicaoDireta: false, w: 1, h: 2,
+    capacidade: cap(4, 6, 10), custoCentavos: cap(60000, 90000, 150000), raridadesDisponiveis: Object.freeze(['comum', 'premium'])}),
+  expositor_caixas_som: Object.freeze({nome: 'Expositor de caixas de som premium', categoria: 'caixa-som', produtos: ['caixa-som'], exposicaoDireta: false, w: 1, h: 1,
+    capacidade: cap(2, 4, 6), custoCentavos: cap(80000, 110000, 140000), raridadesDisponiveis: Object.freeze(['premium'])}),
   expositor_ar: Object.freeze({nome: 'Expositor de ar-condicionado', categoria: 'ar-condicionado', produtos: ['ar-condicionado'], exposicaoDireta: false, w: 1, h: 2,
     capacidade: cap(2, 3, 4), custoCentavos: cap(50000, 100000, 160000)}), // tamanho TESTE 1×2
   // Exposição direta (sem prateleira), área reservada.

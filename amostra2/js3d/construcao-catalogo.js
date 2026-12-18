@@ -35,6 +35,7 @@ export function definicaoParaProduto(produtoId, versaoId = 'simples', estruturas
   if (!e || e.w == null || e.h == null) return { ok: false, motivo: 'Tamanho: A definir' };
   if (!podeRaridade(estruturaId, versaoId)) return { ok: false, motivo: 'Versão bloqueada' };
   const info = infoExpositor(estruturaId, dados);
+  if (info?.raridadesDisponiveis && !info.raridadesDisponiveis.includes(versaoId)) return { ok: false, motivo: 'Indisponível nesta raridade' }; // [3.14] D-674: progressão aprovada por expositor
   return { ok: true, def: {
     tipo: estruturaId, estruturaId, nome: e.nome, w: e.w, h: e.h, alt: e.alt, cor: e.cor,
     tipoEstrutura: e.tipo, produtoId: e.tipo === 'peca_unica' ? produtoId : null, // expositor nasce sem produto

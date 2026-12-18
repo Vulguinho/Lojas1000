@@ -37,7 +37,7 @@ test('balanceamento-teste: formato dos dados (TESTE, centavos inteiros, margens 
     if (o.raridade === 'simples') assert.ok(margem > 0.07 && margem < 0.11, 'margem Simples ~8-10%: ' + o.produtoId);
     else assert.ok(margem > 0.13 && margem < 0.17, 'margem Comum ~15%: ' + o.produtoId);
   }
-  assert.deepEqual(Object.keys(LOTE_INAUGURAL).sort(), ['aspirador', 'cafeteira', 'sofa', 'televisor']);
+  assert.deepEqual(Object.keys(LOTE_INAUGURAL).sort(), ['aspirador', 'cafeteira', 'chapinha', 'sofa', 'televisor']);
   assert.deepEqual([...EXPOSITORES.setor_tv.capacidade ? Object.values(EXPOSITORES.setor_tv.capacidade) : []], [15, 25, 35]); // D-581
   for (const k of ['setor_tv', 'prateleira_portateis', 'expositor_celulares', 'expositor_ar', 'sofa', 'cama', 'lavadora', 'setor_refrigerador']) assert.ok(EXPOSITORES[k], k);
   for (const k of ['sofa', 'cama', 'lavadora', 'setor_refrigerador']) {
@@ -110,6 +110,7 @@ test('multi-produto: prateleira de portáteis aceita cafeteira e aspirador; D-12
   const {c} = jogo();
   c.sincronizarExpositores([obj('p1', 'prateleira_portateis'), obj('s1', 'sofa'), obj('x', 'mesa_inexistente')]);
   assert.equal(c.comercial('x'), false); assert.equal(c.comercial('p1'), true); assert.equal(c.comercial('s1'), true);
+  assert.equal(c.definirProdutosExpositor('p1', ['cafeteira', 'aspirador']).ok, true); // [3.14] a prateleira variada aceita mais tipos (celular, chapinha); aqui só os dois originais
   c.abrirDia();
   assert.equal(reporTudo(c), 6 + 4 + 3); // 6 cafeteiras + 4 aspiradores + 3 sofás
   const p = c.painel('p1');
@@ -348,12 +349,12 @@ test('estoqueFisico: todas as categorias, por marca e raridade, com depósito, e
   c.sincronizarExpositores([obj('tv1', 'setor_tv'), obj('p1', 'prateleira_portateis')]); reporTudo(c);
   const f = c.estoqueFisico();
   const nomes = f.categorias.map(x => x.nome).sort();
-  assert.deepEqual(nomes, ['Aspiradores', 'Cafeteiras', 'Sofás', 'Televisores']);
+  assert.deepEqual(nomes, ['Aspiradores', 'Cafeteiras', 'Chapinhas', 'Sofás', 'Televisores']);
   const tv = f.categorias.find(x => x.produtoId === 'televisor').itens.find(i => i.ofertaId === oid('inaugural', 'televisor'));
   assert.deepEqual([tv.deposito, tv.expostas, tv.gratuitas, tv.raridade, tv.marcaId], [0, 6, 6, 'simples', 'inaugural']);
   assert.equal(f.categorias.find(x => x.produtoId === 'cafeteira').grupo, 'Portáteis');
   assert.equal(f.categorias.find(x => x.produtoId === 'sofa').totalDeposito, 3); // sem área de sofá
-  assert.equal(f.totalGratuitas, 19); assert.equal(f.totalExpostas, 16); assert.equal(f.totalUnidades, 3);
+  assert.equal(f.totalGratuitas, 25); // [3.14] +6 chapinhas do lote inaugural (TESTE) assert.equal(f.totalExpostas, 16); assert.equal(f.totalUnidades, 3);
 });
 
 test('custoExpositor / infoExpositor / custoEvolucao (dados de EXPOSITORES)', () => {
