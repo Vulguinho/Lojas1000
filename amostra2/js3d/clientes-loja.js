@@ -5,6 +5,7 @@ import { CLIENTES, TIPOS_CLIENTE } from '../dados/clientes.js';
 import { kp, reservasDe } from './tiles-andar.js';
 
 export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipos = TIPOS_CLIENTE, rng = Math.random, grupos = null, rngGrupo = Math.random }) {
+  const limites = { maxSimultaneos: config.maxSimultaneos, maxPersonagens: grupos?.maxPersonagens ?? Infinity }; // [3.14] dinâmicos: crescem com a evolução da loja (definirLimites)
   let seq = 0, seqAc = 0;
   const gruposCfg = grupos?.ativo ? grupos : null; // 3.8: sem configuração, só compradores individuais (comportamento anterior)
   const ocupantes = [];
@@ -50,7 +51,7 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
   const tiposAtivos = () => Object.keys(tipos).filter(k => tipos[k].ativo);
 
   function criar() {
-    if (ocupantes.length >= config.maxSimultaneos) return { ok: false, motivo: 'limite de clientes' };
+    if (ocupantes.length >= limites.maxSimultaneos) return { ok: false, motivo: 'limite de clientes' };
     const ativos = tiposAtivos(); if (!ativos.length) return { ok: false, motivo: 'nenhum tipo ativo' };
     const res = reservados();
     const livres = tilesEntrada().filter(t => !res.has(kp('terreo', t.x, t.y)));
@@ -81,7 +82,7 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
   function montarGrupo(o) {
     let comp = sortearComposicao();
     const n = comp.adultos + comp.criancas;
-    if (n && totalPersonagens() + 1 + n > gruposCfg.maxPersonagens) comp = gruposCfg.composicoes.find(c => !c.adultos && !c.criancas) ?? comp;
+    if (n && totalPersonagens() + 1 + n > limites.maxPersonagens) comp = gruposCfg.composicoes.find(c => !c.adultos && !c.criancas) ?? comp;
     const total = comp.adultos + comp.criancas;
     o.grupo = { tipo: comp.id, acompanhantes: total, influencia: 0 };
     if (!total) return;
@@ -262,5 +263,5 @@ export function criarClientesLoja({ base, entrada, fila, config = CLIENTES, tipo
     return { realocados: mov, removidos: rem };
   }
   const poses = () => ocupantes.map(o => ({ clienteId: o.clienteId, pavimento: o.pavimento, transito: o.transito || null, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
-  return { criar, remover, revalidar, atualizarGrupos, acompanhantes: posesAcompanhantes, totalPersonagens, grupoDe: id => ocupantes.find(o => o.contratadoId === id)?.grupo ?? null, loja, acesso, percurso, ocupantesRef: () => ocupantes, poses, tilesEntrada, naEntrada, reservados, config: () => config };
+  return { criar, remover, revalidar, atualizarGrupos, acompanhantes: posesAcompanhantes, totalPersonagens, grupoDe: id => ocupantes.find(o => o.contratadoId === id)?.grupo ?? null, loja, acesso, percurso, ocupantesRef: () => ocupantes, definirLimites: l => { if (Number.isInteger(l?.maxSimultaneos) && l.maxSimultaneos > 0) limites.maxSimultaneos = l.maxSimultaneos; if (Number.isInteger(l?.maxPersonagens) && l.maxPersonagens > 0) limites.maxPersonagens = l.maxPersonagens; }, limites: () => ({ ...limites }), poses, tilesEntrada, naEntrada, reservados, config: () => config };
 }

@@ -69,7 +69,7 @@ import { criarEspontaneas } from './js3d/rotinas-espontaneas.js';
 import { criarRefeitorio } from './js3d/rotinas-refeitorio.js';
 import { criarEstamina } from './js3d/estamina.js';
 import { criarClientesLoja } from './js3d/clientes-loja.js';
-import { criarCenarioFluxoTeste } from './js3d/cenario-fluxo-teste.js';
+import { criarCenarioFluxoTeste, rngDiaTeste } from './js3d/cenario-fluxo-teste.js';
 import { criarRotinaClientes } from './js3d/rotina-clientes.js';
 import { criarClientes3D } from './js3d/clientes-3d.js';
 import { orientarPersonagens } from './js3d/orientacao.js';
@@ -92,6 +92,8 @@ import { montarPassosLima } from './dados/tutorial-lima.js';
 import { SALDO_INICIAL_CENTAVOS, EXPOSITORES } from './dados/balanceamento-teste.js';
 import { criarReposicao } from './js3d/reposicao-fisica.js';
 import { criarSetores } from './js3d/setores.js';
+import { planejarDia as planejarDiaFluxo } from './js3d/fluxo-dinamico.js';
+import { sementeDadoTeste } from './js3d/fluxo-diario-teste.js';
 import { criarSetores3D } from './js3d/setores-3d.js';
 import { criarSetoresUI } from './js3d/setores-ui.js';
 import { BALCAO_PORTATEIS } from './js3d/dados-loja-3d.js';
@@ -1017,7 +1019,13 @@ const SECOES_NA_GESTAO = new Set(['funcionarios', 'estoque', 'relatorios']);
 // o laboratório (ferramenta de desenvolvimento) pode recriar o recrutamento: seções e barra leem sempre o atual
 const recAtual = new Proxy({}, { get: (_, k) => { const r = recrUI.api(), v = r[k]; return typeof v === 'function' ? v.bind(r) : v; } });
 const sincronizarEquipe = () => { const st = recrUI.api().estado(); funcLoja.sincronizar(st); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); };
-const expediente = criarExpediente({ fluxo: fluxoTeste, comercio, recrutamento: () => recrUI.api(), clientesPorDia: LABORATORIO_FLUXO_TESTE.totalInicial,
+// [3.14 b4] fluxo dinâmico: média 16 + 12×loja + 12×móveis + 14×equipe, variação diária e ondas variáveis (js3d/fluxo-dinamico.js)
+const entradasFluxo = () => {
+  const r = comercio.resumo(), exp = r.ofertas.filter(o => o.expostas > 0), tipos = raridade => new Set(exp.filter(o => o.raridade === raridade).map(o => o.produtoId)).size;
+  return { reputacao: r.reputacao, diferentes: new Set(exp.map(o => o.produtoId)).size, comuns: tipos('comum'), premium: tipos('premium'), equipe: recrUI.api().estado().equipe.length, ...(window.__fluxoEntradasTeste ?? {}) }; // __fluxoEntradasTeste: só para testes (cenário de fim de jogo)
+};
+const planejarDia = dia => { const p = planejarDiaFluxo(entradasFluxo(), rngDiaTeste(sementeDadoTeste(dia))); clientes.definirLimites(p); window.__ultimoPlanoFluxo = p; return p; };
+const expediente = criarExpediente({ fluxo: fluxoTeste, comercio, recrutamento: () => recrUI.api(), clientesPorDia: LABORATORIO_FLUXO_TESTE.totalInicial, planejarDia,
   aoEncerrar: ({ relatorio }) => { sincronizarEquipe(); if (relatorio) painelGestao.abrir('relatorios', 'dia', { dia: relatorio.dia }); } });
 painelGestao.registrar({ id: 'setores', titulo: 'Construir', icone: '🛠️', sub: () => 'Setores e produtos',
   aoEntrar: ctx => { ctx.fechar(); catalogoUI.abrir(); }, telas: { inicio: () => ({ html: '' }) } });
@@ -1352,7 +1360,7 @@ window.__construcaoRef = construcao; // só para depuração
 window.__tamanhoBotaoPx = tamanhoBotaoPx; window.__modelosGLBRef = modelosGLB; window.__catalogoUIRef = catalogoUI; window.__zoomMax3D = ZOOM_MAX_3D; window.__zoomMaxAnterior = ZOOM_MAX_ANTERIOR; window.__evoluirEditando = evoluirEditando; window.__abrirInfoExpositor = abrirInfoExpositor; window.__infoPainelExpositor = infoPainelExpositor; window.__evoluirObjeto = evoluirObjeto; window.__iniciarEdicao = iniciarEdicao; // [3.11c] ganchos de teste
 window.__pisosRef = pisos;
 window.__panCamera = panCamera;
-window.__fluxoTesteRef = fluxoTeste;
+window.__fluxoTesteRef = fluxoTeste; window.__sincronizarEquipe = sincronizarEquipe; window.__clientesRef = clientes;
 window.__caminhadaTesteRef = caminhadaTeste;
 window.__comercioRef = comercio; window.__painelGestaoRef = painelGestao; window.__expedienteRef = expediente; window.__hudStatusRef = hudStatus; window.__definirFerramentasDev = definirDev; window.__estoqueUIRef = estoqueUI; window.__reposicaoRef = reposicao; window.__marcasUIRef = marcasUI; window.__estoqueVisualRef = estoqueVisual; window.__espontaneasRef = espontaneas; window.__refeitorioRef = refeitorioRotina; window.__estaminaRef = estamina; window.__rotinasRef = rotinas; window.__clientesRef = clientes; window.__clientes3dRef = clientes3d; window.__rotinaCliRef = rotinaCli; window.__movCliRef = movCli; window.__clientes3dRef = clientes3d; window.__postosRef = postos; window.__lotacaoSuperior = lotacao.resumo;
 window.__iniciarConstrucao = iniciarConstrucao;

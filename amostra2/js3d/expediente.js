@@ -2,7 +2,7 @@
 // (contratos/estoque/relatório) e o calendário da equipe (campanhas/salários) num único "dia". Não cria relógio próprio:
 // abrir = iniciar o turno do dia seguinte; encerrar = finalizar o turno depois da saída dos clientes, fechar o dia
 // comercial e avançar o calendário do recrutamento. O mês tem 10 dias (D-211); o dia 1 exige os contratos do mês (D-520).
-export function criarExpediente({ fluxo, comercio, recrutamento = () => null, clientesPorDia, diasPorMes = 10, aoEncerrar = () => {} }) {
+export function criarExpediente({ fluxo, comercio, recrutamento = () => null, clientesPorDia, planejarDia = null, diasPorMes = 10, aoEncerrar = () => {} }) {
   const fase = () => {
     const e = fluxo.resumo().estado;
     if (e === 'executando' || e === 'pausado') return 'aberto';
@@ -30,7 +30,7 @@ export function criarExpediente({ fluxo, comercio, recrutamento = () => null, cl
     const e = estado();
     if (e.fase !== 'fechado') return { ok: false, motivo: 'ja_aberto', mensagem: 'O expediente já está em andamento.' };
     if (e.motivo) return { ok: false, motivo: e.motivo, mensagem: e.mensagem };
-    try { fluxo.iniciar({ total: clientesPorDia, modo: 'ondas', semente: e.dia, velocidade: 1 }); }
+    try { const plano = planejarDia?.(e.dia) ?? null; fluxo.iniciar({ total: plano?.total ?? clientesPorDia, modo: 'ondas', semente: e.dia, velocidade: 1, pesos: plano?.perfil.pesos ?? null, plano }); }
     catch (er) { return { ok: false, motivo: 'erro', mensagem: er.message }; }
     return { ok: true, dia: e.dia };
   }

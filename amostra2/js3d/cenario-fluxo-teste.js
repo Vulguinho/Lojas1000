@@ -8,7 +8,9 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
  const J=janela;
  let estado='inativo',tempo=0,agenda=[],indice=0,pendentes=[],registros=[];
  let ultimaConfig=null,anterior=null,proximaTentativa=0,admissoesEncerradas=false,seq=0;
- let dadosInicio=null,fechamento=null,vel=1,anunciou=false;
+ let dadosInicio=null,fechamento=null,vel=1,anunciou=false,plano=null,monitor=null;
+ const novoMonitor=()=>({bloqueios:{entrada:0,lotacao:0,circulacao:0},atrasoTotal:0,atrasoMax:0,picoAdiados:0,picoSimultaneos:0,porMotivo:{}});
+ const classificar=m=>/entrada/i.test(m??'')?'entrada':/limite|lota/i.test(m??'')?'lotacao':'circulacao'; // [3.14] entrada ocupada · loja cheia · demais (circulação/rota)
  const podeIniciar=()=>estado==='inativo'||estado==='organizando';
  const podeVoltar=()=>estado==='organizando';
  function despachar(){
@@ -16,19 +18,20 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
   if(!pendentes.length||tempo<proximaTentativa)return;
   const e=pendentes[0],res=emitir({cenarioId:seq,eventoId:e.id,agendadoEm:e.segundo,segundo:tempo});
   e.tentativas++;proximaTentativa=tempo+config.intervaloTentativaSeg;
-  if(res?.ok){pendentes.shift();registros.push({...e,estado:'entrou',clienteId:res.clienteId,registradoEm:tempo});}
-  else e.motivo=res?.motivo??'Entrada indisponível';
+  if(res?.ok){pendentes.shift();const atraso=tempo-e.segundo;monitor.atrasoTotal+=atraso;monitor.atrasoMax=Math.max(monitor.atrasoMax,atraso);registros.push({...e,estado:'entrou',clienteId:res.clienteId,registradoEm:tempo,atrasoSeg:atraso});}
+  else{e.motivo=res?.motivo??'Entrada indisponível';const c=classificar(e.motivo);monitor.bloqueios[c]++;monitor.porMotivo[e.motivo]=(monitor.porMotivo[e.motivo]??0)+1;}
+  monitor.picoAdiados=Math.max(monitor.picoAdiados,pendentes.length);monitor.picoSimultaneos=Math.max(monitor.picoSimultaneos,clientesRestantes());
  }
- function iniciar({total,modo='ondas',semente=1,velocidade=1}={}){
+ function iniciar({total,modo='ondas',semente=1,velocidade=1,pesos=null,plano:p=null}={}){
   if(!podeIniciar())throw Error('Finalize o turno atual após a saída dos clientes');
   if(!Number.isSafeInteger(total)||total<0||total>config.maxEventos)throw Error('Informe um total inteiro entre 0 e '+config.maxEventos+' (TESTE)');
   if(!['regular','ondas'].includes(modo)||velocidade!==1||!Number.isSafeInteger(semente)||semente<1)throw Error('Configuração TESTE inválida');
-  const nova=modo==='ondas'?gerarAgendaOndas(total,{rng:rngDiaTeste(semente),janela:J}):
+  const nova=modo==='ondas'?gerarAgendaOndas(total,{rng:rngDiaTeste(semente),janela:J,...(pesos?{config:{pesos,jitterIntervalo:.2}}:{})}):
    Array.from({length:total},(_,i)=>Object.freeze({id:i+1,segundo:i*(J.fimChegadas-J.inicioChegadas)/total}));
   if(anterior===null)anterior=autoLegado();
   definirAutoLegado(false);agenda=nova;indice=0;pendentes=[];registros=[];
   tempo=0;vel=1;anunciou=false;estado='executando';proximaTentativa=0;admissoesEncerradas=false;seq++;
-  ultimaConfig={total,modo,semente,velocidade:1};fechamento=null;
+  ultimaConfig={total,modo,semente,velocidade:1};fechamento=null;plano=p?structuredClone(p):null;monitor=novoMonitor();
   dadosInicio=iniciarOperacao();despachar(); // primeira tentativa no próprio toque, sem janela de preparo.
  }
  function encerrarAdmissoes(){
@@ -76,6 +79,7 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
   entraram:registros.filter(r=>r.estado==='entrou').length,
   naoEntraram:registros.filter(r=>r.estado==='nao_entrou').length,cancelados:0,
   clientesRestantes:clientesRestantes(),fechamento:fechamento&&structuredClone(fechamento),
+  plano:plano&&structuredClone(plano),monitor:monitor&&{...structuredClone(monitor),atrasoMedio:registros.filter(r=>r.estado==='entrou').length?monitor.atrasoTotal/registros.filter(r=>r.estado==='entrou').length:0}, // [3.14] agendados · admitidos · não admitidos + bloqueios
  });
  function alternarPausa(){if(estado==='executando')estado='pausado';else if(estado==='pausado')estado='executando';}
  function alternarVelocidade(){if(estado==='executando'||estado==='pausado'||estado==='encerrando')vel=vel===1?2:1;return vel;}
