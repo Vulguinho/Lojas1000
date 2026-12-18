@@ -20,6 +20,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { lerDadosLoja, ALTURA_PAV } from './dados-loja-3d.js';
 import { criarKitsCena } from './kits-cena-glb.js';
 import { integrarRefeitorio } from './kit10-refeitorio.js';
+import { integrarOperacao } from './kit11-operacao.js';
 
 const PALETA = {
   pisoTerreo: 0xece7dc,
@@ -196,13 +197,20 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
   const bloco = (x, y, w, h, baixo, alto, cor) =>
     caixa(setor, x, y, w, h, baseSup + baixo, baseSup + alto, cor);
   const b = S.balcao;
-  bloco(b.x, b.y, b.w, b.h, 0, 0.83, 0x237880).userData.caixaFisico=true;
-  bloco(b.x, b.y, b.w, b.h, 0.83, 0.94, tampo).userData.caixaFisico=true;
+  // [3.12b ART-D, kit 11] desenho atual dos 4 postos (balcão + terminais) guardado para fallback; os GLBs ocultam estas peças só quando entram.
+  const postosOrig = [], balcao12 = [];
+  const fis = m => { m.userData.caixaFisico = true; return m; };
+  postosOrig.push(fis(bloco(b.x, b.y, b.w, b.h, 0, 0.83, 0x237880)), fis(bloco(b.x, b.y, b.w, b.h, 0.83, 0.94, tampo)));
   for (let x = b.x; x < b.x + b.w - 1; x++) {
-    bloco(x + 0.23, 3.25, 0.54, 0.4, 0.94, 1.06, metal).userData.caixaFisico=true;
-    bloco(x + 0.27, 3.5, 0.46, 0.08, 1.06, 1.39, metal).userData.caixaFisico=true;
-    bloco(x + 0.31, 3.49, 0.38, 0.02, 1.1, 1.35, 0x75d3dc).userData.caixaFisico=true;
+    postosOrig.push(
+      fis(bloco(x + 0.23, 3.25, 0.54, 0.4, 0.94, 1.06, metal)),
+      fis(bloco(x + 0.27, 3.5, 0.46, 0.08, 1.06, 1.39, metal)),
+      fis(bloco(x + 0.31, 3.49, 0.38, 0.02, 1.1, 1.35, 0x75d3dc)));
   }
+  // o 5º espaço (registradora administrativa) segue no desenho atual: quando o balcão antigo some, este trecho de 1 tile o substitui
+  const xAdm = b.x + b.w - 1;
+  balcao12.push(fis(bloco(xAdm, b.y, 1, b.h, 0, 0.83, 0x237880)), fis(bloco(xAdm, b.y, 1, b.h, 0.83, 0.94, tampo)));
+  balcao12.forEach(m => { m.visible = false; });
   // Quinto espaço visual: registradora administrativa, sem operadora/posto.
   const registradora=new THREE.Group();
   registradora.name='registradora-administrativa';setor.add(registradora);
@@ -249,19 +257,23 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
     for (let i = 0; i <= n; i++)
       bloco(x + dx * i / n - .045, y + dy * i / n - .045, .09, .09, 0, .54, metal);
   }
+  const filaIni = setor.children.length, filaRuns = [];
   for (const lado of [0.06, 0.94]) {
     const y = curva.y + lado;
     delimitador(lateral.x + lado, y, 0, lateral.y + lateral.h - y - .1);
     delimitador(lateral.x + lado, y, final.x - lateral.x, 0);
     delimitador(final.x + lado, final.y, 0, y - final.y);
+    filaRuns.push({ x: lateral.x + lado, y, dx: 0, dy: lateral.y + lateral.h - y - .1 }, { x: lateral.x + lado, y, dx: final.x - lateral.x, dy: 0 }, { x: final.x + lado, y: final.y, dx: 0, dy: y - final.y });
   }
+  const filaOrig = setor.children.slice(filaIni);
   // Volume fechado, sem interior jogável. A porta termina antes da passagem y=3.
   const e = S.estoque;
   caixa(grupoSuperior, e.x + .08, e.y + .08, e.w - .16, e.h - .16, baseSup, baseSup + 2, PALETA.estoque);
   caixa(grupoSuperior, e.x, e.y, e.w, e.h, baseSup + 2, baseSup + 2.1, 0xe6d2ab);
-  caixa(grupoSuperior, e.porta.x, e.porta.y + .92, 1, .06, baseSup, baseSup + 1.72, metal);
-  caixa(grupoSuperior, e.porta.x + .12, e.porta.y + .98, .76, .02, baseSup + 1, baseSup + 1.55, 0x9bc6d1);
-  caixa(grupoSuperior, e.porta.x + .8, e.porta.y + .98, .08, .02, baseSup + .65, baseSup + .85, tampo);
+  const portaEstoqueOrig = [
+    caixa(grupoSuperior, e.porta.x, e.porta.y + .92, 1, .06, baseSup, baseSup + 1.72, metal),
+    caixa(grupoSuperior, e.porta.x + .12, e.porta.y + .98, .76, .02, baseSup + 1, baseSup + 1.55, 0x9bc6d1),
+    caixa(grupoSuperior, e.porta.x + .8, e.porta.y + .98, .08, .02, baseSup + .65, baseSup + .85, tampo)];
 
   // refeitório: móveis fixos reais (de mundo.js: pia, bebedouro, armários, micro-ondas,
   // geladeira, mesa, 4 cadeiras — sem cor/altura em mundo.js, usamos valores de apresentação
@@ -307,11 +319,16 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
 
   const paredesSuperior = construirParedes(grupoSuperior, S.paredes, baseSup);
 
+  // [3.12b ART-D, kit 11] postos de caixa, escada modular, parapeito de vidro, organizador de fila e porta do estoque. Nada muda em posição, fila,
+  // portas, escada ou colisão; o desenho antigo fica oculto só quando o GLB correspondente entra (fallback).
+  const operacaoKit = integrarOperacao({ kits, grupoTerreo, grupoSuperior, baseSup, dados, esc, S, ALTURA_PAV, lance, abertura, frente,
+    origem: { postos: postosOrig, balcao12, fila: filaOrig, filaRuns, portaEstoque: portaEstoqueOrig } });
+
   // fade por pavimento dos GLBs de cena: acompanha a opacidade que o 3d.html já aplica à laje superior e ao piso do térreo
   kits.vincularFade(scene, { superior: lajeRef, terreo: pisoTerreoMesh });
 
   return {
-    kitsGLB: kits, refeitorioKit,
+    kitsGLB: kits, refeitorioKit, operacaoKit,
     scene, dados, grupoTerreo, grupoSuperior, atualizarPorta,
     todasParedes: [...paredesTerreo, ...paredesSuperior],
     paredesSuperior,
