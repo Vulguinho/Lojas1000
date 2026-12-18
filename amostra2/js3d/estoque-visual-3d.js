@@ -35,6 +35,13 @@ const COR_UNIDADE = { cafeteira: 0x2a2f3a, aspirador: 0x3f82cc, celular: 0x7c6be
 const COR_FAIXA = { comum: 0xc0c7d0, premium: 0xe3b23c }; // faixa de versão (visual provisório)
 const FRENTE_LOCAL = { sofa: [0, 1], cama: [0, 1] }; // [x, z] no espaço local da malha; padrão [1, 0]
 export const frenteLocalDe = estruturaId => FRENTE_LOCAL[estruturaId] ?? [1, 0];
+// Adultos GLB têm ~1,2 unidade de altura; limites exclusivamente visuais, sem alterar o grid lógico.
+const PROPORCAO_PECA = {
+  sofa: { fatorEscala: 0.70, alturaMax: 0.80 },
+  cama: { fatorEscala: 1, alturaMax: 0.63, profundidadeMax: 1.65 },
+  lavadora: { fatorEscala: 1, alturaMax: 0.76 },
+  setor_refrigerador: { fatorEscala: 1, alturaMax: 1.45 },
+};
 const COR_AREA = { simples: 0xe9dfc0, comum: 0xd3d9df, premium: 0xe3c46b };
 
 // peças de exposição direta (provisório, mesma linguagem de caixas simples da arte atual); (w,h) = pegada sem rotação
@@ -60,6 +67,12 @@ function criarPecaDireta(estruturaId, versao, w, h, qtd = 1) {
     if (qtd >= 2) { caixa(0, 0, -h * 0.25, w * 0.7, 1.5, h * 0.4, cor); caixa(0, 0, h * 0.25, w * 0.7, 1.5, h * 0.4, cor); }
     else caixa(0, 0, 0, w * 0.7, 1.5, h * 0.45, cor);
   }
+  // O fallback também respeita os limites de proporção; mantém o pivô no piso.
+  const p = PROPORCAO_PECA[estruturaId];
+  if (p) {
+    const b = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+    g.scale.setScalar(Math.min(p.fatorEscala, (p.alturaMax ?? Infinity) / b.y, (p.profundidadeMax ?? Infinity) / b.z));
+  }
   return g;
 }
 
@@ -67,7 +80,7 @@ function criarPecaDireta(estruturaId, versao, w, h, qtd = 1) {
 function criarPecaGLB(modelos, estruturaId, versao, w, h, qtd, piso, frente) {
   const nome = nomeModeloEstrutura(estruturaId, versao); if (!nome || !modelos?.pronto(nome)) return null;
   const g = new THREE.Group(); g.name = 'peca-direta'; g.userData.glb = true;
-  const opc = { frente, piso, escalaMax: ESCALA_MAX_PECA };
+  const opc = { frente, piso, escalaMax: ESCALA_MAX_PECA, ...PROPORCAO_PECA[estruturaId] };
   if (estruturaId === 'setor_refrigerador' && qtd >= 2 && versao === 'simples') { // dois simples no setor 1×2; evoluído = um só
     for (const dz of [-1, 1]) { const m = modelos.encaixar(nome, w, h / 2, opc); if (!m) return null; m.position.z = dz * h / 4; g.add(m); }
   } else { const m = modelos.encaixar(nome, w, h, opc); if (!m) return null; g.add(m); }
@@ -156,15 +169,34 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
     u.grupo.parent?.remove(u.grupo); unidades.delete(id);
   }
   // ---- TVs: GLB nos slots do expositor (nivel = versão do expositor) ou placeholder anterior ----
+  // Distribui em alturas antes de preencher a segunda coluna. Mantém o ID real do slot.
+  function ordemPorAndar(slots) {
+    const andares = new Map();
+    slots.forEach((s, i) => { const y = Math.round(s.posicao.y * 1000); if (!andares.has(y)) andares.set(y, []); andares.get(y).push({ ...s, indice: i }); });
+    const linhas = [...andares.keys()].sort((a, b) => b - a).map(y => {
+      const fila = andares.get(y).sort((a, b) => b.posicao.z - a.posicao.z);
+      // Primeiro os extremos, depois o centro, quando há três apoios.
+      return fila.length === 3 ? [fila[0], fila[2], fila[1]] : fila;
+    });
+    const ordem = [];
+    for (let col = 0; col < Math.max(0, ...linhas.map(l => l.length)); col++) for (const l of linhas) if (l[col]) ordem.push(l[col]);
+    return ordem;
+  }
   const slotsGLB = nivel => modelos?.pronto(nomeTelevisor(nivel)) && modelos.pronto(nomeExpositorTV(nivel)) ? modelos.slotsDe(nomeExpositorTV(nivel)) : [];
   function montar(m, n, nivel, piso) {
     m.grupo.clear();
-    const slots = slotsGLB(nivel);
+    const slots = ordemPorAndar(slotsGLB(nivel));
     m.glb = slots.length > 0;
     for (let i = 0; i < n; i++) {
       if (m.glb) {
         const tv = modelos.instanciar(nomeTelevisor(nivel), piso); if (!tv) continue;
-        tv.position.copy(slots[i].posicao); tv.userData.slot = i; tv.userData.glb = true; m.grupo.add(tv);
+        const apoio = slots[i];
+        // As TVs continuam dentro do nicho: aumento limitado pela altura/ largura livre.
+        const medida = modelos.info(nomeTelevisor(nivel))?.tamanho;
+        const escala = medida ? Math.min(1.16, (nivel === 'premium' ? 1.20 : 0.485) / medida.y, (nivel === 'premium' ? 1.82 : 0.81) / medida.z) : 1;
+        tv.scale.setScalar(escala);
+        tv.position.copy(apoio.posicao); tv.position.x += nivel === 'premium' ? 0.04 : 0.13;
+        tv.userData.slot = apoio.indice; tv.userData.glb = true; m.grupo.add(tv);
       } else {
         const tv = new THREE.Mesh(geo, mat), t = new THREE.Mesh(geoTela, tela);
         t.position.z = 0.031; tv.add(t); // tela na face +z da TV
@@ -185,7 +217,7 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
     m.grupo.position.set(0, 0, 0); m.grupo.rotation.set(0, Math.PI / 2, 0);
     const passo = Math.min(0.9, prof / 2.2);
     for (const tv of m.grupo.children) {
-      const i = tv.userData.slot, col = i % 2, nivel = Math.floor(i / 2);
+      const i = tv.userData.slot, col = Math.floor(i / 3), nivel = 2 - (i % 3);
       // coluna ao longo do comprimento (z local da malha = x do grupo, invertido pela rotação: simétrico)
       tv.position.set((col - 0.5) * passo, -alt / 2 + 0.45 + nivel * 0.5, larg / 2 + 0.08);
     }
@@ -251,6 +283,23 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
     if (direta) {
       if (n > 0) { const peca = criarPecaGLB(modelos, id, versao, larg, prof, n, piso, frenteLocalDe(id)) || criarPecaDireta(id, versao, larg, prof, n); peca.position.set(0, -alt / 2 + 0.06, 0); u.grupo.add(peca); }
       return;
+    }
+    const expositor = reg.mesh.getObjectByName('modelo-expositor');
+    if (id === 'prateleira_portateis' && expositor?.userData.encaixe) {
+      const apoios = ordemPorAndar(modelos.slotsDe(nomeModeloEstrutura(id, versao)));
+      if (apoios.length) {
+        const raiz = expositor.children[0]; raiz.updateMatrix();
+        const escala = expositor.userData.encaixe.escala;
+        for (let i = 0; i < Math.min(n, apoios.length); i++) {
+          const prod = produtos[i % produtos.length], cor = COR_UNIDADE[prod] ?? 0x4d5a6a, apoio = apoios[i];
+          const pos = apoio.posicao.clone().applyMatrix4(raiz.matrix).add(expositor.position);
+          // Aberturas de 0,49 e 0,61 unidades; folga evita interseções com a prateleira de cima.
+          const glb = MODELO_DE_PRODUTO[prod] && modelos?.pronto(MODELO_DE_PRODUTO[prod]) ? modelos.encaixar(MODELO_DE_PRODUTO[prod], 0.54 * escala, 0.49 * escala, { frente: [1, 0], piso, escalaMax: 1, alturaMax: 0.43 * escala }) : null;
+          if (glb) { glb.userData.glb = true; glb.userData.slot = apoio.nome; glb.position.copy(pos); u.grupo.add(glb); }
+          else { const m = new THREE.Mesh(geoUnidade, new THREE.MeshLambertMaterial({ color: cor })); m.scale.setScalar(Math.min(1, escala)); m.position.copy(pos); m.position.y += 0.13 * Math.min(1, escala); m.userData.slot = apoio.nome; u.grupo.add(m); }
+        }
+        return;
+      }
     }
     const colunas = Math.max(1, Math.round(larg * 2)), linhas = Math.max(1, Math.round(prof * 2));
     for (let i = 0; i < n; i++) {
