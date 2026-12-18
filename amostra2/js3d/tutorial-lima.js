@@ -11,11 +11,18 @@
 //  - avancar(): vai ao próximo passo manualmente (ao fim, conclui). pular(): encerra. reiniciar(): apaga o progresso salvo e recomeça.
 //  - aoConcluir({pulado, passosConcluidos}) é chamado uma única vez.
 // `armazenamento` (opcional) = { getItem, setItem, removeItem? } (ex.: localStorage); sem ele, o estado vive só na memória.
+// Kit 15 / Sr. Lima oficial: o balão mostra o RETRATO oficial (reduzido, sem recorte) e, nos passos que declaram `animacao`, o GIF ORIGINAL correspondente
+// (assets-ui/sr_lima/*.gif, sem edição). Carregamento sob demanda: só o arquivo do passo atual é pedido; falha → retrato → rosto desenhado por CSS (como antes).
+// Quem pede menos movimento (prefers-reduced-motion) vê só o retrato. `imagens` (opcional) = { retrato, gifs:{id:url}, aoErro(info) } para testes/ajustes.
+import { urlUI } from './ui-kit15.js';
+export const GIFS_LIMA = Object.freeze({ escrevendo1: '01_escrevendo.gif', escrevendo2: '02_escrevendo.gif', papeis: '03_alinhando_papeis.gif', retomando: '04_retomando_escrita.gif' });
+const imagensPadrao = () => ({ retrato: urlUI('sr_lima/retrato_balao.webp'), gifs: Object.fromEntries(Object.entries(GIFS_LIMA).map(([k, f]) => [k, urlUI('sr_lima/' + f)])) });
 const CHAVE_PADRAO = 'lojas1000-tutorial-lima';
 const LIMITE_CASCATA = 20;
 
-export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, armazenamento = null, chave = CHAVE_PADRAO } = {}) {
+export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, armazenamento = null, chave = CHAVE_PADRAO, imagens = null } = {}) {
   if (!raiz) throw new Error('raiz obrigatória');
+  const img = { ...imagensPadrao(), ...(imagens ?? {}) }, falhas = new Set();
   let el = null, ativo = false, finalizado = false, pulado = false, indice = 0, recolhido = false, avisado = false;
   const feitos = new Set();
   let marcados = [], confirmandoSaida = false, bloqueioLigado = false, chamarTimer = 0;
@@ -98,6 +105,29 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
     limparDestaque(); marcados = novos;
     for (const n of marcados) n.classList.add('tl-destaque');
   }
+  // avatar do balão: retrato oficial por padrão; GIF original do passo quando existir (só se carregar de fato)
+  function avatar(p) {
+    const rosto = el.querySelector('.tl-rosto'); if (!rosto) return;
+    const quer = p?.animacao && !falhas.has(p.animacao) && !movimentoReduzido() ? p.animacao : null;
+    if (rosto.dataset.fonte === (quer ?? 'retrato') || rosto.dataset.pedindo === (quer ?? 'retrato') || (!quer && rosto.dataset.fonte === 'falha')) return;
+    const url = quer ? img.gifs?.[quer] : img.retrato;
+    if (!url) { if (quer) falhas.add(quer); return; }
+    const novo = new Image(); novo.alt = ''; novo.decoding = 'async'; novo.draggable = false;
+    const alvo = quer ?? 'retrato'; rosto.dataset.pedindo = alvo;
+    novo.onload = () => { delete rosto.dataset.pedindo; // só troca depois de carregar: o avatar anterior continua visível durante o pedido
+      if ((passo()?.animacao && !falhas.has(passo().animacao) && !movimentoReduzido() ? passo().animacao : 'retrato') !== alvo) return; // passo mudou no meio do caminho
+      rosto.querySelector('.tl-img')?.remove(); novo.className = 'tl-img'; rosto.prepend(novo);
+      rosto.dataset.fonte = alvo; rosto.classList.toggle('tl-rosto-gif', !!quer); rosto.classList.add('tl-rosto-img');
+    };
+    novo.onerror = () => {
+      delete rosto.dataset.pedindo;
+      try { img.aoErro?.({ alvo, url }); } catch { /* ignora */ }
+      if (quer) { falhas.add(quer); avatar(passo()); } // GIF falhou → retrato
+      else { rosto.classList.remove('tl-rosto-img'); rosto.dataset.fonte = 'falha'; } // retrato falhou → rosto desenhado por CSS
+    };
+    novo.src = url;
+  }
+  const movimentoReduzido = () => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
   function desenhar() {
     if (!el) return;
     el.hidden = !ativo;
@@ -113,6 +143,7 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
     bAcao.hidden = !p.acao; if (p.acao) bAcao.textContent = p.acao.rotulo ?? 'Mostrar';
     bOk.hidden = !(p.manual === true);
     el.querySelector('.tl-recolher').textContent = recolhido ? '+' : '–';
+    avatar(p);
     destacar();
   }
   function encerrar(foiPulado) {
@@ -153,6 +184,7 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
     return iniciar();
   }
   const estado = () => ({ ativo, finalizado, pulado, indice, total: passos.length, passoId: passo()?.id ?? null, texto: passo()?.texto ?? null,
-    tom: passo()?.tom ?? 'neutro', concluidos: [...feitos], recolhido });
+    tom: passo()?.tom ?? 'neutro', concluidos: [...feitos], recolhido, animacao: passo()?.animacao ?? null,
+    avatar: el?.querySelector('.tl-rosto')?.dataset.fonte ?? null });
   return { iniciar, estado, pular, avancar, atualizar, reiniciar };
 }

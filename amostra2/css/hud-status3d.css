@@ -9,7 +9,8 @@
 #hudStatus .hs-dia{padding:6px 8px;min-height:40px;white-space:nowrap;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
 #hudStatus .hs-dia:active{background:rgba(255,255,255,.12)}
 #hudStatus .hs-saldo{color:#7bd88f;white-space:nowrap}
-#hudStatus .hs-equipe{white-space:nowrap;color:var(--mu,#aab6c8)}
+#hudStatus .hs-equipe{white-space:nowrap;color:var(--mu,#aab6c8);display:inline-flex;align-items:center;gap:3px}
+#hudStatus .hs-ico{flex:none;width:20px;height:20px}
 #hudStatus .hs-principal{min-height:40px;padding:4px 12px;border:2px solid #1f4f9c;border-radius:12px;cursor:pointer;background:linear-gradient(#6cc36a,#47a049);
   box-shadow:0 2px 0 #2c6e2a;color:#fff;font:900 13px/1.1 system-ui,sans-serif;text-shadow:0 1px 0 #2c6e2a;white-space:nowrap;touch-action:manipulation}
 #hudStatus .hs-principal.hs-alerta{background:linear-gradient(#ffa03a,#ee7d12);box-shadow:0 2px 0 #a8530a;text-shadow:0 1px 0 #a8530a}

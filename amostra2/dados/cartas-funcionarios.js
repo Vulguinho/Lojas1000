@@ -39,6 +39,10 @@ export const ESPECIALIDADES_CARTA = {
 // `especialidade` é FIXA por personagem. `raridades`: formas em que a identidade pode aparecer; a Lendária
 // só existe para quem também tem forma Épica (D-466). Todos os 8 são DADOS DE TESTE, não o elenco oficial
 // nem um limite de personagens. Nomes, especialidades e raridades são editáveis aqui.
+// Kit 15 / cartas aprovadas: campo OPCIONAL `cartaOriginal` (slug do arquivo em assets-ui/cartas/individuais/, ex.: 'thaiti') liga um personagem à sua carta ORIGINAL.
+// Hoje NENHUM personagem tem esse campo: o manifesto (assets/cartas/manifesto.json) só traz nomes de arquivo (slugs do texto impresso nas cartas), sem vínculo
+// com personagemId, arquétipo, raridade ou especialidade, e o README_recuperacao proíbe inventar o vínculo. Quando a direção artística/GDD definir o cadastro,
+// basta preencher `cartaOriginal` aqui; sem o campo (ou se a imagem falhar) vale o desenho atual por código.
 export const PERSONAGENS_EXEMPLO = [
   { personagemId: 'ex-pers-001', nome: 'Exemplo Alfa',    especialidade: 'geral',    raridades: ['simples', 'comum', 'epica'],             exemploDeTeste: true, retrato: { pele: '#e8b98f', cabelo: '#4a2f1b', roupa: '#6b7b8c' } },
   { personagemId: 'ex-pers-002', nome: 'Exemplo Beta',    especialidade: 'portatil', raridades: ['simples', 'comum', 'epica'],             exemploDeTeste: true, retrato: { pele: '#c68a5b', cabelo: '#1c1c1c', roupa: '#3f7fd1' } },

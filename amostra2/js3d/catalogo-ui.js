@@ -5,6 +5,8 @@
 // Os produtos vêm de catalogo-produtos.js (só o que o GDD já define). Ícones e miniaturas são
 // ilustrações SVG isométricas provisórias, desenhadas aqui (sem imagem externa).
 
+import { ICONE_CATEGORIA, iconeComFallback, urlKit15 } from './ui-kit15.js';
+
 // ---- mini-projeção isométrica para os ícones (x → direita-baixo, y → esquerda-baixo, z → cima) ----
 const K = 10, C30 = 0.866;
 const proj = (x, y, z) => [(x - y) * C30 * K, (x + y) * 0.5 * K - z * K];
@@ -205,7 +207,7 @@ export function criarCatalogoUI({ raiz, aoMudar = () => {}, aoConstruir = null, 
       </header>
       <div class="cat-corpo">
         <ul class="cat-grade cat-tela" data-tela="categorias">${CATEGORIAS.map(c => `
-          <li><button type="button" class="cat-card" data-cat="${c.id}"><span class="cat-icone">${ICONES[c.id]()}</span><span class="cat-nome">${c.nome}</span></button></li>`).join('')}
+          <li><button type="button" class="cat-card" data-cat="${c.id}"><span class="cat-icone">${ICONE_CATEGORIA[c.id] ? iconeComFallback(urlKit15('icones', ICONE_CATEGORIA[c.id]), ICONES[c.id]()) : ICONES[c.id]()}</span><span class="cat-nome">${c.nome}</span></button></li>`).join('')}
         </ul>
         <div class="cat-tela cat-produtos" data-tela="produtos" hidden>
           <div class="cat-barra">

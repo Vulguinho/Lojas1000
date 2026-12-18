@@ -1,12 +1,13 @@
 // Lojas 1000 — Etapa 3.11: barra superior de status (dia, saldo, vendedores, expediente e botão principal contextual).
 // Só lê expediente/economia/recrutamento. A estrutura é criada uma vez; atualizar() apenas troca textos (não recria botões).
 import { brl } from './painel-gestao.js';
+import { iconeComFallback, urlKit15 } from './ui-kit15.js';
 
 export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbrirPainel = () => {} }) {
   const el = document.createElement('div');
   el.id = 'hudStatus';
   el.innerHTML = `<button type="button" class="hs-dia" aria-label="Abrir expediente"></button>
-    <span class="hs-saldo" aria-label="Saldo"></span><span class="hs-equipe" aria-label="Vendedores ativos"></span>
+    <span class="hs-saldo" aria-label="Saldo"></span><span class="hs-equipe" aria-label="Vendedores ativos">${iconeComFallback(urlKit15('icones', 'funcionarios'), '👤', 'hs-ico')}<span class="hs-n"></span></span>
     <button type="button" class="hs-principal"></button>
     <span class="hs-tempo" role="progressbar" aria-label="Tempo do expediente" aria-valuemin="0" aria-valuemax="100"><i></i></span>
     <span class="hs-msg" role="status" aria-live="polite"></span>`;
@@ -20,7 +21,7 @@ export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbr
     const e = expediente.estado();
     set(q('.hs-dia'), `Dia ${e.dia} · Mês ${e.mes}`);
     set(q('.hs-saldo'), brl(economia.saldo()));
-    set(q('.hs-equipe'), `👤 ${recrutamento.resumoEquipe().total}`);
+    set(q('.hs-n'), String(recrutamento.resumoEquipe().total)); // kit 15: o ícone de Funcionários substitui o emoji; fallback = 👤
     q('.hs-equipe').title = 'Vendedores ativos';
     let texto, acao, desab = false;
     if (e.fase === 'fechado') {

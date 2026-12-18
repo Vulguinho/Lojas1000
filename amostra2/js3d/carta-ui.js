@@ -4,6 +4,7 @@ import { montarExibicao, validarCartas, cartasExemplo } from './cartas-funcionar
 import { criarGeradorCartas } from './gerador-cartas.js';
 import { MODALIDADES_CAMPANHA } from '../dados/geracao-cartas.js';
 import { PESOS_TESTE } from '../dados/geracao-cartas-teste.js';
+import { urlCartaOriginal } from './ui-kit15.js';
 
 // Ícones 8×8 (um bitmap por atributo). '#' = pixel preenchido.
 const BITMAPS = {
@@ -36,7 +37,7 @@ function htmlCarta(d) {
     <article class="carta" data-raridade="${d.raridade}" data-carta="${esc(d.cartaId)}" data-personagem="${esc(d.personagemId)}" style="--rar:${d.cor}">
       ${d.exemplo ? '<div class="ca-exemplo">EXEMPLO DE TESTE</div>' : ''}
       <header class="ca-topo"><h3 class="ca-nome">${esc(d.nome)}</h3><span class="ca-rar">${esc(d.raridadeRotulo)}</span></header>
-      <div class="ca-retrato"><div class="ca-foto">${d.retrato ? retrato(d.retrato) : ''}</div><span class="ca-esp">${esc(d.especialidade)}</span></div>
+      <div class="ca-retrato"><div class="ca-foto">${d.cartaOriginal ? `<img class="ca-original" src="${esc(urlCartaOriginal(d.cartaOriginal))}" alt="Carta original de ${esc(d.nome)}" loading="lazy" decoding="async" draggable="false">` : ''}${d.retrato ? `<span class="ca-pixel">${retrato(d.retrato)}</span>` : ''}</div><span class="ca-esp">${esc(d.especialidade)}</span></div>
       <ul class="ca-attrs">${attr}</ul>
       <footer class="ca-rodape">
         <span>Salário-base: <b class="${d.salario ? '' : 'def'}">${d.salario || 'A definir'}</b></span>
@@ -76,6 +77,8 @@ export function criarCartaUI({ raiz, aoMudar = () => {} }) {
     slot.innerHTML = htmlCarta(montarExibicao(c));
     abas.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === atual)));
   }
+  // carta original que falhar ao carregar: volta ao retrato desenhado por código (a imagem só é pedida quando existe vínculo cartaOriginal)
+  fundo.addEventListener('error', e => { const i = e.target; if (i instanceof HTMLImageElement && i.classList.contains('ca-original')) i.closest('.ca-foto')?.classList.add('ca-orig-falha'); }, true);
   fundo.querySelector('.ca-sortear').addEventListener('click', () => {
     const mod = fundo.querySelector('.ca-mod').value;
     try {

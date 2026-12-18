@@ -10,6 +10,9 @@
 //   No HTML das telas, elementos com data-acao="nome" (e data-* extras) disparam secao.acao(nome, dataset, ctx);
 //   data-ir="tela" + data-params='{"json":1}' navega para outra tela da mesma seção.
 //   ctx = { ir(tela, params), voltar(), fechar(), atualizar(), avisar(texto), secao }
+import { ICONE_POR_EMOJI, iconeComFallback, urlKit15 } from './ui-kit15.js';
+// Kit 15: emoji com significado idêntico ao de um ícone do kit vira imagem (fallback = o emoji). Os demais ícones ficam como estão.
+const iconeKit15 = i => { const k = ICONE_POR_EMOJI[i]; return k ? iconeComFallback(urlKit15(k[0], k[1]), i) : i; };
 export const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const brl = centavos => centavos == null ? '—' : (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 // card padrão (botão grande com ícone, título, linha secundária e selo opcional)
@@ -17,7 +20,7 @@ export function card({ acao = null, ir = null, params = null, dados = {}, icone 
   const extra = Object.entries(dados).map(([k, v]) => ` data-${k}="${escHtml(v)}"`).join('');
   const alvo = ir ? ` data-ir="${escHtml(ir)}"${params ? ` data-params="${escHtml(JSON.stringify(params))}"` : ''}` : acao ? ` data-acao="${escHtml(acao)}"` : '';
   return `<button type="button" class="pg-card${destaque ? ' pg-destaque' : ''}"${alvo}${extra}${desabilitado ? ' disabled' : ''}>` +
-    `<span class="pg-icone" aria-hidden="true">${icone}</span><span class="pg-txt"><b>${escHtml(titulo)}</b>${sub ? `<small>${escHtml(sub)}</small>` : ''}</span>` +
+    `<span class="pg-icone" aria-hidden="true">${iconeKit15(icone)}</span><span class="pg-txt"><b>${escHtml(titulo)}</b>${sub ? `<small>${escHtml(sub)}</small>` : ''}</span>` +
     `${badge != null && badge !== '' ? `<span class="pg-badge">${escHtml(badge)}</span>` : ''}</button>`;
 }
 export const grade = itens => `<div class="pg-grade">${itens.join('')}</div>`;

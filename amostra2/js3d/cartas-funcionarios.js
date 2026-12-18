@@ -54,7 +54,7 @@ export function montarExibicao(carta, personagens = PERSONAGENS_EXEMPLO) {
     : `${r.atributoMin ?? 'A definir'} a ${r.atributoMax ?? 'A definir'}`;
   return {
     cartaId: carta.cartaId, personagemId: carta.personagemId,
-    nome: pers ? pers.nome : 'A definir', retrato: pers ? pers.retrato : null,
+    nome: pers ? pers.nome : 'A definir', retrato: pers ? pers.retrato : null, cartaOriginal: pers?.cartaOriginal ?? null,
     raridade: carta.raridade, raridadeRotulo: r.rotulo, cor: r.cor,
     especialidade: (ESPECIALIDADES_CARTA[carta.especialidade] || {}).rotulo || 'A definir',
     atributos: ATRIBUTOS_CARTA.map(a => ({ ...a, valor: carta.atributos[a.id] })),
