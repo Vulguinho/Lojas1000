@@ -86,3 +86,30 @@ Documento de referência para qualquer agente que desenvolva o **Lojas 1000**. L
 
 - O **repositório é a fonte oficial**. O Artifact do Claude é uma cópia publicada de `amostra2/3d.html` e dos módulos (identificador e URL em `CLAUDE.md`).
 - A versão 3D roda em qualquer servidor estático, sem dependência do Claude (ver `HANDOFF.md`, seção 10).
+
+## 11. Diretrizes permanentes de desenvolvimento e economia de tokens
+
+**Objetivo:** Acelerar o desenvolvimento e reduzir o consumo desnecessário de tokens, sem comprometer a integridade do projeto.
+
+Estas diretrizes foram definidas pelo proprietário do projeto em 18/12/2026. Em caso de conflito com as seções anteriores, prevalecem as diretrizes abaixo quanto ao escopo de testes e auditorias, à autonomia em decisões técnicas pequenas e reversíveis e à avaliação de desempenho visual. As demais instruções permanecem em vigor, incluindo as proteções do projeto e a aprovação de mudanças de design.
+
+1. Não leia o GDD inteiro a cada solicitação. Consulte somente as seções relevantes.
+2. Não realize auditorias completas para alterações pontuais.
+3. Execute somente os testes relacionados aos sistemas modificados.
+4. Reserve a regressão completa para encerramentos de etapas, alterações estruturais ou mudanças de alto risco.
+5. Não utilize múltiplos agentes revisores para alterações simples.
+6. Evite reler arquivos cujo conteúdo já foi identificado e não sofreu alterações.
+7. Não repita trabalhos ou testes anteriormente concluídos sem justificativa técnica.
+8. Seja objetivo nos relatórios. Apresente alterações, resultados, problemas e pendências.
+9. Não interrompa a implementação para solicitar aprovação de decisões técnicas pequenas e reversíveis.
+10. Solicite aprovação quando houver mudanças nas mecânicas, na economia, no GDD ou na direção artística aprovada.
+11. Priorize entregar versões jogáveis para avaliação do proprietário do projeto.
+12. Não limite a qualidade visual antecipadamente por preocupações teóricas de FPS. Aguarde os testes reais no celular.
+13. Não implemente funcionalidades que não foram solicitadas.
+14. Mantenha o `STATUS.md` e o `HANDOFF.md` atualizados para permitir a troca de conversa ou de inteligência artificial.
+15. Preserve o GitHub como fonte oficial e única do código e da documentação.
+16. Não faça merge na `main` sem autorização.
+17. Não utilize o consumo de tokens para produzir relatórios excessivamente detalhados quando um resumo for suficiente.
+18. Utilize o histórico de desenvolvimento existente, sem reconstruir desnecessariamente o contexto.
+19. Em caso de tarefa extensa, divida a implementação em entregas menores e independentes.
+20. Priorize simplicidade, velocidade e funcionalidade, considerando que o projeto ainda está em fase de desenvolvimento.
