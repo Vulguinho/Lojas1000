@@ -78,7 +78,7 @@ export function integrarOperacao({ kits, grupoTerreo, grupoSuperior, baseSup, da
     const g = new THREE.Group(); g.name = nome; g.userData.kitGlb = true; let tris = 0;
     for (const p of geometriasEscada(reg, opc)) {
       const m = new THREE.Mesh(p.geo, kits.materialDoPiso(p.mat, piso)); m.position.set(x, 0, z);
-      g.add(m); tris += p.geo.attributes.position.count / 3;
+      g.add(m); tris += (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3;
     }
     g.userData.triangulos = tris; g.userData.malhas = g.children.length; g.userData.pecas = 1;
     pai.add(g); return g;
