@@ -1,5 +1,16 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Ajustes visuais de escala e prateleiras (Codex)
+
+**Branch isolada:** `fix/ajustes-escala-prateleiras` (base `feat/integracao-kits-3d`, `0794689`). Comparativos 3D aprovados pelo proprietário; integração e avaliação no jogo ainda pendentes. Não mesclada à main nem à branch ativa do Claude.
+
+- `amostra2/js3d/modelos-glb.js` (a6b02e8): apoios dos portáteis lidos do manifesto; emissividade azul suave das telas de TV; limites de altura/profundidade e fator de escala visual.
+- `amostra2/js3d/estoque-visual-3d.js` (211f504): sofás a 70% do encaixe anterior (altura máxima 0,80); camas comprimento máximo 1,65 e altura 0,63; lavadoras altura 0,76; refrigeradores altura 1,45. Referência: adulto GLB ~1,2 unidade. Tvs dimensionadas pela abertura dos nichos, avançadas discretamente para a frente, preenchimento por altura; portáteis apoiados no tampo e nas duas prateleiras internas. Mantidos os níveis de preenchimento visual, estoque real, grid, capacidade, colisão e frente.
+- Validação local direcionada: patch aplicado sem conflito à base; simulação com Three.js e fixtures baseadas nos bounds/manifestos reais, proporções nas três raridades, quatro rotações, emissividade e quantidades/alturas dos apoios. Render comparativo com os GLBs originais (não é captura ingame). Não houve execução da build completa nem teste no celular. Sem regressão ampla.
+- Claude: incorporar os **dois commits de código** na sua branch de desenvolvimento após verificar o estado atual, preservando mudanças concorrentes. Se ambos já existem, não reaplicar. Testar as quatro rotações, níveis de estoque vazio/parcial/cheio, três raridades, troca de pavimento/visibilidade e tamanhos, com as suítes direcionadas de expositores/objetos. Publicar prévia horizontal para avaliação; só após retorno do proprietário avaliar eventual mudança na pegada lógica. Não substituir GLBs nem alterar GDD.
+
+---
+
 ## 18/12/2026 — Ajustes 3.12c e fechamento da sessão (Claude)
 
 **Branch:** `feat/integracao-kits-3d` · **commit dos ajustes:** `53f27a8` (anterior: `fa0534a`) · commit de documentação logo acima na mesma branch (`git log -3`). Não mesclada à main; push direto à main foi bloqueado e não deve ser repetido sem autorização explícita. Prévia mais recente (artefato): https://claude.ai/artifact/L1nWKXbG2RbD4JLNrSxhN9
