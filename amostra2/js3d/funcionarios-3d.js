@@ -6,8 +6,10 @@ import { BONECO_PROVISORIO as B } from '../dados/funcionarios-loja.js';
 import { ALTURA_PAV } from './dados-loja-3d.js';
 import { retanguloProjetado, avaliarToque } from './selecao-tela.js';
 import { visualAndar } from './tiles-andar.js';
+import { personagensGLBPadrao, modeloFuncionario } from './personagens-glb.js';
 
-export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
+// 3.12a: `personagens` = carregador de GLB (kit 08); null desliga e mantém só o boneco de caixas. O bloco continua sendo o fallback (GLB falhou/distante/fora de tela).
+export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV, personagens = personagensGLBPadrao() }) {
   const sub = {};
   for (const [pav, g] of Object.entries(grupos)) { sub[pav] = new THREE.Group(); sub[pav].name = 'funcionarios'; g.add(sub[pav]); }
   const bonecos = new Map(); // contratadoId -> { obj, assinatura }
@@ -19,13 +21,23 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
       const geo = new THREE.BoxGeometry(w, h, d), mat = new THREE.MeshLambertMaterial({ color: cor, flatShading: true });
       const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); geos.push(geo); mats.push(mat); return m;
     };
+    const blocos = [];
     const { w, d, h } = B.corpo, c = B.cabeca;
-    parte(w, h, d, ret.roupa, h / 2);
-    parte(c, c, c, ret.pele, h + c / 2);
-    parte(c + 0.02, B.cabelo.h, c + 0.02, ret.cabelo, h + c - B.cabelo.h / 2 + 0.01);
-    parte(0.14, 0.06, 0.05, '#1b1b1b', h + c * 0.55).position.z = c / 2 + 0.02; // marca da frente (para ver a direção)
-    parte(c + 0.06, B.marcador.altura, c + 0.06, B.marcador[o.especialidade] || '#888888', h + c + B.marcador.altura / 2 + 0.02);
-    g.userData = { contratadoId: o.contratadoId, personagemId: o.personagemId, especialidade: o.especialidade, dispose: () => { geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); } };
+    blocos.push(parte(w, h, d, ret.roupa, h / 2));
+    blocos.push(parte(c, c, c, ret.pele, h + c / 2));
+    blocos.push(parte(c + 0.02, B.cabelo.h, c + 0.02, ret.cabelo, h + c - B.cabelo.h / 2 + 0.01));
+    blocos.push(parte(0.14, 0.06, 0.05, '#1b1b1b', h + c * 0.55)); blocos[3].position.z = c / 2 + 0.02; // marca da frente (para ver a direção)
+    const marcador = parte(c + 0.06, B.marcador.altura, c + 0.06, B.marcador[o.especialidade] || '#888888', h + c + B.marcador.altura / 2 + 0.02);
+    const yMarcador = marcador.position.y;
+    g.userData = { contratadoId: o.contratadoId, personagemId: o.personagemId, especialidade: o.especialidade, dispose: () => { g.userData.glb?.soltar(); geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); } };
+    // GLB do kit 08: o bloco continua como filho direto (área de toque/seleção, fallback); no modo GLB só fica invisível (material.visible=false),
+    // e o marcador de especialidade (indicador de jogo) sobe para cima da cabeça do modelo.
+    const nome = personagens && modeloFuncionario(o);
+    g.userData.modeloGLB = nome || null;
+    if (nome) g.userData.glb = personagens.anexar(g, nome, { aoMudar: (modo, hd) => {
+      const glb = modo === 'glb'; blocos.forEach(m => { m.material.visible = !glb; });
+      marcador.position.y = glb ? hd.altura + B.marcador.altura / 2 + 0.03 : yMarcador;
+    } });
     return g;
   }
   // grupo do andar (e altura) onde o boneco aparece; quem sobe/desce a escada troca de grupo no meio do trajeto
@@ -43,13 +55,16 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
       if (!b) { b = { obj: criarBoneco(o) }; bonecos.set(o.contratadoId, b); }
       posar(b, o, o.posicao.x, o.posicao.y, o.direcao.dx, o.direcao.dy);
     }
+    gancho();
   }
+  function gancho() { if (!personagens) return; for (const g of Object.values(sub)) if (g.children.length) personagens.garantirSentinela(g); personagens.tick(); }
   // M4.7: só pose (posição e direção) por quadro, sem recriar nada
   function atualizarPoses(poses) {
     for (const p of poses) {
       const b = bonecos.get(p.contratadoId); if (!b) continue;
       posar(b, p, p.x, p.y, p.dx, p.dy);
     }
+    personagens?.tick();
   }
   // Área visual completa mais margem em pixels CSS, sem malha de colisão.
   function selecionarNoPonto(ndc,camera,ocupantes,viewport={}){
@@ -87,6 +102,6 @@ export function criarFuncionarios3D({ grupos, alturaPav = ALTURA_PAV }) {
     }
     sp.material.map = texturaFala(simbolo); sp.material.needsUpdate = true; sp.visible = true; sp.userData.simbolo = simbolo;
   }
-  return { aplicar, atualizarPoses, balao, falaDe: id => { const sp = (bonecos.get(id) || {}).obj?.userData.fala; return sp && sp.visible ? sp.userData.simbolo : null; }, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
+  return { personagens, aplicar, atualizarPoses, balao, falaDe: id => { const sp = (bonecos.get(id) || {}).obj?.userData.fala; return sp && sp.visible ? sp.userData.simbolo : null; }, selecionarNoPonto, quantidade: () => bonecos.size, ids: () => [...bonecos.keys()], objeto: id => (bonecos.get(id) || {}).obj || null,
     andarDe: id => { const g = (bonecos.get(id) || {}).obj; if (!g) return null; return Object.keys(sub).find(p => sub[p] === g.parent) || null; } };
 }

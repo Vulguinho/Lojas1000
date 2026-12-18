@@ -5,8 +5,10 @@ import { TIPOS_CLIENTE, CLIENTES } from '../dados/clientes.js';
 import { visualAndar } from './tiles-andar.js';
 import { criarInteracaoCaixa } from './interacao-caixa.js';
 import { ALTURA_PAV } from './dados-loja-3d.js';
+import { personagensGLBPadrao, modeloCliente } from './personagens-glb.js';
 
-export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimentosCaixa = () => [], alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia, escalaCrianca = 0.68, sortearVisual = Math.random }) {
+export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimentosCaixa = () => [], alturaPav = ALTURA_PAV, cores = CLIENTES.coresPaciencia, escalaCrianca = 0.68, sortearVisual = Math.random, personagens = personagensGLBPadrao() }) {
+  // 3.12a: `personagens` = carregador de GLB (kit 08); null desliga. O bloco continua sendo o fallback e a área de toque; a escolha do modelo é por hash do id (não consome sorteio).
   // um subgrupo por pavimento: acompanha a transição de câmera e a ocultação do andar (o boneco herda do grupo)
   const sub = {};
   for (const [pav, g] of Object.entries(grupos)) { sub[pav] = new THREE.Group(); sub[pav].name = 'clientes'; g.add(sub[pav]); }
@@ -99,9 +101,8 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
     const cor = o.cor || (TIPOS_CLIENTE[o.tipo] || {}).cor || '#888';
     if (o.crianca) g.scale.setScalar(escalaCrianca);
     const parte = (w, h, d, c, y) => { const geo = new THREE.BoxGeometry(w, h, d), mat = new THREE.MeshLambertMaterial({ color: c, flatShading: true }); const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); geos.push(geo); mats.push(mat); return m; };
-    parte(0.46, 0.7, 0.3, cor, 0.35);
-    parte(0.32, 0.32, 0.32, '#e8c9a8', 0.86);
-    parte(0.12, 0.05, 0.05, '#1b1b1b', 0.88).position.z = 0.17; // frente
+    const blocos = [parte(0.46, 0.7, 0.3, cor, 0.35), parte(0.32, 0.32, 0.32, '#e8c9a8', 0.86), parte(0.12, 0.05, 0.05, '#1b1b1b', 0.88)];
+    blocos[2].position.z = 0.17; // frente
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     const texAnel = new THREE.CanvasTexture(cv); texAnel.colorSpace = THREE.SRGBColorSpace;
     const anel = new THREE.Sprite(new THREE.SpriteMaterial({ map: texAnel, transparent: true, depthTest: false }));
@@ -110,7 +111,15 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
     interrog.scale.set(0.72, 0.72, 1); interrog.position.y = 1.5; interrog.renderOrder = 901;
     const balao = new THREE.Group(); balao.add(anel, interrog); balao.visible = false; g.add(balao);
     g.userData = { balao, anel, interrog, ctx: cv.getContext('2d'), texAnel, passo: -1, cor: null, urgente: false,
-      dispose: () => { g.userData.fala?.removeFromParent().material.dispose(); geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); anel.material.dispose(); interrog.material.dispose(); texAnel.dispose(); } };
+      dispose: () => { g.userData.glb?.soltar(); g.userData.fala?.removeFromParent().material.dispose(); geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose()); anel.material.dispose(); interrog.material.dispose(); texAnel.dispose(); } };
+    // GLB do kit 08 (criança_01/02, cliente_01/02/idoso, vip). Criança: o grupo já tem escala 0.68 (bloco); o modelo infantil nasce na altura certa,
+    // então a escala do grupo é compensada na raiz do GLB (a proporção criança/adulto do modelo é a do kit).
+    const nome = personagens && modeloCliente({ tipo: o.tipo, crianca: !!o.crianca, id: o.clienteId ?? o.cor });
+    g.userData.modeloGLB = nome || null;
+    if (nome) g.userData.glb = personagens.anexar(g, nome, { aoMudar: (modo, hd) => {
+      blocos.forEach(m => { m.material.visible = modo !== 'glb'; });
+      if (modo === 'glb') hd.inst.raiz.scale.setScalar(o.crianca ? 1 / escalaCrianca : 1);
+    } });
     return g;
   }
   // acompanhantes elegíveis a falar: mesmo andar do comprador, a até 3 tiles, fora de escada (nunca distantes/invisíveis)
@@ -122,7 +131,7 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
     for (const m of lista) {
       let b = bonecosAc.get(m.clienteId);
       const v = visualAndar(m, alturaPav);
-      if (!b) { b = criar({ cor: m.cor, crianca: m.crianca }); b.userData.balao.visible = false; b.userData.acompanhante = true; b.rotation.y = Math.atan2(m.direcao.dx, m.direcao.dy); bonecosAc.set(m.clienteId, b); sub[v.pav].add(b); }
+      if (!b) { b = criar({ cor: m.cor, crianca: m.crianca, clienteId: m.clienteId }); b.userData.balao.visible = false; b.userData.acompanhante = true; b.rotation.y = Math.atan2(m.direcao.dx, m.direcao.dy); bonecosAc.set(m.clienteId, b); sub[v.pav].add(b); }
       else if (b.parent !== sub[v.pav]) sub[v.pav].add(b);
       b.userData.andar = v.pav;
       b.position.set(m.posicao.x, v.y, m.posicao.y);
@@ -153,7 +162,8 @@ export function criarClientes3D({ grupos, objetoVendedor = () => null, atendimen
       if (d.urgente !== ind.ultima) { d.urgente = ind.ultima; d.interrog.material.map = interrogTex(ind.ultima); d.interrog.material.needsUpdate = true; }
       d.interrog.position.x = ind.ultima ? Math.sin(t * 45) * 0.05 : 0; // só o "?" treme
     }
+    if (personagens) { for (const g of Object.values(sub)) if (g.children.length) personagens.garantirSentinela(g); personagens.tick(); }
   }
   const info = id => { const b = bonecos.get(id); if (!b) return null; const d = b.userData; return { andar: d.andar, balao: d.balao.visible, cor: d.cor, passo: d.passo, anelVisivel: d.anel.visible, urgente: d.urgente, tremorX: d.interrog.position.x, bonecoX: b.position.x }; };
-  return { aplicar, objeto: id => bonecos.get(id), quantidade: () => bonecos.size, quantidadeAcompanhantes: () => bonecosAc.size, objetoAcompanhante: id => bonecosAc.get(id), balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
+  return { personagens, aplicar, objeto: id => bonecos.get(id), quantidade: () => bonecos.size, quantidadeAcompanhantes: () => bonecosAc.size, objetoAcompanhante: id => bonecosAc.get(id), balaoVisivel: id => !!(bonecos.get(id) && bonecos.get(id).userData.balao.visible), info };
 }
