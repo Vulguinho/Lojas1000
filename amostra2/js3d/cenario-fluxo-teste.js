@@ -1,10 +1,11 @@
 import {gerarAgendaOndas} from './agendamento-ondas.js';
-import {JANELA_EXPEDIENTE as J,LABORATORIO_FLUXO_TESTE as C} from '../dados/ondas-clientes-teste.js';
+import {JANELA_EXPEDIENTE as JPADRAO,LABORATORIO_FLUXO_TESTE as C} from '../dados/ondas-clientes-teste.js';
 export const rngDiaTeste=semente=>()=>{semente=(Math.imul(1664525,semente)+1013904223)>>>0;return semente/4294967296;};
 // D-517: relógio TESTE; eventos adiados NÃO representam fila externa D-444.
 export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,config=C,
  iniciarOperacao=()=>{},encerrarOperacao=()=>{},clientesRestantes=()=>0,
- consolidar=()=>({}),aoVoltar=()=>{},aoAbrirLoja=()=>{}}){
+ consolidar=()=>({}),aoVoltar=()=>{},aoAbrirLoja=()=>{},janela=JPADRAO}){
+ const J=janela;
  let estado='inativo',tempo=0,agenda=[],indice=0,pendentes=[],registros=[];
  let ultimaConfig=null,anterior=null,proximaTentativa=0,admissoesEncerradas=false,seq=0;
  let dadosInicio=null,fechamento=null,vel=1,anunciou=false;
@@ -22,7 +23,7 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
   if(!podeIniciar())throw Error('Finalize o turno atual após a saída dos clientes');
   if(!Number.isSafeInteger(total)||total<0||total>config.maxEventos)throw Error('Informe um total inteiro entre 0 e '+config.maxEventos+' (TESTE)');
   if(!['regular','ondas'].includes(modo)||velocidade!==1||!Number.isSafeInteger(semente)||semente<1)throw Error('Configuração TESTE inválida');
-  const nova=modo==='ondas'?gerarAgendaOndas(total,{rng:rngDiaTeste(semente)}):
+  const nova=modo==='ondas'?gerarAgendaOndas(total,{rng:rngDiaTeste(semente),janela:J}):
    Array.from({length:total},(_,i)=>Object.freeze({id:i+1,segundo:i*(J.fimChegadas-J.inicioChegadas)/total}));
   if(anterior===null)anterior=autoLegado();
   definirAutoLegado(false);agenda=nova;indice=0;pendentes=[];registros=[];

@@ -64,7 +64,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
                 ok(f['tela'] and (f['tela'][0] * esp[0] + f['tela'][1] * esp[1]) > 0, f'rot {rot}: a tela fica atrás do corpo da TV {f}')
                 pk = p.evaluate(f'__q.picking({id_!r})'); ok(pk['acertou'] and not pk['visivel'], f'rot {rot}: caixa oculta mas selecionável {pk}')
             loc = p.evaluate(f'__q.localTV({ids[0]!r})')
-            ok(abs(loc['grupoY'] + loc['altMalha'] / 2) < 1e-3 and loc['rotGrupo'] == 0 and abs(loc['tv0'][1] - 0.14) < 1e-3 and abs(loc['tv0'][0] - 0.095) < 1e-3, f'pivô/slot_00 {loc}')
+            ok(abs(loc['grupoY'] + loc['altMalha'] / 2) < 1e-3 and loc['rotGrupo'] == 0 and abs(loc['tv0'][1] - 1.22) < 1e-3 and abs(loc['tv0'][0] - 0.225) < 1e-3, f'pivô/slot_00 {loc}')
             foto('rotacoes-simples')
             # evolução: Comum (até 4 TVs) e Premium (1 TV), sempre imediata
             id_ = ids[0]

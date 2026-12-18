@@ -1,6 +1,8 @@
+const JANELA_210=Object.freeze({preparacao:0,aberta:210,encerramento:0,duracao:210,inicioChegadas:0,fimChegadas:210}); // [3.13] janela legada do teste (o jogo usa 270 s)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gerarAgendaOndas} from '../amostra2/js3d/agendamento-ondas.js';
+import {gerarAgendaOndas as gerarAgendaOndasBase} from '../amostra2/js3d/agendamento-ondas.js';
+const gerarAgendaOndas=(t,o={})=>gerarAgendaOndasBase(t,{janela:{inicioChegadas:0,fimChegadas:210},...o}); // [3.13] janela legada de 210 s nestes testes
 const rng=seed=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
 test('múltiplos dias conservam exatamente o total fornecido e a janela proporcional de TESTE',()=>{
  for(let dia=1;dia<=30;dia++)for(const total of [0,1,8,10,12,20,25,60]){
@@ -28,7 +30,7 @@ test('macrocurva concentra o movimento no pico central em múltiplos expedientes
 import {criarCenarioFluxoTeste} from '../amostra2/js3d/cenario-fluxo-teste.js';
 function laboratorio(emitir=()=>({ok:true,clienteId:'fixture'})){
  let auto=true,chamadas=0;
- const l=criarCenarioFluxoTeste({emitir:e=>{chamadas++;return emitir(e);},
+ const l=criarCenarioFluxoTeste({janela:JANELA_210,emitir:e=>{chamadas++;return emitir(e);},
   autoLegado:()=>auto,definirAutoLegado:v=>auto=v});
  return {l,auto:()=>auto,chamadas:()=>chamadas};
 }
@@ -99,7 +101,7 @@ test('relógio de TESTE usa o tempo real recebido inclusive em quadros lentos',(
 
 test('encerramento dispara uma vez e consolida somente após todos saírem',()=>{
  let restantes=2,fechamentos=0,consolidados=0;
- const l=criarCenarioFluxoTeste({emitir:()=>({ok:true}),autoLegado:()=>false,definirAutoLegado:()=>{},
+ const l=criarCenarioFluxoTeste({janela:JANELA_210,emitir:()=>({ok:true}),autoLegado:()=>false,definirAutoLegado:()=>{},
   clientesRestantes:()=>restantes,encerrarOperacao:()=>fechamentos++,consolidar:()=>({seq:++consolidados})});
  l.iniciar({total:8});for(let i=0;i<4200;i++)l.avancar(.05);
  assert.equal(l.resumo().estado,'encerrando');assert.equal(fechamentos,1);

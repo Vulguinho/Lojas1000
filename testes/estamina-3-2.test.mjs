@@ -279,7 +279,7 @@ test('3.7 laboratório de fluxo: referência 12 clientes e cenários 12/16/20/25
  assert.equal(L.totalInicial,12);assert.deepEqual([...L.cenariosEarlyGame],[12,16,20,25]);
  const mk2=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
  const soma=Array(7).fill(0);const instantes=new Set();
- for(let s=1;s<=30;s++){const a=gerarAgendaOndas(12,{rng:mk2(s)});assert.equal(a.length,12);assert.ok(a.at(-1).segundo<210);a.forEach(e=>{soma[Math.min(6,Math.floor(e.segundo/30))]++;instantes.add(e.segundo.toFixed(1));});}
+ for(let s=1;s<=30;s++){const a=gerarAgendaOndas(12,{rng:mk2(s),janela:{inicioChegadas:0,fimChegadas:210}});assert.equal(a.length,12);assert.ok(a.at(-1).segundo<210);a.forEach(e=>{soma[Math.min(6,Math.floor(e.segundo/30))]++;instantes.add(e.segundo.toFixed(1));});}
  assert.deepEqual(soma.map(x=>Math.round(x/30)),[1,2,2,3,2,1,1]);assert.ok(instantes.size>100,'instantes individuais variam');
 });
 

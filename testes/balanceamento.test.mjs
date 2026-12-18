@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CLIENTES,pacienciaInicialTeste} from '../amostra2/dados/clientes.js';
 import {fluxoDiarioTeste,sementeDadoTeste} from '../amostra2/js3d/fluxo-diario-teste.js';
-import {gerarAgendaOndas} from '../amostra2/js3d/agendamento-ondas.js';
+import {gerarAgendaOndas as gerarAgendaOndasBase} from '../amostra2/js3d/agendamento-ondas.js';
+const gerarAgendaOndas=(t,o={})=>gerarAgendaOndasBase(t,{janela:{inicioChegadas:0,fimChegadas:210},...o}); // [3.13] janela legada de 210 s nestes testes
 import {rngDiaTeste} from '../amostra2/js3d/cenario-fluxo-teste.js';
 
 test('apenas o limite inicial recebe o fator de paciência',()=>{
