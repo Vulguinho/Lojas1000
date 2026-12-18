@@ -18,6 +18,8 @@
 
 import * as THREE from './vendor/three.module.min.js';
 import { lerDadosLoja, ALTURA_PAV } from './dados-loja-3d.js';
+import { criarKitsCena } from './kits-cena-glb.js';
+import { integrarRefeitorio } from './kit10-refeitorio.js';
 
 const PALETA = {
   pisoTerreo: 0xece7dc,
@@ -31,7 +33,7 @@ const PALETA = {
   comercial: 0xbec5cd,
 };
 
-export function criarCenaLoja3D() {
+export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
   const dados = lerDadosLoja();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALETA.fundo);
@@ -177,8 +179,11 @@ export function criarCenaLoja3D() {
 
   // Lajes adjacentes, sem sobreposição nem desnível.
   function laje({ x, y, w, h }, cor) {
-    caixa(grupoSuperior, x, y, w, h, baseSup - 0.1, baseSup, cor, { transparente: true, azulejo: true });
+    const m = caixa(grupoSuperior, x, y, w, h, baseSup - 0.1, baseSup, cor, { transparente: true, azulejo: true });
+    lajeRef ||= m; // referência do fade do pavimento superior (3d.html aplica a opacidade a todas as lajes)
+    return m;
   }
+  let lajeRef = null;
   laje(S.refeitorio, 0xb4d3c3);
   laje({ x: 0, y: 0, w: S.piso.w, h: S.comercial.y }, PALETA.pisoSuperior);
   laje({ x: 0, y: S.comercial.y, w: vao.w, h: vao.y - S.comercial.y }, PALETA.pisoSuperior);
@@ -270,13 +275,16 @@ export function criarCenaLoja3D() {
   };
   // [MIGRAÇÃO ETAPA 4] obstáculos fixos do andar de cima: os móveis reais do refeitório (mundo.js:
   // refeMoveis) — não removíveis, igual ao térreo.
-  const objetosSuperior = [];
+  const objetosSuperior = [], refeMoveis = [];
   for (const m of S.refeitorioMoveis) {
     const cor = CORES_MOVEL[m.t] ?? 0x999999;
     const alt = ALT_MOVEL[m.t] ?? 1.0;
     const mesh = caixa(grupoSuperior, m.x, m.y, m.w, m.h, baseSup, baseSup + alt, cor, { transparente: true });
     objetosSuperior.push({ mesh, grade: { x: m.x, y: m.y, w: m.w, h: m.h } });
+    refeMoveis.push({ t: m.t, x: m.x, y: m.y, w: m.w, h: m.h, costas: m.costas, mesh });
   }
+  // [3.12b ART-D, kit 10] GLBs do refeitório sobre as mesmas pegadas; a caixa antiga segue como fallback (visible=false só quando o GLB entra).
+  const refeitorioKit = integrarRefeitorio({ kits, pai: grupoSuperior, baseY: baseSup, moveis: refeMoveis, R: S.refeitorio, altMovel: ALT_MOVEL });
 
   // A folha corre pelo lado interno da parede, sem ocupar o corredor.
   const porta = new THREE.Group();
@@ -299,7 +307,11 @@ export function criarCenaLoja3D() {
 
   const paredesSuperior = construirParedes(grupoSuperior, S.paredes, baseSup);
 
+  // fade por pavimento dos GLBs de cena: acompanha a opacidade que o 3d.html já aplica à laje superior e ao piso do térreo
+  kits.vincularFade(scene, { superior: lajeRef, terreo: pisoTerreoMesh });
+
   return {
+    kitsGLB: kits, refeitorioKit,
     scene, dados, grupoTerreo, grupoSuperior, atualizarPorta,
     todasParedes: [...paredesTerreo, ...paredesSuperior],
     paredesSuperior,
