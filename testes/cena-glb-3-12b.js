@@ -53,5 +53,9 @@
   return hit ? { caixaFisico: !!hit.object.userData.caixaFisico, modelo: hit.object.userData.modeloKit || null } : null;
  };
  C.fadeTerreo = op => { CL.pisoTerreoMesh.material.opacity = op; C.renderizar(); return C.opacidades('terreo'); };
+ // ---- kit 01 (NÃO integrado): estado do desenho estrutural atual, para provar que paredes/piso/pilar seguem intactos ----
+ C.estrutura = () => ({ paredes: CL.todasParedes.length, todasComFlags: CL.todasParedes.every(p => p.userData.isParede && p.userData.normalFora && p.userData.centro && p.material.depthWrite === false && p.material.transparent), altParede: CL.todasParedes[0].geometry.parameters.height,
+  pilar: [CL.pilarMesh.geometry.parameters.width, CL.pilarMesh.geometry.parameters.height, CL.pilarMesh.geometry.parameters.depth], pilarTransp: CL.pilarMesh.material.transparent, pisoTransp: CL.pisoTerreoMesh.material.transparent, pisoAzulejo: !!CL.pisoTerreoMesh.material.map,
+  kitEstrutura: !!CL.estruturaKit, glbEstrutura: C.kits().carregados.some(c => c.startsWith('estrutura/')) });
  window.__c = C; return 'ok';
 })()
