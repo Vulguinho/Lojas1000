@@ -32,10 +32,10 @@ async()=>{
  ck(conf.ok&&conf.mensalidadesCentavos===30000,'mensalidades 3×100,00: '+conf.mensalidadesCentavos);
  const out={dias:[]};
  for(let d=1;d<=2;d++){
-  FT.iniciar({total:12,modo:'ondas',semente:d});
+  __expedienteRef.autoAtivo=false;FT.iniciar({total:12,modo:'ondas',semente:d});
   ck(M.diaAberto()&&M.dia()===d,'dia '+d+' aberto');
   let maxRes=0,repos=0,vendasViaRes=0,estagios=new Set();
-  for(let i=0;i<9000&&FT.resumo().estado!=='pronto_finalizar';i++){
+  for(let i=0;i<12000&&FT.resumo().estado!=='pronto_finalizar';i++){
    passo();
    const r=M.resumo();
    for(const o of r.ofertas){ck(o.geral>=0&&o.expostas>=0&&o.reservadas<=o.expostas,'saldos coerentes');ck(o.total<=o.cotaDiaria,'total ≤ cota');}

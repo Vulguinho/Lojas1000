@@ -19,7 +19,7 @@
 #hudStatus .hs-tempo{position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.15)}
 #hudStatus .hs-tempo[hidden]{display:none}
 #hudStatus .hs-tempo i{display:block;height:100%;width:0;background:#58b2f2;transition:width .3s linear}
-#hudStatus .hs-msg{position:absolute;left:0;right:0;top:100%;margin-top:4px;text-align:center;pointer-events:none;opacity:0;font-size:12px;background:#2d2316;color:#fff;border-radius:10px;padding:6px 8px}
+#hudStatus .hs-msg{position:absolute;left:0;right:0;top:100%;margin-top:46px;text-align:center;pointer-events:none;opacity:0;font-size:12px;background:#2d2316;color:#fff;border-radius:10px;padding:6px 8px}
 #hudStatus .hs-msg.on{opacity:1}
 #hudStatus button:focus-visible{outline:3px solid #ffd44d;outline-offset:1px}
 @media (max-width:760px){
@@ -27,3 +27,16 @@
   #hudStatus .hs-dia{padding:6px 5px}
   #hudStatus .hs-principal{padding:4px 8px;font-size:12px}
 }
+
+/* [3.13] relógio do turno + pausa + 1,5× (pílula logo abaixo da barra) */
+#hudStatus .hs-tempoctl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;display:flex;align-items:center;gap:6px;padding:3px 6px;
+  background:rgba(20,27,39,.88);border:1px solid #33445f;border-radius:14px;white-space:nowrap}
+#hudStatus .hs-tempoctl[hidden]{display:none}
+#hudStatus .hs-relogio{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+#hudStatus .hs-pausa,#hudStatus .hs-vel{min-width:40px;min-height:36px;border:2px solid #1f4f9c;border-radius:10px;background:linear-gradient(#3d7fd6,#2a5fb0);color:#fff;font:900 15px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#hudStatus .hs-vel.on{background:linear-gradient(#ffa03a,#ee7d12);border-color:#a8530a}
+#hudStatus .hs-pausa[disabled],#hudStatus .hs-vel[disabled]{opacity:.5;cursor:default}
+#hudStatus .hs-msg.gr{font:900 18px/1.2 system-ui,sans-serif;background:#2c6e2a;letter-spacing:.06em}
+#hudStatus .hs-tempoctl{pointer-events:none}
+#hudStatus .hs-pausa,#hudStatus .hs-vel{pointer-events:auto}
+@media (max-width:900px){#hudStatus .hs-ico-x{display:none}} /* [3.13] sem espaço entre #selo e #marca: só o ícone da equipe (como antes) */

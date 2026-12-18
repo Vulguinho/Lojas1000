@@ -165,7 +165,8 @@
   return {vazio,txtAntes:txt.slice(0,120)};
  };
  api.iniciarTurno=(total=20,semente=7)=>{FT.iniciar({total,modo:'ondas',semente});ck(M.diaAberto(),'dia aberto');frames(3);return M.estoqueFisico().totalUnidades;};
- api.rodarTurno=(maxPassos=14000)=>{
+ api.rodarTurno=(maxPassos=20000)=>{
+  __expedienteRef.autoAtivo=false; // [3.13] este teste confere o estado 'pronto_finalizar' (o jogo fecha o dia sozinho)
   let passos=0,maxClientesBom=0,semAcessoEscolhido=0;
   for(;passos<maxPassos&&FT.resumo().estado!=='pronto_finalizar';passos++){
    passo();
@@ -178,7 +179,7 @@
     if(passos%200===0)verificarTodas();
    }
   }
-  ck(FT.resumo().estado==='pronto_finalizar','turno terminou (passos '+passos+')');
+  ck(FT.resumo().estado==='pronto_finalizar','turno terminou (passos '+passos+') '+JSON.stringify((({estado,tempo,clientesRestantes,adiados,faseTurno})=>({estado,tempo,clientesRestantes,adiados,faseTurno}))(FT.resumo())));
   const tvs=verificarTodas();
   return {passos,tvsVerificadas:tvs,rotsVerificadas:[...S.verificadas],clientesPorPosto:Object.fromEntries(S.clientesPorPosto),expostoMax:Object.fromEntries(S.reposPorPosto)};
  };
@@ -242,8 +243,8 @@
   const b=document.querySelector('[data-b="estoque"]');ck(b,'botão Estoque');ck(!b.classList.contains('off')&&!b.hasAttribute('aria-disabled'),'botão Estoque habilitado');
   ck(!EU.aberto()&&!__painelGestaoRef.aberto(),'painéis começam fechados');
   b.click();frames(2);
-  // [3.11] o botão Estoque abre o painel de Gestão na seção Estoque; o painel antigo (técnico) NÃO abre
-  ck(__painelGestaoRef.aberto()&&__painelGestaoRef.estado().pilha[0]?.secaoId==='estoque','botão Estoque abre a Gestão em Estoque');
+  // [3.13] o botão Gestão abre a home (Funcionários/Estoque/Relatórios); o Estoque é aberto pelo card; o painel antigo (técnico) NÃO abre
+  ck(__painelGestaoRef.aberto()&&__painelGestaoRef.estado().pilha[0]?.secaoId==='estoque','botão Estoque abre a Gestão em Estoque (modo debug)');
   ck(!EU.aberto(),'painel antigo "Estoque físico" não abre pelo botão');
   const txtG=document.querySelector('#painelGestao').innerText;ck(!/TESTE/.test(txtG)&&!/Estoque físico/.test(txtG),'painel de jogador sem TESTE nem título técnico');
   ck(!MU.aberto(),'MARCAS (técnico) fechado');

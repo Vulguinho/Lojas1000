@@ -136,6 +136,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
                 dep = p.evaluate(f'__q.depositoEsperado({prods!r},"simples")')
                 ok(info['deposito'] == dep, f'{nome_obj}: depósito {info["deposito"]} esperado {dep}')
                 ok(f'{pc["c"]} un.' in t and f'{pc["e"]} un.' in t, f'{nome_obj}: texto sem as quantidades {t!r}')
+                mc = p.evaluate(f'__comercioRef.painel({id_!r}).marcas.filter(m=>m.expostas>0).map(m=>m.nomeMarca)')   # [3.13] marcas reais do objeto
+                ok('Marcas neste expositor' in t and mc and all(nm in t for nm in mc), f'{nome_obj}: marcas do expositor ausentes {mc} {t!r}')
                 ok('Simples' in t and 'Comum' in t and 'R$' in t and 'Desbloquear uma linha Comum' in t, f'{nome_obj}: evolução incompleta {t!r}')
                 ok('TESTE' not in t and 'D-' not in t, f'{nome_obj}: texto técnico {t!r}')
                 if nome_obj == 'TV': foto('painel-tv')

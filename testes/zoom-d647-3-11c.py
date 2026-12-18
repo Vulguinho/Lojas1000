@@ -78,14 +78,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             pinca(min(w * 0.9, 900), 40, passos=80)
             e = estado(); ok(e['piso'] == 'superior' and e['sup'] and e['z'] < 1.3, f'pinça de fechamento deve voltar ao superior {e}')
             # 5) faixa de transição: depois de soltar, nunca descansa no meio (D-461)
-            for z in (1.5, 1.55):   # subindo (a partir do superior): faixa 1,85-2,10 → fecha em 1,85 (superior) ou 2,10 (térreo)
+            for z in (2.05, 2.15):   # subindo (a partir do superior): faixa 2,0-2,2 [3.13] → fecha em 2,0 (superior) ou 2,2 (térreo)
                 p.evaluate('__definirZoom(0)'); frames(5); p.evaluate(f'__definirZoom({z})'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(1.01)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
-                e = estado(); ok(e['z'] <= 1.45 + 1e-6 or e['z'] >= 1.6 - 1e-6, f'subindo: descansou na faixa de transição {e}')
+                e = estado(); ok(e['z'] <= 2.0 + 1e-6 or e['z'] >= 2.2 - 1e-6, f'subindo: descansou na faixa de transição {e}')
             for z in (1.1, 1.2):   # descendo (a partir do térreo): faixa 1,00-1,25 → fecha em 1,00 (superior) ou 1,25 (térreo)
                 p.evaluate('__definirZoom(99)'); frames(5); p.evaluate(f'__definirZoom({z})'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(0.99)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
                 e = estado(); ok(e['z'] <= 1 / 1.4 + 1e-6 or e['z'] >= 1.25 - 1e-6, f'descendo: descansou na faixa de transição {e}')
             # 6) pavimento superior no seu zoom máximo (1,85) e térreo no mínimo do térreo (1,25)
-            p.evaluate('__definirZoom(1.45)'); frames(30); e = estado(); ok(e['piso'] == 'superior' and e['sup'], f'superior em 1,85 {e}'); foto('superior-185')
+            p.evaluate('__definirZoom(1.95)'); frames(30); e = estado(); ok(e['piso'] == 'superior' and e['sup'], f'superior em 1,95 {e}'); foto('superior-195')
             p.evaluate('__definirZoom(1.7)'); frames(30); e = estado(); ok(e['piso'] == 'terreo' and e['ter'] and not e['sup'], f'terreo em 2,3 {e}')
             # 7) arraste: 1 dedo desloca a vista no zoom máximo (no piso) e gira fora dele
             p.evaluate('__definirZoom(99)'); frames(30); pan0 = estado()['pan']; az0 = estado()['az']

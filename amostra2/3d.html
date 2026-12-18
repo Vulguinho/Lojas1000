@@ -167,10 +167,11 @@ const { cam, estado: camEstado, atualizar: projetarCamera } = criarCamera(
 // transição para o térreo. Ao afastar, o térreo permanece até 1,25×.
 const desenharLoja = criarFundoTerreo(renderer, scene, cam, grupoTerreo, pisos);
 // [3.12] com a câmera 40% mais próxima, a descida ao térreo acontece em zoom menor (mesmo enquadramento de antes)
-const DESCE_INI_3D = 1.45, DESCE_FIM_3D = 1.60, ZOOM_TERREO = 1.7;
+// [3.13] D-666: o superior aproxima até 2,0× antes de descer (era 1,45×) para enquadrar de perto os funcionários do andar de cima; o enquadramento do térreo não muda
+const DESCE_INI_3D = 2.0, DESCE_FIM_3D = 2.2, ENQUADRA_FIM_3D = 1.60, ZOOM_TERREO = 1.7;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
-  desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D,
+  desceIni: DESCE_INI_3D, desceFim: DESCE_FIM_3D, iniciaNoTerreo: INICIA_NO_TERREO,
   subidaImediata: true, sobeInicio: LIMITE_TERREO, sobeFim: camEstado.zoomMin, // TESTE: faixa de retorno ao superior
   pincaSens: CFG.PINCA_SENS,
   resistForca: CFG.RESIST_FORCA, resistLarg: CFG.RESIST_LARG,
@@ -198,8 +199,8 @@ function atualizarCamera(aspecto) {
   if (modoFunc?.ativo()) { cam.zoom = 1; projetarCamera(aspecto); return; }
   const largura = dados.terreo.piso.w * ESCALA_INFLAR_MAX;
   const limite = Math.min(LIMITE_TERREO, 2 * ESCALA_CAMERA * aspecto * LARGURA_FRONTAL / largura);
-  const t = THREE.MathUtils.clamp((DESCE_FIM_3D - camEstado.zoom) / (DESCE_FIM_3D - LIMITE_TERREO), 0, 1);
-  const escala = t === 0 ? camEstado.zoom : THREE.MathUtils.lerp(DESCE_FIM_3D, limite, t);
+  const t = THREE.MathUtils.clamp((ENQUADRA_FIM_3D - camEstado.zoom) / (ENQUADRA_FIM_3D - LIMITE_TERREO), 0, 1);
+  const escala = t === 0 ? camEstado.zoom : THREE.MathUtils.lerp(ENQUADRA_FIM_3D, limite, t);
   cam.zoom = THREE.MathUtils.lerp(1, Math.min(1, escala / camEstado.zoom), mixApresentacao);
   projetarCamera(aspecto);
 }
@@ -322,6 +323,7 @@ const fluxoTesteBase = criarCenarioFluxoTeste({
       encerramentos:rotinaCli.encerramentos(),pendencias:['Calendário oficial','Sistema de reputação','D-443','Fila externa']};
   },
   aoVoltar:()=>rotinaCli.liberarTurnoTeste(),
+  aoAbrirLoja:()=>{ hudStatus?.avisar('LOJA ABERTA', 3200); },
   emitir:()=>rotinaCli.chamar(),autoLegado:rotinaCli.automatico,definirAutoLegado:rotinaCli.definirAutomatico
 });
 // [3.10] com expositor de TV na loja, o dia comercial só abre após confirmar os contratos do mês (D-520). Sem TV, nada muda.
@@ -370,7 +372,7 @@ const construcao = criarConstrucao({
     grafo.desmarcarConstruido(ev.nomeOrigem, ev.gradeOrigem);
     grafo.marcarConstruido(ev.nomeDestino, ev.gradeNova);
     lojaConstruida.atualizar(ev.entrada.objetoId, { pavimento: ev.nomeDestino, grade: ev.gradeNova, rotacaoGraus: ev.rotacaoGraus });
-    if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomDoPavimento(ev.nomeDestino)); // a vista acompanha o objeto para o novo andar
+    if (ev.nomeDestino !== ev.nomeOrigem) zoomMag.definirZoom(zoomDoPavimento(ev.nomeDestino), ev.nomeDestino); // a vista acompanha o objeto para o novo andar
     estoqueVisual.atualizar(); // [3.11c] caixa de seleção volta a ficar oculta quando há modelo
     funcLoja.revalidar(); reavaliarRotinas(); movLoja.replanejarTodos(); movCli.replanejarTodos(); func3d.aplicar(funcLoja.ocupantes());
   },
@@ -766,9 +768,15 @@ criarGestos2(renderer.domElement, {
     if (!construcao.ativo && gestoModo === 'pan') gestoModo = 'giro'; // dedo que sobra após a pinça volta a girar (como antes)
     if (!cameraEmControleDaConstrucao()) zoomMag.iniciarGesto();
   },
-  onFimPinca() {
+  onGiro2Dedos(dAng) { // [3.13] torção com dois dedos gira a câmera (o conteúdo acompanha os dedos); o zoom não é tocado
+    if (modoFunc?.ativo()) { modoFunc.girar(dAng / 0.006); return; }
+    verLojaAnim = null;
+    girarCamera(dAng);
+  },
+  onFimPinca(modo) {
     if (modoFunc?.ativo()) return;
     if (cameraEmControleDaConstrucao()) return;
+    if (modo === 'giro') return; // giro de dois dedos não encerra gesto de zoom (nada de ímã/atração de pavimento)
     zoomMag.finalizarGesto();
     camEstado.zoom = zoomMag.zoom;
     atualizarCamera(window.innerWidth / window.innerHeight);
@@ -924,7 +932,7 @@ function layoutMudou() {
 }
 // [M3.1] janela do catálogo (só estrutura visual). Em ?debug o botão Construir continua abrindo a
 // paleta experimental de móveis de teste; o catálogo fica acessível pelo botão "Catálogo" do painel.
-const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarConstruir(aberto); },
+const catalogoUI = criarCatalogoUI({ raiz: document.getElementById('app'), aoMudar: aberto => { if (hud3d) hud3d.marcarEstoque(aberto); },
   podeConstruirRaridade: (e, r) => ganchosCatalogo.podeConstruirRaridade(e, r), // [3.11c] D-653: Comum/Premium só com autorização
   // [M4.8] "Construir" no detalhe do produto: fecha o catálogo e inicia a prévia na grade (só Simples e com tamanho definido)
   aoConstruir: (produtoId, versaoId) => {
@@ -988,7 +996,9 @@ document.getElementById('app').classList.toggle('ferramentas-dev', devLigado);
 const ORDEM_SECOES = { expediente: 5, setores: 10, funcionarios: 20, campanhas: 30, marcas: 40, estoque: 50, relatorios: 60, ajustes: 90 };
 let painelGestao = null;
 painelGestao = criarPainelGestao({ raiz: document.getElementById('app'), aoMudar: aberto => { hud3d?.marcarConstruir(aberto); hud3d?.marcarEstoque(false); } });
-{ const reg = painelGestao.registrar; painelGestao.registrar = s => reg({ ...s, ordem: ORDEM_SECOES[s.id] ?? s.ordem }); }
+// [3.13] D-664: a Gestão reúne só Funcionários, Estoque e Relatórios; Marcas/contratos ficam em Estoque e Campanhas em Funcionários (seguem abríveis por id)
+const SECOES_NA_GESTAO = new Set(['funcionarios', 'estoque', 'relatorios']);
+{ const reg = painelGestao.registrar; painelGestao.registrar = s => reg({ ...s, ordem: ORDEM_SECOES[s.id] ?? s.ordem, visivel: SECOES_NA_GESTAO.has(s.id) ? s.visivel : s.id === 'ajustes' ? () => devLigado || PARAMS.has('ajustes') : () => false }); }
 // o laboratório (ferramenta de desenvolvimento) pode recriar o recrutamento: seções e barra leem sempre o atual
 const recAtual = new Proxy({}, { get: (_, k) => { const r = recrUI.api(), v = r[k]; return typeof v === 'function' ? v.bind(r) : v; } });
 const sincronizarEquipe = () => { const st = recrUI.api().estado(); funcLoja.sincronizar(st); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); };
@@ -1024,7 +1034,9 @@ function infoPainelAdaptador(id) {
     raridade, capacidade: p?.capacidade ?? info.capacidade?.[raridade] ?? null, expostas: p?.expostas ?? 0, deposito,
     produtos: ativos.map(x => ({ produtoId: x, nome: nomeDoProduto(x) })), proxima };
 }
-const infoPainelExpositor = id => comercio.infoPainelExpositor?.(id) ?? infoPainelAdaptador(id); // ECON2 (D-658)
+// [3.13] D-663: as marcas vendidas NESTE expositor vêm do painel real do objeto (comercio.painel(id)): só lê, não altera estoque/regras
+const marcasDoExpositor = id => { try { return (comercio.painel(id)?.marcas ?? []).map(m => ({ nome: m.nomeMarca ?? m.marcaId, raridade: m.raridade, expostas: m.expostas ?? 0 })); } catch { return []; } };
+const infoPainelExpositor = id => { const d = comercio.infoPainelExpositor?.(id) ?? infoPainelAdaptador(id); return d && { ...d, marcas: d.marcas ?? marcasDoExpositor(id) }; }; // ECON2 (D-658)
 registrarSecaoExpositor({ painel: painelGestao, info: infoPainelExpositor, evoluir: evoluirObjeto, saldo: () => economia.saldo(), aoMudar: () => reavaliarRotinas() });
 const abrirInfoExpositor = id => { if (!infoPainelExpositor(id)) return false; painelGestao.abrir('expositor', 'inicio', { id }); return true; }; // tela única: sem Voltar vazio
 criarToqueExpositor({ canvas: renderer.domElement, objetoNoPonto, ehExpositor: o => !!comercio.infoExpositor(o.def?.estruturaId || o.def?.tipo),
@@ -1058,12 +1070,19 @@ const guiaCatalogo = (categoria, produto) => () => {
   return [...document.querySelectorAll('#barra button[data-b="construir"]')];
 };
 // O destaque é sempre tocável; `permitir` só acrescenta o essencial (fechar janelas, a cena nas etapas de obra).
-const FECHAR = ['#painelGestao .pg-fechar', '#catalogo3d .cat-fechar'], ROLAR = ['#painelGestao .pg-corpo', '#catalogo3d'];
+const FECHAR = ['#painelGestao .pg-fechar', '#painelGestao .pg-voltar', '#catalogo3d .cat-fechar'], ROLAR = ['#painelGestao .pg-corpo', '#catalogo3d'];
 const PERMITIR_CONSTRUIR = ['canvas', ...FECHAR];
-const visto = { equipe: false, estoque: false };
+const visto = { equipe: false, estoque: false, contratarMenu: false };
 const passosLima = montarPassosLima({
   apresentacao: {},
   equipe: { concluido: () => visto.equipe, executar: () => { visto.equipe = true; painelGestao.abrir('funcionarios'); }, permitir: FECHAR, rolar: ROLAR },
+  // [3.13] D-665: ensina o menu de contratação (Gestão › Funcionários › Contratar funcionários › campanha). Não gasta dinheiro do jogador.
+  'contratar-menu': { concluido: () => { const t = painelGestao.estado().pilha.at(-1); if (painelGestao.aberto() && t?.secaoId === 'campanhas') visto.contratarMenu = true; return visto.contratarMenu; },
+    executar: () => painelGestao.abrir(), permitir: FECHAR, rolar: ROLAR,
+    destaque: () => { if (painelGestao.aberto()) { const t = painelGestao.estado().pilha.at(-1);
+        return t ? porTexto('#painelGestao .pg-card', 'Contratar') : porTexto('#painelGestao .pg-card', 'Funcion'); }
+      return [...document.querySelectorAll('#barra button[data-b="construir"]')]; } },
+  'contratar-campanha': { manual: true, executar: () => painelGestao.abrir('campanhas'), permitir: FECHAR, rolar: ROLAR },
   contrato: { concluido: () => !comercio.precisaConfirmar(), executar: () => painelGestao.abrir('marcas', 'confirmar'), permitir: FECHAR, rolar: ROLAR,
     destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="confirmar"]')] : [] },
   estoque: { concluido: () => visto.estoque, executar: () => { visto.estoque = true; painelGestao.abrir('estoque', 'deposito'); }, permitir: FECHAR, rolar: ROLAR },
@@ -1073,10 +1092,10 @@ const passosLima = montarPassosLima({
   'sem-prateleira': { concluido: () => lojaConstruida.lista().some(ehAreaDireta), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); },
     permitir: PERMITIR_CONSTRUIR, rolar: ROLAR, destaque: guiaCatalogo('Salas', 'Sofá') },
   'contratos-pagos': { concluido: () => (comercio.resumo().contratos ?? []).some(c => c.estado === 'ativo' && c.marcaId !== 'inaugural'),
-    executar: () => painelGestao.abrir('marcas', 'inicio', { aba: 'panaflash' }), permitir: FECHAR, rolar: ROLAR,
+    executar: () => painelGestao.abrir('marcas'), permitir: FECHAR, rolar: ROLAR,
     destaque: () => { if (!painelGestao.aberto()) return []; const b = [...document.querySelectorAll('#painelGestao [data-acao="avulso"]')]; if (b.length) return b;
       const c = [...document.querySelectorAll('#painelGestao .pg-card[data-ir="avulsoConfirmar"]')]; if (c.length) return c.slice(0, 1);
-      return [...document.querySelectorAll('#painelGestao .pg-aba[data-id="panaflash"]')]; } },
+      return [...document.querySelectorAll('#painelGestao .pg-card[data-ir="marca"]')].filter(n => (n.dataset.params ?? '').includes('panaflash')); } }, // [3.13] seleção de marca → aba da marca
   'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente'),
     permitir: FECHAR, rolar: ROLAR,
     destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="abrir"]')] : [...document.querySelectorAll('#hudStatus .hs-principal')] },
@@ -1117,7 +1136,7 @@ bCamp.addEventListener('click', () => recrUI.alternar());
 document.getElementById('app').appendChild(bCamp);
 hud3d = criarHud3D({
   // [3.11] D-321: Construir abre o painel de Gestão (Setores = catálogo); Estoque, + Vendedor e + Caixa abrem as seções reais
-  aoEstoque: () => painelGestao.alternar('estoque'),
+  aoEstoque: MODO_DEBUG ? (() => painelGestao.alternar('estoque')) : (() => { painelGestao.fechar(); catalogoUI.alternar(); }), // [3.13] D-664: o botão 'Construir' abre o catálogo; o botão 'Gestão' (data-b=construir) abre Funcionários/Estoque/Relatórios
   aoVendedor: () => painelGestao.alternar('campanhas'),
   aoCaixa: () => { painelGestao.fechar(); if (!gestaoCaixasUI.abrir()) hud3d.avisar('Feche o que estiver aberto para gerenciar os caixas.'); },
   aoConstruir: MODO_DEBUG ? null : (() => painelGestao.alternar()),
@@ -1129,6 +1148,12 @@ hud3d = criarHud3D({
   estado: () => ({ fl: construcao.pisoAtivoNome === 'superior' ? 'u' : 't', nivelIdx: nivelMaisPerto(zoomMag.zoom), travado: !!inspecao }),
 });
 window.addEventListener('resize', layoutMudou);
+if (!MODO_DEBUG) { const t = (b, txt) => { const el = document.querySelector(`#barra button[data-b="${b}"]`); if (el) el.firstChild.textContent = txt; t.ok = !!el; }; t('construir', 'Gestão'); t('estoque', 'Construir'); } // [3.13] rótulos da HUD (os ids data-b seguem os mesmos)
+// [3.13] ícones do Kit 15 na barra inferior (direção da referência AR-024: botão = ícone + rótulo); só apresentação, falha de imagem = só o texto
+for (const [b, ic] of Object.entries({ construir: 'relatorio', estoque: 'catalogo', vend: 'funcionarios', oper: 'caixa', ver: 'loja' })) {
+  const el = document.querySelector(`#barra button[data-b="${b}"]`); if (!el || el.querySelector('.hb-ico')) continue;
+  const im = new Image(); im.className = 'hb-ico'; im.alt = ''; im.draggable = false; im.decoding = 'async'; im.onerror = () => im.remove(); im.src = new URL(`./assets-ui/kit15/icones/${ic}.png`, import.meta.url).href; el.insertBefore(im, el.firstChild);
+}
 
 // ---------- controles experimentais da Etapa 4 (só com ?debug): leitura de estado e atalhos de
 // pavimento (mesmo papel dos botões Térreo/Superior do Estudo 3D) ----------
@@ -1150,7 +1175,7 @@ if (MODO_DEBUG) {
     b.textContent = BOTAO_PAV[nome].rotulo;
     b.addEventListener('click', () => {
       if (cameraEmControleDaConstrucao()) return; // troca de pavimento bloqueada durante a construção
-      zoomMag.definirZoom(BOTAO_PAV[nome].zoomAlvo);
+      zoomMag.definirZoom(BOTAO_PAV[nome].zoomAlvo, nome);
       camEstado.zoom = zoomMag.zoom;
       atualizarCamera(window.innerWidth / window.innerHeight);
     });
@@ -1169,8 +1194,8 @@ function animar() {
   const dtReal = Math.max(0, (agora - tQuadroAnterior) / 1000);
   const dt = Math.min(0.05, dtReal);
   tQuadroAnterior = agora;
-  const dtSim = Math.min(0.05, fluxoTeste.avancar(dtReal));
-  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; hudStatus.atualizar(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
+  const dtSim = Math.min(0.05 * fluxoTeste.velocidade(), fluxoTeste.avancar(dtReal));
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); hudStatus.atualizar(); painelGestao.atualizar(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();
@@ -1264,7 +1289,7 @@ window.__zoomMag = zoomMag;
 window.__pinca = fatorZoom => { if (modoFunc?.ativo()) { modoFunc.zoomPinca(fatorZoom); return; } zoomMag.processarPinca(fatorZoom); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__iniciarGestoPinca = () => !modoFunc?.ativo() && zoomMag.iniciarGesto();
 window.__finalizarGestoPinca = () => { if (modoFunc?.ativo()) return; zoomMag.finalizarGesto(); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
-window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom(z); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
+window.__definirZoom = z => { if (modoFunc?.ativo()) return; zoomMag.definirZoom(z, z >= 1.6 && z <= 1.75 ? 'terreo' : undefined); camEstado.zoom = zoomMag.zoom; atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__girarPara = graus => { camEstado.azimute = THREE.MathUtils.degToRad(graus); atualizarCamera(window.innerWidth / window.innerHeight); };
 window.__resetarFpsMin = () => { fpsMin = Infinity; };
 window.__construcaoRef = construcao; // só para depuração

@@ -1,5 +1,30 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 18/12/2026 — Rodada 3.13: Marcas/Gestão/tutorial, turno de 270 s, HUD, câmera (Claude)
+
+**Branch:** `feat/integracao-kits-3d` (sem merge na main). Decisões D-663 a D-670 registradas no GDD (`gdd/GDD_v1.1.md`, seção 17) na branch `gdd/d-646-horizontal` (worktree separada; o GDD desta branch ainda não traz D-646+).
+
+### Bloco 1 — Marcas, Gestão, expositores, tutorial
+- **Gestão (HUD):** o botão Gestão abre 3 categorias: Funcionários, Estoque, Relatórios (`3d.html` filtra com `SECOES_NA_GESTAO`; Ajustes só com dev/`?ajustes`). Marcas e contratos = card dentro de Estoque; Contratar funcionários = card dentro de Funcionários (`painel.empilhar(...)` mantém o Voltar). O botão `data-b=estoque` da HUD foi rotulado **Construir** (abre o catálogo) e `data-b=construir` virou **Gestão** (ids inalterados; em `?debug` nada muda).
+- **Marcas:** seleção de marca por cards; a marca abre aba própria (planos); "Linhas de produtos" abre a lista de ofertas (sem rolagem vertical para contratar).
+- **Expositor:** o painel mostra "Marcas neste expositor" com as marcas reais expostas no objeto (`comercio.painel(id).marcas`).
+- **Tutorial:** 11 passos; novos `contratar-menu` e `contratar-campanha` (Gestão → Funcionários → Contratar funcionários); `contratos-pagos` agora abre Marcas.
+
+### Bloco 2 — HUD, relógio e tempo
+- **Turno de 270 s:** preparação 30 s (sem clientes), loja aberta 210 s (agenda de chegadas deslocada +30 s), encerramento 30 s; aviso **LOJA ABERTA**; ao chegar em 270 s com a loja vazia o turno fecha sozinho e abre o relatório (`expediente.autoEncerrar`, flag `autoAtivo`; testes antigos que conferem `pronto_finalizar` desligam a flag). Valores em `dados/ondas-clientes-teste.js` (`JANELA_EXPEDIENTE`).
+- **Relógio/pausa/1,5×:** pílula abaixo da barra de status (`hs-tempoctl`): tempo restante · fase, ⏸/▶ e »; a velocidade multiplica o tempo de simulação (`fluxoTeste.alternarVelocidade`) e volta a 1× ao fechar. Pausa vale na preparação e na loja aberta.
+- **HUD (investigação):** a imagem da HUD do ChatGPT existe só como estudo parcial `add/referencias/hud_gameplay_estudo.webp` (AR-024: "consultar HUD vigente"); a HUD oficial (`js/hud.js`, protegido) nunca foi substituída. Recuperados os elementos do Kit 15 que correspondem à referência: ícones nos 5 botões da barra inferior e calendário/caixa na barra de status. **Pendência:** o estudo traz contadores de categorias (TVs, geladeiras…) e corações na barra superior — não implementados (não há sistema/decisão para eles).
+
+### Bloco 3 — Câmera
+- **Dois dedos:** `gestos2.js` decide giro (torção) ou zoom (pinça) pelo primeiro movimento relevante (9 px; arco > 1,25× variação da distância) e trava até soltar; giro não dispara a troca magnética de pavimento (`onFimPinca(modo)`).
+- **Superior:** descida ao térreo agora entre 2,0× e 2,2× (antes 1,45–1,60); `iniciaNoTerreo` e `definirZoom(z, pavimento)` em `zoom-magnetico.js`; o enquadramento do térreo (1,7×; `ENQUADRA_FIM_3D = 1,60`) não mudou. Limite é TESTE: refinar em aparelho real.
+
+### Testes desta rodada
+- Novos: `testes/bloco1-3-13.py`, `bloco2-3-13.py`, `bloco3-3-13.py` (OK).
+- Adaptados e OK: tutorial-lima-3-11c, partida-nova-3-11c, secoes-comercio-3-11, secoes-equipe-3-11, expositor-info-3-11d, catalogo-expositores-3-11c, rotacao-estoque-qa4-3-11, comercio-integracao-3-10, zoom-d647-3-11c, ui-kit15-3-12a, usabilidade, modo-funcionarios, ajustes-3-12c, toque-estoque-qa4-3-11, jogo-real-qa4-3-11.
+- **Falha não investigada:** `testes/ondas-2-8.py` (`Cannot read properties of undefined (reading 'rotina')`); não confirmado se já falhava antes desta rodada.
+- Cenários TESTE em JS (`analise-*`, `simulacao-*`) assumem 210 s e não foram rodados.
+
 ## 18/12/2026 — Ajustes 3.12c e fechamento da sessão (Claude)
 
 **Branch:** `feat/integracao-kits-3d` · **commit dos ajustes:** `53f27a8` (anterior: `fa0534a`) · commit de documentação logo acima na mesma branch (`git log -3`). Não mesclada à main; push direto à main foi bloqueado e não deve ser repetido sem autorização explícita. Prévia mais recente (artefato): https://claude.ai/artifact/L1nWKXbG2RbD4JLNrSxhN9

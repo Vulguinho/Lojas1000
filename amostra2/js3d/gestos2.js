@@ -16,10 +16,14 @@
 // a tendência de direção do gesto (ver zoom-magnetico.js: iniciarGesto()/finalizarGesto()). Não
 // alteram nenhum comportamento existente: só reportam um evento a mais no mesmo ponto em que
 // distAnterior já era resetado.
-export function criarGestos2(canvas, { onGiro1Dedo, onZoomPinca, onArraste1Dedo, onInicioPinca, onFimPinca }) {
+// [3.13] Dois dedos: ZOOM (pinça) ou GIRO (torção), nunca os dois no mesmo gesto. O modo é decidido pelo primeiro movimento
+// relevante (LIMIAR_2D px acumulados): torção = arco percorrido pelos dedos > 1,25× a variação da distância; o modo fica travado até soltar.
+const LIMIAR_2D = 9, PREDOMINIO_GIRO = 1.25;
+export function criarGestos2(canvas, { onGiro1Dedo, onZoomPinca, onGiro2Dedos, onArraste1Dedo, onInicioPinca, onFimPinca }) {
   const ponteiros = new Map(); // id -> {x,y} em pixels de tela
   let distAnterior = null;     // distância do par de dedos no quadro anterior (só pinça = zoom)
   let posAnterior1 = null;     // posição do único dedo no quadro anterior (só giro)
+  let angAnterior = null, modo2 = null, acumDist = 0, acumArco = 0, distInicio = null, angAcum = 0; // [3.13] estado do gesto de 2 dedos
 
   function ndc(x, y) {
     const r = canvas.getBoundingClientRect();
@@ -36,6 +40,7 @@ export function criarGestos2(canvas, { onGiro1Dedo, onZoomPinca, onArraste1Dedo,
     } else if (ponteiros.size >= 2) {
       if (ponteiros.size === 2) onInicioPinca?.(); // começa um gesto de 2 dedos (não dispara de novo se um 3º dedo tocar)
       distAnterior = null; // reinicia a base do par pra não saltar ao somar o 2º dedo
+      if (ponteiros.size === 2) { angAnterior = null; modo2 = null; acumDist = 0; acumArco = 0; distInicio = null; angAcum = 0; }
       posAnterior1 = null;
     }
   });
@@ -45,9 +50,20 @@ export function criarGestos2(canvas, { onGiro1Dedo, onZoomPinca, onArraste1Dedo,
     ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ponteiros.size >= 2) {
       const [a, b] = [...ponteiros.values()];
-      const d = Math.hypot(b.x - a.x, b.y - a.y);
-      if (distAnterior) onZoomPinca?.(d / Math.max(1e-3, distAnterior));
-      distAnterior = d;
+      const d = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+      if (distAnterior && angAnterior !== null) {
+        let da = ang - angAnterior; if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
+        if (modo2 === null) {
+          if (distInicio === null) distInicio = distAnterior;
+          acumDist += Math.abs(d - distAnterior); acumArco += Math.abs(da) * d / 2; angAcum += da;
+          if (Math.max(acumDist, acumArco) >= LIMIAR_2D) {
+            modo2 = acumArco > acumDist * PREDOMINIO_GIRO ? 'giro' : 'zoom';
+            if (modo2 === 'zoom') onZoomPinca?.(d / Math.max(1e-3, distInicio)); else onGiro2Dedos?.(angAcum);
+          }
+        } else if (modo2 === 'zoom') onZoomPinca?.(d / Math.max(1e-3, distAnterior));
+        else onGiro2Dedos?.(da);
+      }
+      distAnterior = d; angAnterior = ang;
     } else if (ponteiros.size === 1) {
       const atual = ponteiros.get(e.pointerId);
       const p = ndc(atual.x, atual.y);
@@ -62,8 +78,8 @@ export function criarGestos2(canvas, { onGiro1Dedo, onZoomPinca, onArraste1Dedo,
     const eraPinca = ponteiros.size >= 2; // havia pinça em andamento antes de soltar este dedo?
     ponteiros.delete(e.pointerId);
     if (ponteiros.size < 2) {
-      distAnterior = null;
-      if (eraPinca) onFimPinca?.(); // transição de >=2 dedos pra <2: gesto de pinça terminou agora
+      distAnterior = null; angAnterior = null;
+      if (eraPinca) { const m = modo2; modo2 = null; onFimPinca?.(m); } // transição de >=2 dedos pra <2: gesto de pinça terminou agora
     }
     if (ponteiros.size !== 1) posAnterior1 = null;
     if (ponteiros.size === 0) onArraste1Dedo?.(null, null, 'end');

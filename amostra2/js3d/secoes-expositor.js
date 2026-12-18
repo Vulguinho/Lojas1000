@@ -30,6 +30,7 @@ export function registrarSecaoExpositor({ painel, info, evoluir, saldo = () => n
         const prods = (d.produtos ?? []).map(p => escHtml(p.nome)).join(', ') || '—';
         let h = `<p class="pg-nota"><b>${escHtml(d.nome)}</b> · ${escHtml(d.categoria)}</p>` + linhas([
           ['Raridade atual', escHtml(rot(d.raridade))],
+          ['Marcas neste expositor', (d.marcas ?? []).length ? (d.marcas).map(m => `${escHtml(m.nome)} (${n(m.expostas)} un.)`).join('<br>') : 'Nenhuma exposta ainda'],
           ['Produtos aceitos', prods],
           ['No depósito', `${n(d.deposito)} un.`],
           [d.exposicaoDireta ? 'Em exposição' : 'Na exposição', `${n(d.expostas)} un.`],

@@ -102,7 +102,8 @@ def avancar_dia_ui(p, tag):
     assert p.evaluate('__expedienteRef.estado().fase') == 'aberto'
     assert btn.inner_text() == 'Encerrar dia' and btn.is_disabled(), 'durante o expediente o botão fica desabilitado'
     assert p.locator('#hudStatus .hs-tempo').is_visible(), 'barra de tempo visível com a loja aberta'
-    for i in range(14000):
+    p.evaluate('__expedienteRef.autoAtivo=false')   # [3.13] aqui o teste fecha o dia manualmente; o fechamento automático tem teste próprio
+    for i in range(20000):
         fr(p, 1)
         if p.evaluate('__expedienteRef.estado().fase') == 'pronto_para_encerrar': break
     assert p.evaluate('__expedienteRef.estado().fase') == 'pronto_para_encerrar', (tag, 'turno não terminou')
@@ -111,7 +112,8 @@ def avancar_dia_ui(p, tag):
 
 def avancar_dia_api(p, tag):
     assert p.evaluate('__expedienteRef.abrir()')['ok']
-    for i in range(14000):
+    p.evaluate('__expedienteRef.autoAtivo=false')   # [3.13] aqui o teste fecha o dia manualmente; o fechamento automático tem teste próprio
+    for i in range(20000):
         fr(p, 1)
         if p.evaluate('__expedienteRef.estado().fase') == 'pronto_para_encerrar': break
     assert p.evaluate('__expedienteRef.estado().fase') == 'pronto_para_encerrar', (tag, 'turno (API) não terminou')
@@ -150,10 +152,10 @@ def parte_a_b_c_e(browser, porta, w, h, erros):
     abrir_gestao(p)
     assert p.evaluate('__painelGestaoRef.aberto()') and titulo(p) == 'Gestão da loja'
     c8 = cards(p)
-    assert c8 == ['Expediente', 'Construir', 'Funcionários', 'Campanhas', 'Marcas', 'Estoque', 'Relatórios', 'Ajustes'], (tag, c8)
+    assert c8 == ['Funcionários', 'Estoque', 'Relatórios'], (tag, c8)
     pct = painel_ok(p, tag, 'gestao-inicio'); foto(p, tag, 'c-painel-inicio')
     # Construir -> catálogo (setores/categorias)
-    tocar_card(p, 'Construir'); p.wait_for_timeout(450)
+    p.evaluate('__painelGestaoRef.fechar()'); p.wait_for_timeout(200); p.locator('#barra button[data-b="estoque"]').tap(); p.wait_for_timeout(450)   # [3.13] botão 'Construir' da HUD abre o catálogo
     assert not p.evaluate('__painelGestaoRef.aberto()') and p.locator('.cat-janela').is_visible(), (tag, 'catálogo não abriu')
     rc = p.evaluate(JS_CAT); assert rc['erros'] == [], (tag, rc); sem_proibido(p, tag, 'catalogo'); foto(p, tag, 'c-catalogo')
     p.locator('.cat-card').first.tap(); fr(p, 3); p.wait_for_timeout(300)
@@ -162,17 +164,17 @@ def parte_a_b_c_e(browser, porta, w, h, erros):
     assert not p.locator('.cat-janela').is_visible()
     # Marcas: desbloquear linhas e confirmar contratos
     abrir_gestao(p)
-    tocar_card(p, 'Marcas'); assert titulo(p) == 'Marcas'; painel_ok(p, tag, 'marcas')
-    marcas = [t.replace('🔒', '').replace('✓', '').strip() for t in p.locator('#painelGestao .pg-aba').all_inner_texts()]; assert len(marcas) == 3, (tag, marcas)  # D-659: abas
+    tocar_card(p, 'Estoque'); tocar_card(p, 'Marcas e contratos'); assert titulo(p) == 'Marcas'; painel_ok(p, tag, 'marcas')   # [3.13] Marcas dentro do Estoque
+    marcas = [t.replace('🔒', '').replace('✓', '').strip() for t in p.locator('#painelGestao .pg-card[data-ir=marca] b').all_inner_texts()]; assert len(marcas) == 3, (tag, marcas)  # seleção de marca
     desbloq_gasto = 0
     for m in marcas:
-        p.locator('#painelGestao .pg-aba').filter(has_text=m).first.tap(); fr(p, 4); painel_ok(p, tag, 'marca-' + m)
-        tocar_card(p, 'TV Simples'); painel_ok(p, tag, 'oferta')
+        p.locator('#painelGestao .pg-card[data-ir=marca]').filter(has_text=m).first.tap(); fr(p, 4); painel_ok(p, tag, 'marca-' + m)
+        tocar_card(p, 'Linhas de produtos'); tocar_card(p, 'TV Simples'); painel_ok(p, tag, 'oferta')
         a = saldo(p); tocar_botao(p, r'^Desbloquear'); desbloq_gasto += a - saldo(p)
         assert p.evaluate('__comercioRef.resumo().ofertas.filter(o=>o.nomeMarca===arguments[0]&&o.raridade==="simples")[0]?.desbloqueada'.replace('arguments[0]', json.dumps(m))), (tag, 'linha não desbloqueou', m)
-        p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3)   # volta a Marcas (aba da marca)
+        p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3); p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3)   # linhas -> marca
         tocar_card(p, 'Simples')
-        assert titulo(p) == 'Marcas', (tag, titulo(p))
+        while titulo(p) != 'Marcas': p.locator('#painelGestao .pg-voltar').tap(); fr(p, 3)
     foto(p, tag, 'c-marcas')
     s1 = saldo(p)
     tocar_card(p, 'Confirmar contratos do mês 1'); painel_ok(p, tag, 'confirmar-contratos'); foto(p, tag, 'c-confirmar-contratos')
@@ -186,7 +188,7 @@ def parte_a_b_c_e(browser, porta, w, h, erros):
     p.locator('#painelGestao .pg-fechar').tap(); fr(p, 3); p.wait_for_timeout(300)
     assert not p.evaluate('__painelGestaoRef.aberto()')
     abrir_gestao(p)
-    tocar_card(p, 'Campanhas'); painel_ok(p, tag, 'campanhas'); foto(p, tag, 'c-campanhas')
+    tocar_card(p, 'Funcionários'); tocar_card(p, 'Contratar funcionários'); painel_ok(p, tag, 'campanhas'); foto(p, tag, 'c-campanhas')
     tocar_card(p, 'Jornal'); painel_ok(p, tag, 'campanha-confirmar')
     s2 = saldo(p); custo = p.evaluate('__recrUIRef.api().config().modalidades.jornal.custo')
     tocar_botao(p, r'^Iniciar campanha'); painel_ok(p, tag, 'campanha-iniciada')
@@ -212,7 +214,7 @@ def parte_a_b_c_e(browser, porta, w, h, erros):
     assert p.evaluate('__comercioRef.relatorios().length') == rec_dia() - 1
     # Contratar (saldo cai pela taxa)
     abrir_gestao(p)
-    tocar_card(p, 'Campanhas'); tocar_card(p, re.sub(r'\s+', ' ', p.locator('#painelGestao .pg-card:has(.pg-icone:text("🙋")) b').first.inner_text()))
+    tocar_card(p, 'Funcionários'); tocar_card(p, 'Contratar funcionários'); tocar_card(p, re.sub(r'\s+', ' ', p.locator('#painelGestao .pg-card:has(.pg-icone:text("🙋")) b').first.inner_text()))
     painel_ok(p, tag, 'candidatos'); foto(p, tag, 'c-candidatos')
     p.locator('#painelGestao .pg-corpo .pg-card').first.tap(); fr(p, 4); painel_ok(p, tag, 'candidato'); foto(p, tag, 'c-candidato')
     cand = p.evaluate('__recrUIRef.api().estado().candidatos[0]'); taxa = p.evaluate('(c)=>__recrUIRef.api().contratacao().taxaPorRaridade[c.carta.raridade]', cand)

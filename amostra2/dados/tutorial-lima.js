@@ -11,6 +11,11 @@ export const PASSOS_LIMA_TEXTOS = [
     texto: 'Bem-vindo à Lojas 1000. Eu sou o Lima, o gerente. A loja está vazia e quem vai montá-la é você. Eu mostro o caminho.' },
   { id: 'equipe', animacao: 'escrevendo1', tom: 'neutro', rotuloAcao: 'Ver equipe',
     texto: 'Esta é a sua equipe: três vendedores e uma operadora de caixa. A contratação saiu de graça, mas cada um recebe R$ 300 de salário por mês. Toque em Ver equipe.' },
+  // [3.13] D-665: o tutorial passa a ensinar a CONTRATAR funcionários (menu + procedimento). Os 3 primeiros vendedores seguem gratuitos (D-648).
+  { id: 'contratar-menu', animacao: 'escrevendo1', tom: 'neutro', rotuloAcao: 'Ver menu',
+    texto: 'Precisa de mais gente? Abra Gestão, depois Funcionários e toque em Contratar funcionários. Os três primeiros foram grátis; os próximos pagam taxa e salário.' },
+  { id: 'contratar-campanha', animacao: 'escrevendo1', tom: 'neutro', manual: true, rotuloAcao: 'Ver campanhas',
+    texto: 'Aqui você escolhe uma campanha: ela custa dinheiro e revela candidatos depois de alguns dias. Quando chegarem, abra Candidatos, escolha uma carta e confirme a contratação.' },
   { id: 'contrato', animacao: 'papeis', tom: 'neutro', rotuloAcao: 'Ver contratos',
     texto: 'A fabricante inicial já tem contrato com você. Abra os contratos e toque em Confirmar: é ele que traz as mercadorias.' },
   { id: 'estoque', animacao: 'escrevendo2', tom: 'neutro', rotuloAcao: 'Ver estoque',

@@ -57,7 +57,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         fis = lambda: ev('__comercioRef.estoqueFisico()')
 
         # 1) partida nova: tutorial, equipe inicial, saldo
-        tick(); t = tut(); ok(t['ativo'] and t['passoId'] == 'apresentacao' and t['total'] == 9, f'{tag} tutorial {t}')
+        tick(); t = tut(); ok(t['ativo'] and t['passoId'] == 'apresentacao' and t['total'] == 11, f'{tag} tutorial {t}')
         r = ev('(()=>{const s=__recrUIRef.api().estado();return {c:s.contratados.map(x=>[x.inicial,x.salario,x.taxa]),eq:s.equipe.length,flag:__recrUIRef.api().equipeInicialConcedida()}})()')
         ok(len(r['c']) == 3 and all(x == [True, 300, 0] for x in r['c']) and r['eq'] == 3 and r['flag'], f'{tag} equipe inicial {r}')
         ok(ev('__recrUIRef.api().concederEquipeInicial().criou') is False and ev('__recrUIRef.api().estado().contratados.length') == 3, f'{tag} equipe duplicou')
@@ -69,7 +69,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ok(ev('document.querySelector("#tutorialLima .tl-ok").hidden') and not ev('[...document.querySelectorAll("#tutorialLima [data-tl=passo]")].length'), f'{tag} pular passo/Entendi visível')
         tocar_sel('#barra button[data-b="construir"]', 'Construir bloqueado'); ok(not ev('__painelGestaoRef.aberto()') and not ev('__catalogoUIRef.aberto()'), f'{tag} toque fora da etapa não foi bloqueado')
         ok(ev('[...document.querySelectorAll(".tl-destaque")].some(n=>n.matches("#tutorialLima .tl-acao"))'), f'{tag} próxima ação sem destaque')
-        tocar_sel('#tutorialLima .tl-acao', 'Ver equipe'); tick(); ok(tut()['passoId'] == 'contrato', f'{tag} {tut()}')
+        tocar_sel('#tutorialLima .tl-acao', 'Ver equipe'); tick(); ok(tut()['passoId'] == 'contratar-menu', f'{tag} {tut()}')
+        ev("__painelGestaoRef.abrir('campanhas')"); p.wait_for_timeout(200); tick(); ok(tut()['passoId'] == 'contratar-campanha', f'{tag} {tut()}')   # [3.13] passos de contratação
+        tocar_sel('#tutorialLima .tl-ok', 'Entendi (campanhas)'); tick(); ok(tut()['passoId'] == 'contrato', f'{tag} {tut()}')
         ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 2) contrato inicial pelo painel (ação do Sr. Lima), lote grátis no dia 1
@@ -118,9 +120,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
 
         # 6) contrato pago no dia 1, entrega só no dia 2, cobrança única
         tocar_sel('#tutorialLima .tl-acao', 'ação contratos pagos'); p.wait_for_timeout(500)
-        ok(ev('document.querySelector("#painelGestao .pg-aba.on")?.textContent.includes("Panaflash")'), f'{tag} aba da Panaflash')
-        ok(ev('[...document.querySelectorAll("#painelGestao .pg-aba")].length') >= 9, f'{tag} abas de fabricantes')
-        ok(ev('[...document.querySelectorAll("#painelGestao .pg-aba")].filter(n=>n.textContent.includes("🔒")).length') >= 5, f'{tag} contratos bloqueados sem cadeado')
+        ok(ev('[...document.querySelectorAll("#painelGestao .pg-card[data-ir=marca]")].length') >= 9, f'{tag} cards de fabricantes')
+        ok(ev('[...document.querySelectorAll("#painelGestao .pg-card[data-ir=marca]")].filter(n=>n.textContent.includes("🔒")).length') >= 5, f'{tag} contratos bloqueados sem cadeado')
+        tocar_texto('#painelGestao .pg-card[data-ir=marca]', 'Panaflash', 'marca Panaflash'); p.wait_for_timeout(300)
         tocar_texto('#painelGestao .pg-card', 'Simples', 'Panaflash Simples'); p.wait_for_timeout(300)
         ok('dia 2' in ev('document.querySelector("#painelGestao .pg-corpo").innerText'), f'{tag} dia da entrega não aparece')
         s2 = saldo(); val = ev('__comercioRef.propostaAvulsa().marcas.find(m=>m.marcaId==="panaflash").planos.find(x=>x.raridade==="simples").valorCentavos')

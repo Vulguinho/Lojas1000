@@ -1,5 +1,12 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Rodada 3.13 (continuar daqui)
+
+Ler o STATUS.md (mesma data) para o que mudou. Para continuar numa nova conversa: clonar `Vulguinho/Lojas1000`, `git checkout feat/integracao-kits-3d`; GDD novo (D-663–D-670) na branch `gdd/d-646-horizontal`. Não mesclar na main sem validação do responsável.
+- Pontos de código: `js3d/cenario-fluxo-teste.js` (turno 270 s, `faseTurno`, `alternarVelocidade`, `aoAbrirLoja`), `js3d/expediente.js` (`alternarPausa`, `alternarVelocidade`, `autoEncerrar`, `autoAtivo`), `js3d/hud-status.js` (`hs-tempoctl`), `js3d/gestos2.js` (giro/pinça), `js3d/zoom-magnetico.js` (`iniciaNoTerreo`, `definirZoom(z, pav)`), `3d.html` (`SECOES_NA_GESTAO`, rótulos da HUD, ícones da barra, hooks do tutorial, `DESCE_INI_3D`/`ENQUADRA_FIM_3D`).
+- Em testes que precisam do estado `pronto_finalizar`, fazer `__expedienteRef.autoAtivo=false` (senão o dia fecha sozinho).
+- Pendências: validar no celular (giro por dois dedos, limite 2,0× do superior, tamanho dos botões ⏸/»); `testes/ondas-2-8.py` falhando; contadores/corações da referência AR-024 não implementados; decisões antigas em aberto (ver STATUS).
+
 ## 18/12/2026 — Ajustes 3.12c e fechamento da sessão (Claude)
 
 **Branch:** `feat/integracao-kits-3d` · **commit dos ajustes:** `53f27a8` (anterior: `fa0534a`) · commit de documentação logo acima na mesma branch (`git log -3`). Não mesclada à main; push direto à main foi bloqueado e não deve ser repetido sem autorização explícita. Prévia mais recente (artefato): https://claude.ai/artifact/L1nWKXbG2RbD4JLNrSxhN9

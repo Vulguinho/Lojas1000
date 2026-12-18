@@ -49,17 +49,19 @@ def main():
             p.evaluate("painel.abrir()")
             assert titulo() == 'Gestão da loja'
             t = p.inner_text('.pg-corpo')
-            assert 'Marcas' in t and 'Estoque' in t and 'Relatórios' in t
-            assert p.locator('.pg-card .pg-badge').count() == 1  # selo na Marcas (contratos pendentes)
+            assert 'Estoque' in t and 'Relatórios' in t
+            assert p.locator('.pg-card .pg-badge').count() >= 1  # selo (Marcas e Estoque) (contratos pendentes)
             conferir('inicio')
             # --- Marcas: confirmar pendente
             tocar('Marcas')
             assert titulo() == 'Marcas' and 'Confirmar contratos do mês 1' in p.inner_text('.pg-corpo')
-            assert p.locator('#painelGestao .pg-aba').count() == 3   # D-659: uma aba por fabricante
+            assert p.locator('#painelGestao .pg-card[data-ir=marca]').count() == 3   # [3.13] seleção de marca (3 fabricantes)
             conferir('marcas')
-            def aba(nome): p.locator('#painelGestao .pg-aba').filter(has_text=nome).first.tap()
+            def aba(nome):
+                if titulo() != 'Marcas': p.tap('.pg-voltar')
+                p.locator('#painelGestao .pg-card[data-ir=marca]').filter(has_text=nome).first.tap()
             aba('Panaflash')
-            assert 'on' in p.locator('#painelGestao .pg-aba').filter(has_text='Panaflash').first.get_attribute('class')
+            assert 'Panaflash' in titulo()
             t = p.inner_text('.pg-corpo')
             assert 'Simples' in t and 'Comum' in t and 'Premium' in t and 'R$ 300,00/mês' in t.replace('\xa0', ' ')
             conferir('marca')
@@ -69,7 +71,7 @@ def main():
             assert 'Remover escolha' not in p.inner_text('.pg-corpo')
             tocar('Premium')
             # oferta
-            tocar('TV Comum')
+            tocar('Linhas de produtos'); tocar('TV Comum')
             assert titulo() == 'Panaflash · TV Comum'
             t = p.inner_text('.pg-corpo').replace('\xa0', ' ')
             assert 'Bloqueada' in t and 'Cota diária' in t and 'R$ 1.400,00' in t and 'Desbloquear' in t
@@ -77,10 +79,11 @@ def main():
             tocar('Desbloquear')
             assert 'Desbloqueada' in p.inner_text('.pg-corpo') and 'Desbloquear' not in p.inner_text('.pg-corpo')
             assert 'mudou' in p.evaluate('pista')
-            p.tap('.pg-voltar'); assert titulo() == 'Marcas'
-            assert 'Desbloqueada' in p.inner_text('.pg-corpo') and 'escolhido' in p.inner_text('.pg-corpo')
+            p.tap('.pg-voltar'); assert 'Desbloqueada' in p.inner_text('.pg-corpo')   # [3.13] linhas da marca
+            p.tap('.pg-voltar'); assert 'escolhido' in p.inner_text('.pg-corpo')      # [3.13] tela da marca
             aba('TGL'); tocar('Comum')
             # Filcons sem plano
+            if titulo() != 'Marcas': p.tap('.pg-voltar')
             tocar('Confirmar contratos do mês 1')
             assert titulo() == 'Confirmar mês 1'
             t = p.inner_text('.pg-corpo').replace('\xa0', ' ')
@@ -95,12 +98,12 @@ def main():
             assert p.evaluate('comercio.precisaConfirmar()') is False
             conferir('resultado')
             p.tap('.pg-voltar'); assert titulo() == 'Marcas'
-            assert p.locator('.pg-badge').count() == 0 and 'Confirmar contratos' not in p.inner_text('.pg-corpo')
+            assert p.locator('.pg-badge:has-text("!")').count() == 0 and 'Confirmar contratos' not in p.inner_text('.pg-corpo')   # [3.13] os ✓ das marcas escolhidas são selos
             assert 'Ativo · Comum' in p.inner_text('.pg-corpo')   # aba da TGL
             # sem escolha de plano depois de confirmado
             aba('Panaflash'); assert 'Ativo · Premium' in p.inner_text('.pg-corpo') and p.locator('.pg-card:has-text("Premium")').first.is_disabled()
             conferir('marca-confirmada')
-            p.tap('.pg-voltar'); assert titulo() == 'Gestão da loja'
+            p.tap('.pg-voltar'); p.tap('.pg-voltar'); assert titulo() == 'Gestão da loja'   # [3.13] marca -> seleção -> home
             assert p.locator('.pg-badge').count() == 0
             # --- Estoque
             tocar('Estoque'); assert titulo() == 'Estoque'
@@ -175,9 +178,10 @@ def main():
             p.on('pageerror', lambda e: erros.append(str(e)))
             p.goto(base + '?rep=0&saldo=100000'); p.wait_for_function('window.pronto === true')
             p.evaluate("painel.abrir('marcas')")
-            p.locator('#painelGestao .pg-aba:has-text("TGL")').first.tap()
+            p.locator('#painelGestao .pg-card[data-ir=marca]:has-text("TGL")').first.tap()
             t = p.inner_text('.pg-corpo'); assert 'Bloqueado: reputação insuficiente' in t or 'Falta: Reputação' in t, t  # D-660: cadeado com o requisito pendente
             c = p.locator('.pg-card:has-text("Premium")').first; assert c.is_disabled() or 'Falta' in c.inner_text()  # bloqueado abre os requisitos (D-660)
+            p.locator('.pg-card:has-text("Linhas de produtos")').first.tap()
             p.locator('.pg-card:has-text("TV Premium")').first.tap()
             p.locator('.pg-botao:has-text("Desbloquear")').tap()
             assert 'Não desbloqueou: reputação insuficiente' in p.inner_text('.pg-aviso'), p.inner_text('.pg-aviso')
@@ -186,8 +190,8 @@ def main():
             # saldo insuficiente: confirmar com mensalidade acima do saldo -> contrato suspenso
             p.evaluate("economia.registrar({id:'x',origem:'teste',centavos:99000,tipo:'despesa'})")
             p.evaluate("painel.abrir('marcas')")
-            p.locator('#painelGestao .pg-aba:has-text("TGL")').first.tap()
-            p.locator('.pg-card:has-text("Simples")').first.tap()
+            p.locator('#painelGestao .pg-card[data-ir=marca]:has-text("TGL")').first.tap()
+            p.locator('.pg-card:has-text("Simples")').first.tap(); p.tap('.pg-voltar')
             p.locator('.pg-card:has-text("Confirmar contratos")').first.tap()
             p.locator('.pg-botao:has-text("Confirmar mês")').tap()
             assert 'Suspenso' in p.inner_text('.pg-corpo'), p.inner_text('.pg-corpo')

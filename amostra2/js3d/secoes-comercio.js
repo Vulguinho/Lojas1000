@@ -83,9 +83,8 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
     }));
     if (!precisa) h += pc('Contrato novo: pago na hora, mercadorias a partir do dia seguinte. Trocar de plano só na renovação do mês.');
     else if (sel) h += botao({ acao: 'plano', dados: { marca: id, rar: sel }, texto: 'Remover escolha', perigo: true });
-    if ((m.ofertas ?? []).length) h += secao('Linhas de produtos') + grade(m.ofertas.map(o =>
-      card({ ir: 'oferta', params: { marca: id, oferta: o.ofertaId }, icone: o.desbloqueada ? icoProd(o.produtoId) : '🔒', titulo: `${nomeProd(o.produtoId)} ${rot(o.raridade)}`,
-        sub: o.desbloqueada ? `Desbloqueada · cota ${qtd(o.cotaDiaria)}/dia` : 'Bloqueada' })));
+    if ((m.ofertas ?? []).length) h += grade([card({ ir: 'linhas', params: { marca: id }, icone: '📦', titulo: 'Linhas de produtos',
+      sub: `${m.ofertas.filter(o => o.desbloqueada).length}/${m.ofertas.length} desbloqueada(s)` })]); // [3.13] sub-tela: a aba da marca cabe sem rolagem
     return h;
   }
   // ============ MARCAS ============
@@ -95,22 +94,29 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
     badge: () => dadosMarcas().precisa ? '!' : null,
     telas: {
       // D-659: uma aba por fabricante, cada uma só com os seus contratos (planos) e linhas. D-660: cadeado + requisitos pendentes.
-      inicio: ({ aba } = {}) => {
+      inicio: () => {
         const { prop, precisa, ativos } = dadosMarcas();
         const lista = prop.marcas ?? [];
-        if (aba && lista.some(m => m.marcaId === aba)) abaMarca = aba;
-        if (!lista.some(m => m.marcaId === abaMarca)) abaMarca = lista[0]?.marcaId ?? null;
         let h = '';
         if (precisa) h += grade([card({ ir: 'confirmar', icone: '📝', titulo: `Confirmar contratos do mês ${prop.mes}`,
           sub: rascunho.size ? `${rascunho.size} plano(s) escolhido(s)` : 'Nenhum plano escolhido', destaque: true })]);
         if (!lista.length) return { titulo: 'Marcas', html: h + vazio('Nenhuma fabricante disponível.') };
-        h += `<div class="pg-abas" role="tablist">${lista.map(m => {
-          const c = ativos.get(m.marcaId), liv = (m.planos ?? []).some(pl => !pl.bloqueado);
-          return `<button type="button" role="tab" class="pg-aba${m.marcaId === abaMarca ? ' on' : ''}" data-acao="aba" data-id="${escHtml(m.marcaId)}" aria-selected="${m.marcaId === abaMarca}">${liv ? '' : '🔒 '}${escHtml(m.nome)}${c?.estado === 'ativo' ? ' ✓' : ''}</button>`;
-        }).join('')}</div>`;
-        return { titulo: 'Marcas', html: h + conteudoMarca(abaMarca) };
+        // [3.13] seleção de marcas; ao tocar numa marca abre a aba dedicada à contratação dela (Voltar retorna aqui)
+        h += grade(lista.map(m => {
+          const c = ativos.get(m.marcaId), liv = (m.planos ?? []).some(pl => !pl.bloqueado), esc0 = rascunho.get(m.marcaId);
+          return card({ ir: 'marca', params: { id: m.marcaId }, icone: liv ? '🏷️' : '🔒', titulo: m.nome,
+            sub: c?.estado === 'ativo' ? `Ativo · ${rot(c.raridade)}` : esc0 ? `Escolhido: ${rot(esc0)}` : liv ? 'Sem contrato' : 'Bloqueada', badge: esc0 ? '✓' : null });
+        }));
+        return { titulo: 'Marcas', html: h };
       },
       marca: ({ id }) => { const { prop } = dadosMarcas(); abaMarca = id; const m = (prop.marcas ?? []).find(x => x.marcaId === id); return { titulo: m?.nome ?? 'Marca', html: conteudoMarca(id) }; },
+      linhas: ({ marca }) => { // [3.13] linhas de produtos da marca (antes ficavam abaixo dos contratos)
+        const { prop } = dadosMarcas(), m = (prop.marcas ?? []).find(x => x.marcaId === marca);
+        if (!m) return { titulo: 'Linhas', html: vazio('Fabricante não encontrada.') };
+        return { titulo: `${m.nome} · Linhas`, html: grade((m.ofertas ?? []).map(o =>
+          card({ ir: 'oferta', params: { marca, oferta: o.ofertaId }, icone: o.desbloqueada ? icoProd(o.produtoId) : '🔒', titulo: `${nomeProd(o.produtoId)} ${rot(o.raridade)}`,
+            sub: o.desbloqueada ? `Desbloqueada · cota ${qtd(o.cotaDiaria)}/dia` : 'Bloqueada' }))) };
+      },
       requisitos: ({ marca, rar }) => {
         const { prop } = dadosMarcas(), m = (prop.marcas ?? []).find(x => x.marcaId === marca), pl = planoDe(m, rar);
         if (!pl) return { titulo: 'Requisitos', html: vazio('Plano não encontrado.') };
@@ -191,14 +197,17 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
   const nomeExpositor = (e, i) => `${e.nome ?? (e.produtoId ? nomeProd(e.produtoId) : 'Expositor')} ${rot(e.raridade)} #${i + 1}`;
   const dep = i => num(i.deposito) ?? num(i.quantidade) ?? 0;
   const estoque = {
-    id: 'estoque', titulo: 'Estoque', icone: '📦', ordem: 40,
+    id: 'estoque', titulo: 'Estoque', icone: '📦', ordem: 40, badge: () => dadosMarcas().precisa ? '!' : null,
+    acao: (nome) => { if (nome === 'marcas') painel.empilhar('marcas'); },
     sub: () => { const f = ler('estoqueFisico'); return f ? `${qtd(f.totalUnidades)} no depósito` : ''; },
     telas: {
       inicio: () => {
         const f = ler('estoqueFisico'), r = ler('resumo', {});
         return { titulo: 'Estoque', html: grade([
           card({ ir: 'deposito', icone: '🏬', titulo: 'Depósito', sub: f ? `${qtd(f.totalUnidades)} unidades guardadas` : 'Indisponível' }),
-          card({ ir: 'prateleiras', icone: '🗄️', titulo: 'Prateleiras', sub: `${(r.expositores ?? []).length} expositor(es)` })]) };
+          card({ ir: 'prateleiras', icone: '🗄️', titulo: 'Prateleiras', sub: `${(r.expositores ?? []).length} expositor(es)` }),
+          // [3.13] Marcas e contratos ficam dentro de Estoque (a Gestão tem só Funcionários, Estoque e Relatórios)
+          card({ acao: 'marcas', icone: '🏷️', titulo: 'Marcas e contratos', sub: dadosMarcas().precisa ? `Confirmar contratos do mês ${dadosMarcas().prop.mes}` : 'Fabricantes e planos', badge: dadosMarcas().precisa ? '!' : null, destaque: dadosMarcas().precisa })]) };
       },
       deposito: () => {
         const f = ler('estoqueFisico');

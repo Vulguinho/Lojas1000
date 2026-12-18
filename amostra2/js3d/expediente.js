@@ -17,11 +17,12 @@ export function criarExpediente({ fluxo, comercio, recrutamento = () => null, cl
     const podeAbrir = f === 'fechado' && !precisa && fluxo.podeIniciar();
     return {
       fase: f, dia, mes: Math.ceil(dia / diasPorMes), diaDoMes: ((dia - 1) % diasPorMes) + 1, diasPorMes,
-      tempoSeg: aberto ? Math.min(r.tempo ?? 0, r.duracao ?? 210) : 0, duracaoSeg: r.duracao ?? 210,
+      tempoSeg: aberto ? Math.min(r.tempo ?? 0, r.duracao ?? 270) : 0, duracaoSeg: r.duracao ?? 270,
+      faseTurno: aberto ? (r.faseTurno ?? 'aberta') : null, pausado: f === 'aberto' && r.estado === 'pausado', velocidade: r.velocidade ?? 1,
       clientesPrevistos: aberto ? (r.config?.total ?? clientesPorDia) : clientesPorDia,
       podeAbrir, motivo: precisa ? 'confirmar_contratos' : null,
       mensagem: precisa ? 'Confirme os contratos do mês ' + Math.ceil(dia / diasPorMes) + ' em Marcas para abrir a loja.'
-        : f === 'aberto' ? 'Loja aberta.' : f === 'encerrando' ? 'Fim do expediente: aguardando a saída dos clientes.'
+        : f === 'aberto' ? (r.faseTurno === 'preparacao' ? 'Preparação: organize a loja.' : 'Loja aberta.') : f === 'encerrando' ? 'Fim do expediente: aguardando a saída dos clientes.'
         : f === 'pronto_para_encerrar' ? 'Todos os clientes saíram. Encerre o dia.' : 'Loja fechada.',
     };
   }
@@ -45,5 +46,9 @@ export function criarExpediente({ fluxo, comercio, recrutamento = () => null, cl
     aoEncerrar({ relatorio, fechamento, eventos });
     return { ok: true, relatorio, eventos };
   }
-  return { estado, abrir, encerrar };
+  // [3.13] controles do relógio do turno (pausa e 1,5×) e fechamento automático aos 270 s
+  const alternarPausa = () => { if (fase() === 'aberto') fluxo.alternarPausa(); return estado().pausado; };
+  const alternarVelocidade = () => fluxo.alternarVelocidade ? fluxo.alternarVelocidade() : 1;
+  const api = { estado, abrir, encerrar, alternarPausa, alternarVelocidade, autoAtivo: true, autoEncerrar: () => api.autoAtivo && fase() === 'pronto_para_encerrar' ? encerrar() : null };
+  return api;
 }

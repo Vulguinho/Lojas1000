@@ -1,6 +1,7 @@
 // D-516/D-517: relógio isolado de TESTE, velocidade única; não é calendário oficial.
 export const JANELA_EXPEDIENTE=Object.freeze({
- duracao:210,inicioChegadas:0,fimChegadas:210,
+ // [3.13] turno de 270 s: preparação 30 s (sem chegadas), loja aberta 210 s (chegadas, mesma agenda deslocada), encerramento 30 s.
+ preparacao:30,aberta:210,encerramento:30,duracao:270,inicioChegadas:30,fimChegadas:240,
 });
 // Micro-ondas PROVISÓRIAS de TESTE. Não alteram o orçamento diário recebido.
 export const ONDAS_CLIENTES_TESTE=Object.freeze({

@@ -4,10 +4,10 @@ export const rngDiaTeste=semente=>()=>{semente=(Math.imul(1664525,semente)+10139
 // D-517: relógio TESTE; eventos adiados NÃO representam fila externa D-444.
 export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,config=C,
  iniciarOperacao=()=>{},encerrarOperacao=()=>{},clientesRestantes=()=>0,
- consolidar=()=>({}),aoVoltar=()=>{}}){
+ consolidar=()=>({}),aoVoltar=()=>{},aoAbrirLoja=()=>{}}){
  let estado='inativo',tempo=0,agenda=[],indice=0,pendentes=[],registros=[];
  let ultimaConfig=null,anterior=null,proximaTentativa=0,admissoesEncerradas=false,seq=0;
- let dadosInicio=null,fechamento=null;
+ let dadosInicio=null,fechamento=null,vel=1,anunciou=false;
  const podeIniciar=()=>estado==='inativo'||estado==='organizando';
  const podeVoltar=()=>estado==='organizando';
  function despachar(){
@@ -26,7 +26,7 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
    Array.from({length:total},(_,i)=>Object.freeze({id:i+1,segundo:i*(J.fimChegadas-J.inicioChegadas)/total}));
   if(anterior===null)anterior=autoLegado();
   definirAutoLegado(false);agenda=nova;indice=0;pendentes=[];registros=[];
-  tempo=0;estado='executando';proximaTentativa=0;admissoesEncerradas=false;seq++;
+  tempo=0;vel=1;anunciou=false;estado='executando';proximaTentativa=0;admissoesEncerradas=false;seq++;
   ultimaConfig={total,modo,semente,velocidade:1};fechamento=null;
   dadosInicio=iniciarOperacao();despachar(); // primeira tentativa no próprio toque, sem janela de preparo.
  }
@@ -38,15 +38,19 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
   pendentes=[];indice=agenda.length;
  }
  function verificarSaidas(){
-  if(estado==='encerrando'&&clientesRestantes()===0)estado='pronto_finalizar';
+  if(estado==='encerrando'&&tempo>=J.duracao-1e-7&&clientesRestantes()===0)estado='pronto_finalizar';
  }
  function avancar(dtReal){
   if(!Number.isFinite(dtReal)||dtReal<0)throw Error('Delta de tempo inválido');
   if(estado==='pausado')return 0;
-  if(estado==='encerrando'){verificarSaidas();return dtReal;}
+  if(estado==='encerrando'){ // [3.13] o relógio segue até 270 s; o turno só fecha com a loja vazia
+   tempo=Math.min(J.duracao,tempo+dtReal*vel);if(J.duracao-tempo<1e-7)tempo=J.duracao;
+   verificarSaidas();return dtReal*vel; // a simulação segue mesmo com o relógio em 270 s (clientes ainda saindo)
+  }
   if(estado!=='executando')return dtReal;
-  const dtSim=Math.min(dtReal,J.duracao-tempo);
+  const dtSim=Math.min(dtReal*vel,J.duracao-tempo);
   tempo=Math.min(J.duracao,tempo+dtSim);if(J.duracao-tempo<1e-7)tempo=J.duracao;
+  if(!anunciou&&tempo>=J.preparacao-1e-7){anunciou=true;aoAbrirLoja();}
   if(tempo>=J.fimChegadas-1e-7){
    encerrarAdmissoes();estado='encerrando';encerrarOperacao();verificarSaidas();
   }else despachar();
@@ -54,25 +58,27 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
  }
  function finalizar(){
   verificarSaidas();
-  if(estado!=='pronto_finalizar')throw Error('Aguarde os 210 segundos e a saída física de todos os clientes');
+  if(estado!=='pronto_finalizar')throw Error('Aguarde os 270 segundos e a saída física de todos os clientes');
   const resultados=consolidar(dadosInicio);
   fechamento={cenarioId:seq,tempo,config:{...ultimaConfig},entraram:registros.filter(e=>e.estado==='entrou').length,
    naoEntraram:registros.filter(e=>e.estado==='nao_entrou').length,resultados:structuredClone(resultados)};
-  estado='organizando';return structuredClone(fechamento);
+  estado='organizando';vel=1;return structuredClone(fechamento);
  }
  function voltarAoLegado(){
   if(estado==='inativo')return;
   if(!podeVoltar())throw Error('Finalize o turno antes de voltar ao fluxo legado');
   aoVoltar();estado='inativo';definirAutoLegado(anterior??false);anterior=null;
  }
- const resumo=()=>({estado,tempo,velocidade:1,config:ultimaConfig&&{...ultimaConfig},
+ const faseTurno=()=>tempo<J.preparacao?'preparacao':tempo<J.fimChegadas?'aberta':'encerramento',
+ resumo=()=>({estado,tempo,velocidade:vel,faseTurno:faseTurno(),duracao:J.duracao,config:ultimaConfig&&{...ultimaConfig},
   previstos:agenda.length,futuros:agenda.length-indice,adiados:pendentes.length,
   entraram:registros.filter(r=>r.estado==='entrou').length,
   naoEntraram:registros.filter(r=>r.estado==='nao_entrou').length,cancelados:0,
   clientesRestantes:clientesRestantes(),fechamento:fechamento&&structuredClone(fechamento),
  });
  function alternarPausa(){if(estado==='executando')estado='pausado';else if(estado==='pausado')estado='executando';}
- return {iniciar,avancar,finalizar,verificarSaidas,podeIniciar,podeVoltar,alternarPausa,
+ function alternarVelocidade(){if(estado==='executando'||estado==='pausado'||estado==='encerrando')vel=vel===1?1.5:1;return vel;}
+ return {alternarVelocidade,velocidade:()=>vel,iniciar,avancar,finalizar,verificarSaidas,podeIniciar,podeVoltar,alternarPausa,
   pausado:()=>estado==='pausado',voltarAoLegado,resumo,selecionado:()=>estado!=='inativo',
   agenda:()=>agenda.map(e=>({...e})),registros:()=>registros.map(e=>({...e}))};
 }

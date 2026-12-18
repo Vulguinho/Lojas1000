@@ -84,6 +84,11 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
     aoMudar(true);
   }
   function fechar() { if (!aberto) return; aberto = false; tocando = false; fundo.classList.remove('vis'); fundo.hidden = true; pilha = []; aoMudar(false); }
+  // [3.13] abre outra seção EMPILHADA sobre a atual (Voltar retorna à tela de origem, p.ex. Estoque → Marcas e contratos → Voltar → Estoque)
+  function empilhar(secaoId, tela = 'inicio', params = {}) {
+    if (!aberto || !secaoDe(secaoId)) return abrir(secaoId, tela, params);
+    pilha.push({ secaoId, tela, params }); desenhar(true);
+  }
   function voltar() { if (pilha.length) { pilha.pop(); desenhar(true); } else fechar(); }
 
   fundo.addEventListener('click', e => {
@@ -103,7 +108,7 @@ export function criarPainelGestao({ raiz, aoMudar = () => {} }) {
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel'])
     fundo.addEventListener(ev, e => e.stopPropagation()); // gestos do painel não movem a câmera
 
-  return { registrar: s => { secoes.push(s); desenhar(true); }, abrir, fechar, voltar, aberto: () => aberto,
+  return { registrar: s => { secoes.push(s); desenhar(true); }, abrir, empilhar, fechar, voltar, aberto: () => aberto,
     alternar: (id) => (aberto ? fechar() : abrir(id)), atualizar: () => desenhar(false), avisar,
     estado: () => ({ aberto, pilha: pilha.map(p => ({ ...p })) }) };
 }

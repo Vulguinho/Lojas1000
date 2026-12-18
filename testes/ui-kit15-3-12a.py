@@ -23,7 +23,7 @@ def ok(c, m):
     if not c: raise AssertionError(m)
 
 man_lima = {m['arquivo']: m for m in json.loads((raiz / 'amostra2/assets-ui/sr_lima/manifesto.json').read_text(encoding='utf8'))}
-ESPERADO = {'apresentacao': 'retrato', 'equipe': 'escrevendo1', 'contrato': 'papeis', 'estoque': 'escrevendo2', 'expositores': 'retomando',
+ESPERADO = {'apresentacao': 'retrato', 'equipe': 'escrevendo1', 'contratar-menu': 'escrevendo1', 'contratar-campanha': 'escrevendo1', 'contrato': 'papeis', 'estoque': 'escrevendo2', 'expositores': 'retomando',
             'abastecer': 'retrato', 'sem-prateleira': 'retomando', 'contratos-pagos': 'papeis', 'primeiro-expediente': 'retrato'}
 GIF = {'escrevendo1': '01_escrevendo.gif', 'escrevendo2': '02_escrevendo.gif', 'papeis': '03_alinhando_papeis.gif', 'retomando': '04_retomando_escrita.gif'}
 peso = {}   # fase -> {url: bytes}
@@ -63,7 +63,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(raiz))
             ok(not any(u.endswith('.gif') for u in peso.get('tutorial', {})), 'nenhum GIF pedido antes do passo que o usa (lazy)')
             foto(p, 'tutorial-retrato', tag)
             vistos = {}
-            for i in range(9):
+            for i in range(11):
                 st = p.evaluate('__k15.passo()'); pid = st['passoId']; alvo = ESPERADO[pid]
                 p.wait_for_function(f'document.querySelector("#tutorialLima .tl-rosto")?.dataset.fonte=={alvo!r}', timeout=10000)
                 av = p.evaluate('__k15.avatar()')
@@ -108,7 +108,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(raiz))
             p.evaluate('__painelGestaoRef.abrir()'); p.wait_for_timeout(500)
             p.wait_for_function('[...document.querySelectorAll("#painelGestao img.k15-ico")].every(i=>i.complete)', timeout=10000)
             ic = p.evaluate('__k15.icones("#painelGestao img.k15-ico")')
-            ok(len(ic) >= 4 and all(i['ok'] and not i['falha'] and i['w'] >= 20 for i in ic), f'ícones do painel {ic}')
+            ok(len(ic) >= 3 and all(i['ok'] and not i['falha'] and i['w'] >= 20 for i in ic), f'ícones do painel {ic}')
             ok(all(c['h'] >= 40 for c in p.evaluate('__k15.cards("#painelGestao .pg-card")')), 'cards do painel com alvo de toque >= 40px')
             foto(p, 'painel-gestao', tag)
             p.evaluate('__painelGestaoRef.fechar()')

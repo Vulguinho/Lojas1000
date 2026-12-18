@@ -7,6 +7,7 @@ export function criarZoomMagnetico({
   zoomMin, zoomMax, zoomInicial,
   desceIni, desceFim,         // faixa de zoom em que a transição visual acontece [config.js: DESCE_INI/DESCE_FIM]
   subidaImediata = false, sobeInicio = desceFim, sobeFim = desceIni,
+  iniciaNoTerreo = false,     // [3.13] começa no térreo mesmo com zoom abaixo da faixa de descida (a faixa subiu; o enquadramento do térreo não mudou)
   pincaSens = 1,              // sensibilidade da pinça [config.js: PINCA_SENS]
   resistForca = 0,            // força da resistência, em unidades de zoom [config.js: RESIST_FORCA]
   resistLarg = 0.06,          // largura (em zoom) da faixa de resistência ao redor da borda [config.js: RESIST_LARG]
@@ -22,7 +23,7 @@ export function criarZoomMagnetico({
 
   // Só muda a faixa depois de completar a travessia. Inverter uma pinça
   // no meio da animação não provoca salto nem perda do andar atual.
-  let noTerreo = zoom >= desceFim;
+  let noTerreo = iniciaNoTerreo || zoom >= desceFim;
   const inferior = () => noTerreo ? sobeFim : desceIni;
   const superior = () => noTerreo ? sobeInicio : desceFim;
   function aplicar(z) {
@@ -104,7 +105,8 @@ export function criarZoomMagnetico({
     if (t >= 1) atracao = null;
   }
 
-  function definirZoom(z) {
+  function definirZoom(z, pavimento) { // [3.13] pavimento opcional ('terreo'|'superior'): botões/teleportes escolhem o andar sem depender da faixa de zoom
+    if (pavimento === 'terreo') noTerreo = true; else if (pavimento === 'superior') noTerreo = false;
     aplicar(z);
     atracao = null;
     tendenciaDirecao = 0;

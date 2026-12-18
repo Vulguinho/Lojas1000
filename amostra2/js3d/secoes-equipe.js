@@ -32,6 +32,7 @@ export function registrarSecoesEquipe({ painel, recrutamento, expediente, modoFu
           card({ ir: 'lista', params: { tipo: 'equipe' }, icone: '⭐', titulo: `Equipe ativa (${s.equipe.length})`, sub: `Geral ${r.geral} · Portátil ${r.portatil}` }),
           card({ ir: 'lista', params: { tipo: 'contratados' }, icone: '📋', titulo: `Contratados (${vendedores(s).length}/${limite()})`, sub: 'Todos os vendedores' }),
         ];
+        itens.push(card({ acao: 'contratar', icone: '📣', titulo: 'Contratar funcionários', sub: 'Campanhas e candidatos', badge: s.candidatos?.length ? s.candidatos.length : null })); // [3.13] Campanhas ficam dentro de Funcionários
         if (modoFuncionarios) itens.push(card({ acao: 'ver', icone: '👀', titulo: 'Ver na loja', sub: 'Acompanhar a equipe' }));
         return { html: col(grade(itens)) };
       },
@@ -61,6 +62,7 @@ export function registrarSecoesEquipe({ painel, recrutamento, expediente, modoFu
       },
     },
     acao: (nome, dados, ctx) => {
+      if (nome === 'contratar') { painel.empilhar('campanhas'); return; }
       if (nome === 'ver') { if (modoFuncionarios) { ctx.fechar(); modoFuncionarios.entrar(); } return; }
       if (nome === 'cancelar') { ctx.voltar(); return; }
       const nomeDe = () => { const h = st().contratados.find(c => c.contratadoId === dados.id); return h ? dadosH(h).nome : 'Funcionário'; };

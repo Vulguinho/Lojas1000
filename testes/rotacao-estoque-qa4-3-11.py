@@ -74,7 +74,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         assert p.evaluate('__qa.aberto()') is False, 'toque fora da sala não deve abrir'
         # turno completo
         p.evaluate('__qa.camRotacoes()')
-        t = p.evaluate('__qa.rodarTurno(14000)')
+        t = p.evaluate('__qa.rodarTurno(20000)')
         av = p.evaluate('__qa.avaliarTurno()')
         captura(p, tag, 'turno')
         assert av['cr'] == 0, ('frente contra a parede não deve receber clientes', av)

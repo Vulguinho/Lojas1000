@@ -24,3 +24,6 @@
 #debug3d button{font:inherit;color:var(--tx);background:var(--hud2);border:1px solid var(--borda);border-radius:8px;padding:5px 9px;cursor:pointer}
 #debug3d button.ativo{background:var(--ac);color:#201400;border-color:var(--ac)}
 @media (prefers-reduced-motion:reduce){#paleta3d button:active{transform:none}}
+
+/* [3.13] ícones do Kit 15 nos botões da barra inferior */
+#barra button .hb-ico{width:22px;height:22px;flex:none;pointer-events:none;-webkit-user-drag:none}
