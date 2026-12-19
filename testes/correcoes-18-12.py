@@ -72,9 +72,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(H, directory=RAIZ)) as srv, s
         p.evaluate(f'__definirZoom({z},"superior")'); N(p, 3)
         ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior', f'sem troca antecipada em {z}×')
     p.evaluate('__definirZoom(2.1,"superior")'); N(p, 2)
-    cdp.send('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 420, 'y': 200, 'deltaX': 0, 'deltaY': -300}); N(p, 30)
+    for _ in range(12):  # o gesto continua aproximando (eventos a cada ~100 ms): só a 1ª transição vale, nada reentra
+        cdp.send('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 420, 'y': 200, 'deltaX': 0, 'deltaY': -300}); p.wait_for_timeout(60); N(p, 2)
+    N(p, 20)
     ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'terreo', 'ao atingir o limite aproximando → térreo')
-    z = p.evaluate('__amostra2_3d.cam.zoom ?? 0'); p.evaluate('__selecionarPavimento("superior")'); N(p, 3)
+    zmin = p.evaluate('__camEstado.zoomMin'); ok(abs(p.evaluate('__camEstado.zoom') - zmin) < 0.02, 'térreo chega em zoom-out máximo (ímã)')
+    N(p, 10); cdp.send('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 420, 'y': 200, 'deltaX': 0, 'deltaY': 300}); p.wait_for_timeout(150); N(p, 30)
+    ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior' and abs(p.evaluate('__camEstado.zoom') - 2.19) < 0.03, 'zoom-out máximo no térreo → superior em zoom-in máximo')
+    p.evaluate('__selecionarPavimento("terreo")'); N(p, 3); p.evaluate('__selecionarPavimento("superior")'); N(p, 3)
     ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior', 'botão manual volta ao superior')
     ok(not erros, f'sem erros JS {erros[:2]}'); p.close()
     # ---------- tutorial: balão não cobre botões; passo de setores antes de construir ----------

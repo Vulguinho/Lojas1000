@@ -42,7 +42,8 @@ with sync_playwright() as pw:
         for _ in range(4): pinca(60, 300)
         e = E(); ok(e['pav'] == 'terreo' and e['piso'] == 'terreo' and abs(e['z'] - zmax) < 1e-6, f'{tag} térreo no zoom máximo {e} (máx {zmax})')
         for _ in range(6): pinca(300, 60)
-        e = E(); ok(e['pav'] == 'terreo' and e['piso'] == 'terreo' and e['mix'] == 1, f'{tag} afastar no térreo não pode trocar de pavimento {e}')
+        e = E(); ok(e['pav'] == 'superior' and e['piso'] == 'superior' and e['mix'] == 0, f'{tag} [18/12 D-692] zoom-out máximo no térreo → superior {e}')
+        p.locator('#pavsel button[data-pav="terreo"]').click(); F(40)
         # troca por botão: superior, mantendo o zoom
         for _ in range(3): pinca(60, 300)
         z0 = E()['z']; p.locator('#pavsel button[data-pav="superior"]').click(); F(40); e = E()
@@ -55,7 +56,7 @@ with sync_playwright() as pw:
         for _ in range(2): pinca(60, 66)
         e = E(); ok(e['pav'] == 'superior' and e['z'] < 2.2, f'{tag} aproximar parcialmente no superior não troca {e}')
         for _ in range(8): pinca(60, 300)
-        F(60); e = E(); ok(e['pav'] == 'terreo' and e['z'] >= 2.19, f'{tag} ao atingir o limite aproximando, desce ao térreo {e}')
+        F(60); e = E(); ok(e['pav'] == 'terreo', f'{tag} ao atingir o limite aproximando, desce ao térreo {e}')
         p.locator('#pavsel button[data-pav="superior"]').click(); F(40)
         # giro por dois dedos preservado
         a = E()['az']

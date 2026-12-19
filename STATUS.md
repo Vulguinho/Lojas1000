@@ -7,6 +7,7 @@
 - **Turno:** abre sozinho (`autoAbrirTurno`, só em partida normal; `?semtutorial&autoabrir` nos testes), fecha sozinho; contingência `garantirLojaVazia` força saída se restarem clientes 6 s após os 270 s. Medido: clientes saem por volta de 241 s sem a contingência.
 - **Relógio analógico:** `hud-status.js` (`.hs-analogico`, `--grau`), ponteiro atualizado por quadro (`hudStatus.quadro()`); pausa abaixo, » à direita.
 - **Câmera:** 1 dedo não gira (nem mouse); só torção de 2 dedos; superior usa o zoom até 2,2× e só nesse limite desce ao térreo (`limiteSuperiorPorZoom`).
+- **Câmera (19/12, D-692):** ímã entre pisos nos dois sentidos com fade: zoom-out máximo no térreo → superior em zoom-in máximo; zoom-in máximo no superior → térreo em zoom-out máximo; zoom atraído em 450 ms (`iniciarTransicaoPav`, trava até soltar o gesto).
 - **UI:** balão do Sr. Lima deslocado para fora da coluna Setores/Pavimentos (`tutorial3d.css`).
 - Testes atualizados: `bloco1-3-14.py` (limite do superior), `equipe-inicial-3-11c.test.mjs` (13 passos), 3 testes de mostruário. Pendente: validar no celular; `ondas-2-8` e `grupos-3-8` já falhavam antes.
 
