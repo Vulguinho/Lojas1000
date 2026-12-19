@@ -39,3 +39,9 @@
 @keyframes tl-chamar{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 @media (max-height:380px){#tutorialLima{font-size:12px}#tutorialLima .tl-balao{max-height:78vh;padding:6px 8px}#tutorialLima .tl-rosto{width:28px;height:28px}#tutorialLima .tl-rosto.tl-rosto-img{width:52px;height:52px}#tutorialLima .tl-acao,#tutorialLima .tl-ok{min-height:36px}#tutorialLima .tl-texto{margin:2px 0 4px}}
 @media (prefers-reduced-motion:reduce){.tl-destaque{animation:none;box-shadow:0 0 0 4px rgba(255,212,77,.9)}#tutorialLima .tl-balao.tl-chamar{animation:none}}
+
+/* [19/12] D-702: nos passos de Setores o balão sobe para o alto à esquerda (abaixo do chip do pavimento), liberando o botão Setores, o painel de departamentos e o piso */
+#tutorialLima[data-passo^="setores"]{bottom:auto;top:calc(36px + env(safe-area-inset-top,0px));font-size:12px}
+#tutorialLima[data-passo^="setores"] .tl-texto{margin:2px 0 3px}
+#tutorialLima[data-passo^="setores"] .tl-link{min-height:28px}
+#tutorialLima[data-passo^="setores"] .tl-balao{max-height:calc(100vh - 200px)}

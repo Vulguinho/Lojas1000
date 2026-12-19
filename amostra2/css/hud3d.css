@@ -67,3 +67,8 @@
 #efeitos3d .fx-meta b{display:block;height:100%;width:0;background:#ffd23f}
 #hudStatus .hs-saldo.fx-pulso{animation:fxPulso .6s ease-out}
 @keyframes fxPulso{0%{filter:brightness(1.8);transform:scale(1.12)}100%{filter:none;transform:none}}
+
+/* [19/12] D-701: botão Gestão pulsa suavemente em amarelo (acende e apaga) quando há campanha de recrutamento disponível e nenhuma em andamento */
+#barra button.rec-disponivel{animation:recDisp 1.8s ease-in-out infinite}
+@keyframes recDisp{0%,100%{border-color:var(--borda);box-shadow:0 0 0 0 rgba(255,212,77,0)}50%{border-color:#ffd44d;box-shadow:0 0 0 3px rgba(255,212,77,.55),0 0 14px 3px rgba(255,190,40,.7);background:rgba(70,58,24,.96)}}
+@media (prefers-reduced-motion:reduce){#barra button.rec-disponivel{animation:none;border-color:#ffd44d;box-shadow:0 0 0 3px rgba(255,212,77,.55)}}

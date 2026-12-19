@@ -28,7 +28,7 @@ function vender(c, cliente, objetoId, produtoId = null, pag = cliente) {
 }
 
 test('balanceamento-teste: formato dos dados (TESTE, centavos inteiros, margens do contrato)', () => {
-  assert.equal(SALDO_INICIAL_CENTAVOS, 1500000);
+  assert.equal(SALDO_INICIAL_CENTAVOS, 600000);
   assert.deepEqual({...EQUIPE_INICIAL}, {vendedores: 3, status: '2-1-1-1', raridade: 'simples', salario: 30000, taxa: 0, operadoraSalario: 30000});
   assert.equal(MARCA_INAUGURAL.id, 'inaugural'); assert.equal(MARCA_INAUGURAL.inaugural, true); assert.equal(MARCA_INAUGURAL.planos.simples.mensalidadeMes1Centavos, 0);
   for (const o of MARCA_INAUGURAL.ofertas) {
@@ -358,8 +358,8 @@ test('estoqueFisico: todas as categorias, por marca e raridade, com depósito, e
 });
 
 test('custoExpositor / infoExpositor / custoEvolucao (dados de EXPOSITORES)', () => {
-  assert.equal(custoExpositor('setor_tv', 'simples'), 60000); assert.equal(custoExpositor('nada', 'simples'), null);
-  assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), 200000); // 3.11d: custo de construção da raridade de destino
+  assert.equal(custoExpositor('setor_tv', 'simples'), 100000); assert.equal(custoExpositor('nada', 'simples'), null);
+  assert.equal(custoEvolucao('setor_tv', 'simples', 'premium'), 400000); // 3.11d: custo de construção da raridade de destino
   assert.equal(custoEvolucao('setor_tv', 'simples', 'comum'), custoExpositor('setor_tv', 'comum'));
   assert.equal(custoEvolucao('setor_tv', 'comum', 'simples'), null); assert.equal(custoEvolucao('setor_tv', 'comum', 'comum'), null);
   const i = infoExpositor('sofa'); assert.deepEqual([i.exposicaoDireta, i.w, i.h, i.categoria], [true, 3, 2, 'sofa']);
@@ -367,7 +367,7 @@ test('custoExpositor / infoExpositor / custoEvolucao (dados de EXPOSITORES)', ()
   const {c} = jogo();
   assert.equal(c.custoExpositor('sofa', 'comum'), EXPOSITORES.sofa.custoCentavos.comum);
   assert.equal(c.infoExpositor('setor_tv').capacidade.premium, 35);
-  assert.equal(c.custoEvolucao('prateleira_portateis', 'simples', 'comum'), 80000); // = custo de construir um Comum
+  assert.equal(c.custoEvolucao('prateleira_portateis', 'simples', 'comum'), 150000); // = custo de construir um Comum
 });
 
 test('conservação em ciclo multi-produto: vendas, evolução, escolha de produtos e remoção não criam nem perdem unidades', () => {

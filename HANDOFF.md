@@ -1,5 +1,13 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 19/12/2026 — D-694..D-699 + skins, pulso Gestão, tutorial Setores (Claude)
+**Branch:** `feat/kit17-pisos-condensadora`. GDD: D-694..D-703. Testes novos: `testes/rodada-19-12.py`, `testes/taxa-lote-inaugural-3-19.test.mjs`.
+- **Economia:** saldo 6.000; preços D-695 (`balanceamento-teste.js`); campanhas 750/1.800/4.500; TV no departamento `portateis` ("Eletrônicos e Portáteis"); taxa 20% do lote inaugural (`comercio.cobrarTaxaLoteInaugural`, chamada no `aoFecharMes` do mês 1).
+- **Skins:** `personagens-glb.js` `pxMin 0` e `maxGLB 80` (antes 20 px/14): skin não some no zoom-out. Valores a calibrar no celular real.
+- **Gestão:** classe `.rec-disponivel` no botão `data-b=estoque` (`campanhaDisponivel()` em 3d.html); CSS em `hud3d.css`.
+- **Tutorial:** `#tutorialLima[data-passo^=setores]` vai para o alto à esquerda (`tutorial3d.css`).
+- Testes atualizados: `catalogo-expositores-3-11c.py`, `partida-nova-3-11c.py` (saldo; falha pré-existente no "Entendi (campanhas)" fora da tela em 844x390), 3 testes node.
+
 ## 18/12/2026 — Rodada de correções (continuar daqui)
 Branch `feat/kit17-pisos-condensadora`; ler STATUS.md (mesma data). GDD D-683..D-691. Pontos de código: `3d.html` (`autoAbrirTurno`, `limiteSuperiorPorZoom`, passos de tutorial `setores-*`, `forcarSaidas`), `js3d/hud-status.js` (relógio analógico), `js3d/cenario-fluxo-teste.js` (`garantirLojaVazia`, `tempoAtual`), `js3d/comercio.js` (`reporMostruario`), `js3d/setores-ui.js` (`ultimoHtml`), `js3d/reposicao-fisica.js`. Testes: `testes/correcoes-18-12.py`; Playwright precisa de `touch favicon.ico` (não commitar). Em testes antigos o turno só abre sozinho com `?autoabrir`.
 

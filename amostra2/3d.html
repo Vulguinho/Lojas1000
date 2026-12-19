@@ -989,7 +989,7 @@ bCarta.addEventListener('click', () => cartaUI.alternar());
 document.getElementById('app').appendChild(bCarta);
 // [M4.3] acesso PROVISÓRIO à tela de testes das campanhas (separada do HUD oficial). Remover com a aba Contratação.
 const recrUI = criarRecrutamentoUI({ caminhadaTeste, espontaneas, refeitorio: refeitorioRotina, estamina, economia, raiz: document.getElementById('app'),
-  aoFecharMes:mes=>economia.fecharMes(mes,operadorasFixas.bonus().ativos),
+  aoFecharMes:mes=>{ const f = economia.fecharMes(mes,operadorasFixas.bonus().ativos); if (mes === 1) comercio.cobrarTaxaLoteInaugural(); return f; }, // [D-698] taxa única de 20% do lote inaugural no fechamento do mês 1
   aoMudar: est => { funcLoja.sincronizar(est); reavaliarRotinas(); func3d.aplicar(funcLoja.ocupantes()); modoFunc?.atualizarBarra(); }, ocupantes: () => funcLoja.ocupantes(), movimento: movLoja, construidos: () => lojaConstruida.lista(), rotinas: () => rotinas.resumo(),
   fluxoTeste, clientesUI: { resumo: () => rotinaCli.resumo(), chamar: modo => fluxoTeste.selecionado()?{ok:false,motivo:'Use o total configurado do turno TESTE; chamadas extras estão bloqueadas.'}:rotinaCli.chamar(modo), auto: () => rotinaCli.automatico(), definirAuto: v => { if(fluxoTeste.selecionado()){if(!fluxoTeste.podeVoltar())return;fluxoTeste.voltarAoLegado();}rotinaCli.definirAutomatico(v); } } });
 // [2.2.1] Fonte da equipe é o recrutamento existente; nada é instanciado artificialmente.
@@ -1160,6 +1160,24 @@ window.__tutorialLimaRef = tutorialLima;
 // (30 s de preparação → LOJA ABERTA → encerramento aos 30 s finais → relatório automático). Testes antigos usam ?semtutorial e seguem manuais (?autoabrir liga).
 const AUTO_TURNO = PARTIDA_NORMAL && (!PARAMS.has('semtutorial') || PARAMS.has('autoabrir'));
 let esperaAutoTurno = 0;
+// [19/12] D-701: destaque amarelo suave no botão Gestão quando há campanha de recrutamento DISPONÍVEL e nenhuma em andamento.
+// Disponível = custo e prazo definidos, limite mensal não atingido e (pagamento imediato) saldo suficiente. Some ao iniciar; volta quando surgir nova campanha disponível.
+function campanhaDisponivel() {
+  try {
+    const r = recrUI.api(), st = r.estado(), cfg = r.config();
+    if (st.campanhas.some(c => c.estado === 'andamento')) return false;
+    const mes = r.mes(), mesDe = d => Math.ceil(d / cfg.diasPorMes);
+    return Object.entries(cfg.modalidades).some(([k, m]) => m.custo != null && Number.isInteger(m.diasParaRevelar) && m.diasParaRevelar >= 1
+      && (m.limitePorMes == null || st.campanhas.filter(c => c.modalidade === k && mesDe(c.diaInicio) === mes).length < m.limitePorMes)
+      && (m.pagamento !== 'imediato' || economia.saldo() >= Math.round(m.custo * 100)));
+  } catch { return false; }
+}
+function atualizarDestaqueRecrutamento() {
+  const b = document.querySelector('#barra [data-b="estoque"]'); if (!b) return;
+  const on = PARTIDA_NORMAL && !tutorialLima.estado().ativo && campanhaDisponivel();
+  if (b.classList.contains('rec-disponivel') !== on) b.classList.toggle('rec-disponivel', on);
+}
+window.__campanhaDisponivel = campanhaDisponivel;
 function autoAbrirTurno() {
   if (!AUTO_TURNO) return;
   const e = expediente.estado();
@@ -1343,7 +1361,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = fluxoTeste.avancar(dt); // [3.14] relógio e simulação avançam o MESMO passo (dt ≤ 50 ms × velocidade 1×/2×)
   hudStatus.quadro(); // [correção 18/12] ponteiro do relógio lê o tempo de simulação deste mesmo quadro
-  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); autoAbrirTurno(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); window.__metasAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); autoAbrirTurno(); atualizarDestaqueRecrutamento(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); window.__metasAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();

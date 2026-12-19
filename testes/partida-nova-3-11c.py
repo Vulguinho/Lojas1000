@@ -62,7 +62,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ok(len(r['c']) == 3 and all(x == [True, 300, 0] for x in r['c']) and r['eq'] == 3 and r['flag'], f'{tag} equipe inicial {r}')
         ok(ev('__recrUIRef.api().concederEquipeInicial().criou') is False and ev('__recrUIRef.api().estado().contratados.length') == 3, f'{tag} equipe duplicou')
         ok(ev('__operadorasFixasRef.bonus().ativos') >= 1, f'{tag} operadora do 1º caixa')
-        s0 = saldo(); ok(s0 == 1500000, f'{tag} saldo inicial {s0}')
+        s0 = saldo(); ok(s0 == 600000, f'{tag} saldo inicial {s0}')
         foto('01-apresentacao')
         tocar_sel('#tutorialLima .tl-ok', 'Entendi (apresentação)'); ok(tut()['passoId'] == 'equipe', f'{tag} {tut()}')
         # D-657: tocar fora da etapa é bloqueado; só avança com a ação

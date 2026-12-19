@@ -43,8 +43,8 @@ test('televisão: obrigação visível, cobrada somente ao fechar o mês, sem re
  const e=criarEconomia(),r=criarRecrutamento({economia:e,config:cfg(),pesos:PESOS_TESTE});
  r.iniciarCampanha('televisao');assert.equal(e.saldo(),1500000);
  assert.equal(e.estado().obrigacoes[0].estado,'programada');
- r.avancarMes();assert.equal(e.saldo(),1400000);assert.equal(r.estado().programadas[0].paga,true);
- e.cobrarObrigacoes(1);assert.equal(e.saldo(),1400000);
+ r.avancarMes();assert.equal(e.saldo(),1050000);assert.equal(r.estado().programadas[0].paga,true);
+ e.cobrarObrigacoes(1);assert.equal(e.saldo(),1050000);
 });
 test('televisão sem saldo no fechamento: pendente, sem falso pagamento',()=>{
  const e=criarEconomia({saldoInicial:0}),r=criarRecrutamento({economia:e,config:cfg(),pesos:PESOS_TESTE});

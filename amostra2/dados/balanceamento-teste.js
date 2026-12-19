@@ -3,7 +3,7 @@
 // exceto onde a decisão está citada. Valores em CENTAVOS inteiros. Nenhum outro módulo deve duplicar estes números.
 
 // D-327: dinheiro inicial R$ 15.000 (aberto para rebalanceamento, D-525/D-649).
-export const SALDO_INICIAL_CENTAVOS = 1500000;
+export const SALDO_INICIAL_CENTAVOS = 600000; // [19/12] D-694: R$ 6.000 (antes R$ 15.000)
 
 // D-648 (revisto em 3.11d): equipe inicial (3 vendedores Simples 2-1-1-1 + operadora do 1º caixa) é gratuita na contratação (taxa 0),
 // mas paga o salário normal de R$ 300/mês (D-382/D-385/D-504).
@@ -50,17 +50,20 @@ export const MARCA_INAUGURAL = Object.freeze({
 // Lote gratuito do dia 1 (unidades Simples; custo 0 na venda; uma única vez por partida).
 export const LOTE_INAUGURAL = Object.freeze({televisor: 6, sofa: 3, cafeteira: 6, aspirador: 4, chapinha: 6}); // [3.14] chapinha: TESTE
 
+// D-698: taxa única sobre o faturamento efetivo das unidades GRATUITAS do lote inaugural vendidas no mês 1, cobrada no fechamento do mês 1 (20%, valor de teste aprovado).
+export const TAXA_LOTE_INAUGURAL_PERCENTUAL = 20;
+
 // ---- Expositores e áreas de exposição direta (D-651). ----
 // w,h = tamanhos atuais da grade (não mudar). Capacidades: TV = D-581 (15/25/35); demais TESTE.
 // Exposição direta tem custo de implantação MAIOR (D-651). Evolução cobra o custo de construção da raridade de destino (custoEvolucao, 3.11d).
 const cap = (simples, comum, premium) => Object.freeze({simples, comum, premium});
 export const EXPOSITORES = Object.freeze({
   setor_tv: Object.freeze({nome: 'Prateleira de TVs', categoria: 'televisor', produtos: ['televisor'], exposicaoDireta: false, w: 1, h: 2,
-    capacidade: cap(15, 25, 35), custoCentavos: cap(60000, 120000, 200000)}),
+    capacidade: cap(15, 25, 35), custoCentavos: cap(100000, 230000, 400000)}),
   prateleira_portateis: Object.freeze({nome: 'Prateleira de portáteis', categoria: 'portateis', produtos: ['cafeteira', 'aspirador', 'celular', 'chapinha'] /* [3.14] vários tipos compatíveis ao mesmo tempo, dentro da capacidade; liquidificador e micro-ondas entram quando existirem */,
-    exposicaoDireta: false, w: 1, h: 2, capacidade: cap(12, 18, 24), custoCentavos: cap(40000, 80000, 130000)}), // D-356 (1×2); capacidade TESTE
+    exposicaoDireta: false, w: 1, h: 2, capacidade: cap(12, 18, 24), custoCentavos: cap(65000, 150000, 260000)}), // D-356 (1×2); capacidade TESTE
   expositor_celulares: Object.freeze({nome: 'Expositor de celulares', categoria: 'celular', produtos: ['celular'], exposicaoDireta: false, w: 1, h: 1,
-    capacidade: cap(6, 10, 14), custoCentavos: cap(30000, 60000, 100000)}), // tamanho TESTE 1×1
+    capacidade: cap(6, 10, 14), custoCentavos: cap(55000, 120000, 220000)}), // tamanho TESTE 1×1; D-695
   // [3.14] D-674: expositores específicos dos portáteis. `raridadesDisponiveis` = progressão aprovada (Notebooks: Comum e Premium; Caixas premium: só Premium).
   // Capacidades e custos TESTE (sem valor aprovado); os valores das raridades indisponíveis existem só porque o estoque exige as três capacidades (nunca são usados). A VIBRAX é a marca fictícia inicial das caixas de som premium.
   expositor_chapinhas: Object.freeze({nome: 'Expositor de chapinhas', categoria: 'chapinha', produtos: ['chapinha'], exposicaoDireta: false, w: 1, h: 1,
@@ -73,13 +76,13 @@ export const EXPOSITORES = Object.freeze({
     capacidade: cap(2, 3, 4), custoCentavos: cap(50000, 100000, 160000)}), // tamanho TESTE 1×2
   // Exposição direta (sem prateleira), área reservada.
   sofa: Object.freeze({nome: 'Área de sofás', categoria: 'sofa', produtos: ['sofa'], exposicaoDireta: true, w: 3, h: 2,
-    capacidade: cap(3, 4, 6), custoCentavos: cap(90000, 160000, 260000)}), // D-226 (2×3)
+    capacidade: cap(3, 4, 6), custoCentavos: cap(150000, 300000, 500000)}), // D-226; D-695 (2×3)
   cama: Object.freeze({nome: 'Área de camas', categoria: 'cama', produtos: ['cama'], exposicaoDireta: true, w: 2, h: 3,
-    capacidade: cap(2, 3, 4), custoCentavos: cap(90000, 160000, 260000)}),
+    capacidade: cap(2, 3, 4), custoCentavos: cap(150000, 300000, 500000)}), // D-695
   lavadora: Object.freeze({nome: 'Área de lavadoras', categoria: 'lavadora', produtos: ['lavadora'], exposicaoDireta: true, w: 2, h: 2,
-    capacidade: cap(2, 3, 4), custoCentavos: cap(80000, 150000, 240000)}),
+    capacidade: cap(2, 3, 4), custoCentavos: cap(135000, 280000, 480000)}), // D-695
   setor_refrigerador: Object.freeze({nome: 'Área de refrigeradores', categoria: 'refrigerador', produtos: ['refrigerador'], exposicaoDireta: true, w: 1, h: 2,
-    capacidade: cap(3, 4, 5), custoCentavos: cap(100000, 180000, 280000)}), // D-225 (1×2)
+    capacidade: cap(3, 4, 5), custoCentavos: cap(170000, 340000, 580000)}), // D-225; D-695 (1×2)
 });
 
 // D-650 (TESTE, aguardando aprovação): contrato assinado no meio do mês custa mensalidade × dias com entrega / 10,

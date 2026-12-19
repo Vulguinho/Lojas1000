@@ -136,6 +136,7 @@ export function criarTutorialLima({ raiz, passos = [], aoConcluir = () => {}, ar
     if (!ativo) { limparDestaque(); return; }
     const p = passo(); if (!p) return;
     const balao = el.querySelector('.tl-balao');
+    el.dataset.passo = p.id; // [19/12] D-702: o CSS reposiciona o balão por etapa (ex.: Setores)
     balao.classList.toggle('tl-bravo', p.tom === 'bravo');
     balao.classList.toggle('tl-recolhido', recolhido);
     el.querySelector('.tl-texto').textContent = p.texto ?? '';

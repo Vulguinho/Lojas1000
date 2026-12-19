@@ -29,7 +29,7 @@
 //   Consulta: resumo() (ofertas com geral/expostas/gratuitas), estoqueFisico() (categorias -> itens {deposito, expostas, gratuitas})
 import {criarContratos, mesDoDia, reputacaoValida, RARIDADES_COMERCIAIS, nivelComercial} from './contratos.js';
 import {criarEstoque} from './estoque.js';
-import {EXPOSITORES, LOTE_INAUGURAL, NOMES_PRODUTOS} from '../dados/balanceamento-teste.js';
+import {EXPOSITORES, LOTE_INAUGURAL, NOMES_PRODUTOS, TAXA_LOTE_INAUGURAL_PERCENTUAL} from '../dados/balanceamento-teste.js';
 
 export const infoExpositor = (estruturaId, tabela = EXPOSITORES) => tabela[estruturaId] ? structuredClone({id: estruturaId, ...tabela[estruturaId]}) : null;
 export const custoExpositor = (estruturaId, raridade, tabela = EXPOSITORES) => tabela[estruturaId]?.custoCentavos?.[raridade] ?? null;
@@ -63,6 +63,8 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
   // Estatísticas acumuladas da loja (3.11d): alimentam os requisitos de contrato por plano. Atualizadas no pagamento e no fechamento do dia.
   const stats = {vendasTotais: 0, vendasPorProduto: {}, faturamentoCentavos: 0, diasOperados: 0, mesesConcluidos: 0, marcos: []};
   const estatisticas = () => copia(stats);
+  // D-698: base = faturamento das unidades gratuitas do lote inaugural vendidas no mês 1 (identificadas pela origem gratuita, `item.gratis`).
+  const taxaInaugural = {baseCentavos: 0, cobrada: false, centavos: 0};
   const contratos = criarContratos({marcas, cobrar, entregaNovaNoDiaSeguinte: cfg.entregaNovaNoDiaSeguinte !== false,
     estatisticas: () => stats, nomeProduto: id => NOMES_PRODUTOS[id] ?? id});
   const estoque = criarEstoque({contratos});
@@ -115,6 +117,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     if (atual > 0 && atual < m) {
       const f = contratos.fecharMes(atual); // metas não existem nesta etapa
       if (!f.ok) return f;
+      if (atual === 1) cobrarTaxaLoteInaugural(); // D-698 (idempotente; o fechamento mensal da HUD também chama)
     }
     // D-649: no mês 1 o contrato inicial com a marca inaugural é garantido (entra mesmo se o jogador não marcar).
     if (m === 1 && Array.isArray(escolhas)) {
@@ -141,6 +144,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     if (!r.ok) return r;
     if (d === 1) loteEntregue = true;
     dia = d; aberto = true; entregasAtuais = r.itens; reporMostruario();
+    if (!taxaInaugural.cobrada && mesDoDia(d) >= 2) cobrarTaxaLoteInaugural(); // D-698: retenta se faltou saldo no fechamento
     return {ok: true, dia, mes: mesDoDia(dia), entregas: copia(entregasAtuais)};
   }
 
@@ -265,6 +269,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     reservasCliente.delete(clienteId);
     retentarRemocoes(); reporMostruario();
     pagamentosFeitos.set(String(pagamentoId), {clienteId, recibo: copia(rec)});
+    if (mesDoDia(dia) === 1) taxaInaugural.baseCentavos += soma(rec.itens.filter(i => i.gratis === true).map(i => i.precoUnitarioCentavos));
     for (const i of rec.itens) { // 3.11d: acumulados (uma única vez por pagamento; o duplicado retorna antes)
       const pid = contratos.oferta(i.ofertaId)?.produtoId;
       stats.vendasTotais++; if (pid) stats.vendasPorProduto[pid] = (stats.vendasPorProduto[pid] ?? 0) + 1;
@@ -293,6 +298,16 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     }
     return n;
   }
+  // D-698: cobrança ÚNICA no fechamento do mês 1; id financeiro fixo evita duplicidade; sem saldo → fica pendente e é retentada (abrirDia / novo fechamento).
+  function cobrarTaxaLoteInaugural() {
+    if (taxaInaugural.cobrada) return {ok: true, duplicada: true, centavos: taxaInaugural.centavos};
+    const centavos = Math.floor(taxaInaugural.baseCentavos * TAXA_LOTE_INAUGURAL_PERCENTUAL / 100);
+    if (centavos <= 0) { taxaInaugural.cobrada = true; return {ok: true, centavos: 0}; }
+    const r = cobrar({id: 'taxa-lote-inaugural', origem: 'taxa-lote-inaugural', centavos, tipo: 'despesa'});
+    if (r.ok) { taxaInaugural.cobrada = true; taxaInaugural.centavos = centavos; }
+    return {...r, centavos};
+  }
+  const taxaLoteInaugural = () => copia({...taxaInaugural, percentual: TAXA_LOTE_INAUGURAL_PERCENTUAL});
   function proximaTarefa(excluir = null) {
     if (!aberto) return null;
     reporMostruario();
@@ -436,5 +451,5 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     infoExpositor: id => infoExpositor(id, tabelaExpositores), custoExpositor: (id, r) => custoExpositor(id, r, tabelaExpositores),
     custoEvolucao: (id, de, para) => custoEvolucao(id, de, para, tabelaExpositores),
     sincronizarExpositores, comercial, painel, infoPainelExpositor, requisitosPlano, estatisticas, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
-    proximaTarefa, concluirReposicao, tarefasPendentes, reporMostruario, resumo, estoqueFisico});
+    proximaTarefa, concluirReposicao, tarefasPendentes, reporMostruario, cobrarTaxaLoteInaugural, taxaLoteInaugural, resumo, estoqueFisico});
 }

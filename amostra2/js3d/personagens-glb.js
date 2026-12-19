@@ -22,8 +22,10 @@ export const MODELOS = Object.freeze({
 const PASTA_DE = n => (n === 'sr_lima_3d' || n === 'funcionaria_limpeza') ? PASTA.especiais : PASTA.personagens;
 const ARQ_ROTINAS = { rotinas: PASTA.rotinas + 'rotinas.glb', especiais: PASTA.especiais + 'rotinas_especiais.glb' };
 export const ORCAMENTO_PADRAO = Object.freeze({
-  maxGLB: 14,          // máx. de personagens com o GLB ao mesmo tempo (cada um tem ~24 malhas = ~24 draw calls)
-  pxMin: 20,           // altura mínima na tela (px CSS) para trocar o bloco pelo GLB; abaixo disso o bloco basta
+  // [19/12] D-700 (correção): a skin 3D NÃO some mais ao afastar a câmera. Antes: máx. 14 GLB e altura mínima de 20 px (o zoom-out máximo trocava funcionários e clientes por blocos).
+  // Agora sem corte por distância/tamanho (pxMin 0) e com orçamento alto (80 > máx. de personagens previstos). Qualquer limite deve vir de testes de desempenho no celular real.
+  maxGLB: 80,          // máx. de personagens com o GLB ao mesmo tempo (cada um tem ~24 malhas = ~24 draw calls) — TESTE, a calibrar no aparelho real
+  pxMin: 0,            // altura mínima na tela (px CSS) para trocar o bloco pelo GLB; 0 = sem corte por distância
   histerese: 0.8,      // para voltar ao bloco exige pxMin * histerese
   intervaloLodSeg: 0.2,
   velocidadeAndandoTilesSeg: 0.15, // abaixo disso o clip é `idle`

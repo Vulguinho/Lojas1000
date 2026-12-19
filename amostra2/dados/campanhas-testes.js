@@ -6,9 +6,9 @@ import { CONFIG_OFICIAL } from './campanhas-recrutamento.js';
 export const VALORES_TESTE = {
   validadeOfertaDias: 2,
   modalidades: {
-    panfletagem: { custo: 100,  diasParaRevelar: 5 },  // TESTE
-    jornal:      { custo: 300,  diasParaRevelar: 3 },  // TESTE
-    televisao:   { custo: 1000 },                     // TESTE (o prazo de 2 dias da TV é oficial, fica em campanhas-recrutamento.js)
+    panfletagem: { custo: 750,  diasParaRevelar: 5 },  // custo: D-696 (R$ 750); prazo TESTE
+    jornal:      { custo: 1800, diasParaRevelar: 3 },  // custo: D-696 (R$ 1.800); prazo TESTE
+    televisao:   { custo: 4500 },                     // custo: D-696 (R$ 4.500) (o prazo de 2 dias da TV é oficial, fica em campanhas-recrutamento.js)
   },
 };
 // Configuração = oficial + valores de TESTE por cima (cópia; o objeto oficial não é alterado).
