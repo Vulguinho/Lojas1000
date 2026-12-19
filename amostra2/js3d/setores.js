@@ -85,19 +85,22 @@ export function criarSetores({ objetos, limites, bloqueado = () => false, fixosD
     if (!setores.some(s => s.id === setorId)) return { ok: false, motivo: 'Setor inexistente.' };
     setoristas.set(vendedorId, setorId); return { ok: true };
   }
+  // raridade do setor (futura evolução; custos/requisitos ainda NÃO definidos — só muda o nível existente)
+  function definirNivel(id, nivel) { const s = setores.find(x => x.id === id); if (!s || !NIVEIS_SETOR.includes(nivel)) return false; s.nivel = nivel; return true; }
   const setorDe = vendedorId => obter(setoristas.get(vendedorId));
   const setoristasDe = setorId => [...setoristas].filter(([, s]) => s === setorId).map(([v]) => v);
   // bônus exclusivos só valem DENTRO do próprio setor; fora, o vendedor atende normalmente (fatores 1)
   function bonusSetorista(vendedorId, pav, x, y) {
     const s = setores.find(s => s.id === setoristas.get(vendedorId));
     const ativo = !!s && s.pavimento === pav && dentro(s.area, x, y);
-    const f = k => (ativo && parametros[k] != null ? parametros[k] : 1);
-    return { ativo, setorId: s?.id ?? null, negociacao: f('negociacao'), consumoEstamina: f('consumoEstamina'), perdaHumor: f('perdaHumor'), eficienciaReposicao: f('eficienciaReposicao') };
+    const tab = parametros[s?.nivel] ?? parametros; // por raridade real do setor (ou tabela plana, em testes)
+    const f = k => (ativo && tab[k] != null ? tab[k] : 1);
+    return { ativo, nivel: s?.nivel ?? null, setorId: s?.id ?? null, negociacao: f('negociacao'), consumoEstamina: f('consumoEstamina'), perdaHumor: f('perdaHumor'), eficienciaReposicao: f('eficienciaReposicao') };
   }
   // tiles do setor próprios para ociosos voltarem (andáveis, fora de pegadas de móveis, fornecidos pelo chamador)
   const tilesDoSetor = (setorId, livre) => { const s = setores.find(x => x.id === setorId); if (!s) return []; const r = []; for (let j = 0; j < s.area.h; j++) for (let i = 0; i < s.area.w; i++) if (livre(s.pavimento, s.area.x + i, s.area.y + j)) r.push({ x: s.area.x + i, y: s.area.y + j, pav: s.pavimento }); return r; };
 
-  return { criar, remover, obter, lista, setorDoTile, setorDoObjeto, organizacaoDe, validarArea, agrupamentos, sugestoes, recusar, aceitar, designar, setorDe, setoristasDe, bonusSetorista, tilesDoSetor,
+  return { criar, remover, obter, lista, setorDoTile, setorDoObjeto, organizacaoDe, validarArea, agrupamentos, sugestoes, recusar, aceitar, designar, definirNivel, setorDe, setoristasDe, bonusSetorista, tilesDoSetor,
     serializar: () => JSON.stringify({ seq, setores, setoristas: [...setoristas], recusadas: [...recusadas] }),
     restaurar: j => { const e = JSON.parse(j); seq = e.seq; setores = e.setores; setoristas = new Map(e.setoristas); recusadas = new Set(e.recusadas); } };
 }

@@ -1,5 +1,12 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 19/12/2026 (2) — Bônus funcionais e visuais dos setores (Claude)
+**Branch:** `feat/kit17-pisos-condensadora`. GDD D-704..D-708. Testes: `testes/bonus-setores-3-20.test.mjs`, `testes/bonus-setores-3-20.py`.
+- **Dados:** `dados/setores.js` `PARAMETROS_SETORISTA_POR_RARIDADE` (tabela por `nivel`) e `VISUAL_RARIDADE`. `setores.js`: `bonusSetorista` lê a raridade do setor; `definirNivel` (uso futuro, sem custos). Negociação: `negociacao.js` (`fatorSetorista`, limite 10) + `rotina-clientes.js` (`fatorNegociacao`).
+- **Visual:** `setores-3d.js` (contorno, brilho, partículas, `definirAtivos`, `setorDaPlaca`), `setores-bonus.js` (indicador DOM + setores ativos, chamado a cada quadro em 3d.html), `pisos-kit17.js` (cinza 18% mais claro).
+- **Painel:** `setores-ui.js` `abrirInfo/fecharInfo`; toque curto na placa/piso livre em 3d.html; CSS em `hud3d.css`.
+- Teste antigo ajustado: `setores-3-14.test.mjs`. Pendente: validar visual e legibilidade no celular; balancear valores.
+
 ## 19/12/2026 — D-694..D-699 + skins, pulso Gestão, tutorial Setores (Claude)
 **Branch:** `feat/kit17-pisos-condensadora`. GDD: D-694..D-703. Testes novos: `testes/rodada-19-12.py`, `testes/taxa-lote-inaugural-3-19.test.mjs`.
 - **Economia:** saldo 6.000; preços D-695 (`balanceamento-teste.js`); campanhas 750/1.800/4.500; TV no departamento `portateis` ("Eletrônicos e Portáteis"); taxa 20% do lote inaugural (`comercio.cobrarTaxaLoteInaugural`, chamada no `aoFecharMes` do mês 1).

@@ -72,3 +72,24 @@
 #barra button.rec-disponivel{animation:recDisp 1.8s ease-in-out infinite}
 @keyframes recDisp{0%,100%{border-color:var(--borda);box-shadow:0 0 0 0 rgba(255,212,77,0)}50%{border-color:#ffd44d;box-shadow:0 0 0 3px rgba(255,212,77,.55),0 0 14px 3px rgba(255,190,40,.7);background:rgba(70,58,24,.96)}}
 @media (prefers-reduced-motion:reduce){#barra button.rec-disponivel{animation:none;border-color:#ffd44d;box-shadow:0 0 0 3px rgba(255,212,77,.55)}}
+
+/* [19/12] D-707: indicador de bônus ativo acima do setorista (discreto, na cor da raridade) */
+#bonusSetor3d{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden}
+#bonusSetor3d .st-bonus{position:absolute;transform:translate(-50%,-100%);font:700 11px/1 system-ui,sans-serif;color:var(--cor,#dfe6ee);text-shadow:0 0 4px var(--cor,#dfe6ee),0 1px 2px #000;background:rgba(20,28,40,.78);border:1px solid var(--cor,#dfe6ee);border-radius:8px;padding:1px 5px 2px;animation:stBonus 1.6s ease-in-out infinite}
+#bonusSetor3d .st-bonus[hidden]{display:none}
+@keyframes stBonus{0%,100%{opacity:.75;transform:translate(-50%,-100%)}50%{opacity:1;transform:translate(-50%,calc(-100% - 2px))}}
+@media (prefers-reduced-motion:reduce){#bonusSetor3d .st-bonus{animation:none}}
+
+/* [19/12] D-708: painel de informações do setor */
+#setorInfo{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));top:calc(56px + env(safe-area-inset-top,0px));width:min(250px,calc(100vw - 110px));max-height:calc(100vh - 70px);overflow:auto;z-index:8;padding:8px 10px;color:var(--tx);background:rgba(24,32,46,.97);border:1px solid var(--borda);border-radius:12px;font:12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#setorInfo[hidden]{display:none}
+#setorInfo header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+#setorInfo button{min-height:36px;padding:4px 8px;font:600 12px system-ui,sans-serif;color:var(--tx);background:rgba(45,60,84,.95);border:1px solid var(--borda);border-radius:8px}
+#setorInfo .st-ok{background:var(--ac);color:#201400;border-color:var(--ac)}
+#setorInfo .st-linha{display:flex;gap:6px;margin:6px 0 2px}
+#setorInfo p{margin:4px 0}
+#setorInfo .si-raridade i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--cor);box-shadow:0 0 6px var(--cor)}
+#setorInfo .si-bonus{margin:4px 0;padding-left:16px}
+#setorInfo .si-bonus b{color:#9fe3a1}
+#setorInfo .si-estado.on{color:#9fe3a1;font-weight:700}
+#setorInfo .si-estado.off{opacity:.8}

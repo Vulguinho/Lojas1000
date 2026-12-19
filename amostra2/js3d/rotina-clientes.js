@@ -12,7 +12,7 @@ import { criarAbordagens, esperaAbordagem, emAbordagem } from './abordagens.js';
 import { definirComportamentoEntrada, MODOS_ENTRADA_TESTE } from './comportamento-entrada.js';
 import { kp } from './tiles-andar.js';
 
-export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido = () => {}, aoAtendimentoIniciado = () => {}, modificadorVenda = () => 0, aptoAtender = () => true, podeNegociar = () => true, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random, comercio = null }) {
+export function criarRotinaClientes({ fatorNegociacao = () => 1, clientes, aoPagar, aoAtendimentoConcluido = () => {}, aoAtendimentoIniciado = () => {}, modificadorVenda = () => 0, aptoAtender = () => true, podeNegociar = () => true, postosCaixa = [], bonusCaixas, intervaloCaixasSeg, movimento, base, postos, tilesVendedores = () => new Set(), vendedores = () => [], distancia, movVendedores, config = CLIENTES, rng = Math.random, rngComportamento = () => Math.random(), sortearVenda = Math.random, comercio = null }) {
   const historico = [];
   let turnoTeste=null,encerramentos=[];
   const caixas = postosCaixa.length ? criarCaixas({clientes, aoPagar, equipe:vendedores, movimento, iniciarSaida, postos:postosCaixa, bonus:bonusCaixas, intervaloBaseSeg:intervaloCaixasSeg}) : null;
@@ -358,6 +358,7 @@ export function criarRotinaClientes({ clientes, aoPagar, aoAtendimentoConcluido 
     em(c, 'sendo_atendido');
     c.rotina.tileVendedor={...v.tile,pav:v.pavimento};
     c.rotina.negociacao = iniciarNegociacao(c.tipo ?? 'simples', v.atributos, v.especialidade !== posto.categoria, c.rotina.chanceSegunda, c.rotina.chanceSegunda == null ? modificadorVenda(v.contratadoId) : 0, c.rotina.chanceSegunda == null ? (c.grupo?.influencia ?? 0) : 0);
+    c.rotina.negociacao.fatorSetorista = fatorNegociacao(v); // [19/12] D-704
     aoAtendimentoIniciado(v.contratadoId);
     return true;
   }

@@ -94,6 +94,8 @@ export function criarPisosKit17({ kits, grupos, retangulos, caixasAntigas = { te
   async function iniciar() {
     const [branco, cinza, condensadora] = await kits.carregarVarios([[PASTA_KIT17, 'piso_branco'], [PASTA_KIT17, 'piso_cinza_setor'], [PASTA_KIT17, 'condensadora_externa']]);
     if (!branco || !cinza) { est.falha = 'pisos não carregaram'; return est; }          // fallback: caixas antigas seguem visíveis
+    // [19/12] D-707: piso cinza dos setores levemente mais claro (cor do material misturada 18% ao branco)
+    for (const pt of cinza.partes) { if (pt.mat?.color && !pt.mat.userData.clareado) { pt.mat = pt.mat.clone(); pt.mat.color.lerp(new THREE.Color(0xffffff), 0.18); pt.mat.userData.clareado = true; } }
     regs = { branco, cinza, condensadora };
     est.pronto = true;
     reconstruir('terreo'); reconstruir('superior');

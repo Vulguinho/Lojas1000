@@ -1,12 +1,15 @@
 // Lojas 1000 — 3.14 bloco 3: interface de SETORES (botão na HUD + painel). Criação manual (departamento → dois cantos no piso →
 // confirmar), sugestão automática com confirmação, remoção e designação de setorista. Textos em pt-BR.
-import { DEPARTAMENTOS } from '../dados/setores.js';
+import { DEPARTAMENTOS, PARAMETROS_SETORISTA_POR_RARIDADE, VISUAL_RARIDADE } from '../dados/setores.js';
 
-export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoAtual, vendedores, aoMudar, bloqueioAtivo = () => false }) {
+export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoAtual, vendedores, aoMudar, bloqueioAtivo = () => false, setorAtivo = () => false }) {
   const btn = document.createElement('button'); btn.id = 'btnsetores'; btn.type = 'button'; btn.textContent = 'Setores'; btn.setAttribute('aria-label', 'Setores');
   const ponto = document.createElement('i'); ponto.className = 'st-ponto'; ponto.hidden = true; btn.appendChild(ponto);
   const painel = document.createElement('div'); painel.id = 'setores3d'; painel.hidden = true; painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', 'Setores');
-  raiz.append(btn, painel);
+  // [19/12] D-708: painel de informações do setor (toque na placa ou no piso)
+  const info = document.createElement('div'); info.id = 'setorInfo'; info.hidden = true; info.setAttribute('role', 'dialog'); info.setAttribute('aria-label', 'Informações do setor');
+  raiz.append(btn, painel, info);
+  let infoId = null, infoHtml = '';
   let aberto = false, demarcando = null, cantoA = null, area = null, msg = '', ultimoHtml = '';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -41,7 +44,24 @@ export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoA
     if (painel.contains(document.activeElement) && document.activeElement?.tagName === 'SELECT') return;
     ultimoHtml = h; painel.innerHTML = h;
   }
-  const atualizar = () => desenhar();
+  const pct = (f, inverso = false) => { const v = Math.round((inverso ? 1 - f : f - 1) * 100); return (inverso ? '−' : '+') + v + '%'; };
+  function desenharInfo() {
+    const st = infoId && setores.obter(infoId);
+    if (!st) { infoId = null; info.hidden = true; infoHtml = ''; return; }
+    const dep = DEPARTAMENTOS[st.departamento], vis = VISUAL_RARIDADE[st.nivel] ?? VISUAL_RARIDADE.simples, b = PARAMETROS_SETORISTA_POR_RARIDADE[st.nivel] ?? PARAMETROS_SETORISTA_POR_RARIDADE.simples;
+    const nomes = vendedores().filter(v => setores.setoristasDe(st.id).includes(v.id)).map(v => v.nome), ativo = setorAtivo(st.id);
+    const h = `<header><strong>${esc(dep.nome)}</strong><button type="button" data-i="fechar" aria-label="Fechar">×</button></header>`
+      + `<p class="si-raridade" style="--cor:${vis.css}"><i></i>Raridade: <b>${esc(vis.rotulo)}</b></p>`
+      + `<ul class="si-bonus"><li>Negociação <b>${pct(b.negociacao)}</b></li><li>Consumo de estamina <b>${pct(b.consumoEstamina, true)}</b></li><li>Perda de humor <b>${pct(b.perdaHumor, true)}</b></li><li>Velocidade de reposição <b>${pct(b.eficienciaReposicao)}</b></li></ul>`
+      + `<p class="si-func">Setorista: <b>${nomes.length ? esc(nomes.join(', ')) : 'nenhum'}</b></p>`
+      + `<p class="si-estado ${ativo ? 'on' : 'off'}">${ativo ? '● Bônus ativo' : '○ Bônus inativo'}<small>${ativo ? '' : nomes.length ? ' — setorista fora da área' : ' — sem setorista'}</small></p>`
+      + `<div class="st-linha"><button type="button" class="st-ok" data-i="atribuir">${nomes.length ? 'Trocar setorista' : 'Atribuir setorista'}</button></div>`;
+    info.hidden = false; if (h !== infoHtml) { infoHtml = h; info.innerHTML = h; }
+  }
+  function abrirInfo(id) { if (!setores.obter(id)) return false; infoId = id; infoHtml = ''; desenharInfo(); return true; }
+  function fecharInfo() { infoId = null; desenharInfo(); }
+  info.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'fechar') fecharInfo(); else if (b.dataset.i === 'atribuir') { fecharInfo(); abrir(); } });
+  const atualizar = () => { desenhar(); desenharInfo(); };
   function abrir() { aberto = true; desenhar(); } function fechar() { aberto = false; cancelarDemarcacao(); desenhar(); }
   function cancelarDemarcacao() { demarcando = null; cantoA = null; area = null; setores3d.ocultarPrevia(); }
 
@@ -72,5 +92,5 @@ export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoA
     else area = areaDe(cantoA, t);
     const v = validar(); setores3d.mostrarPrevia(demarcando.pav, area, v.ok); desenhar(); return true;
   }
-  return { atualizar, toque, abrir, fechar, aberto: () => aberto, demarcando: () => !!demarcando, estado: () => ({ aberto, demarcando, cantoA, area, sugestoes: setores.sugestoes().length }) };
+  return { abrirInfo, fecharInfo, infoAberta: () => infoId, atualizar, toque, abrir, fechar, aberto: () => aberto, demarcando: () => !!demarcando, estado: () => ({ aberto, demarcando, cantoA, area, sugestoes: setores.sugestoes().length }) };
 }

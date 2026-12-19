@@ -8,7 +8,7 @@ function mundo(objs, extra = {}) {
   return S;
 }
 test('parâmetros indefinidos: nenhum valor inventado (null) e fatores neutros', () => {
-  assert.deepEqual(Object.values(PARAMETROS_SETORISTA), [null, null, null, null]);
+  assert.equal(PARAMETROS_SETORISTA.simples.negociacao, 1.10);
   assert.equal(PARAMETROS_ORGANIZACAO.valor, null);
   assert.deepEqual(NIVEIS_SETOR, ['simples', 'comum', 'premium']);
   assert.deepEqual(Object.keys(DEPARTAMENTOS), ['sofas', 'refrigeradores', 'portateis']);
@@ -49,7 +49,7 @@ test('setorista: bônus só dentro do próprio setor, parametrizável; fora = ne
   const S = mundo([obj('a', 'sofa', 5, 5, 3, 2)], { parametros: { negociacao: 1.2, consumoEstamina: 0.9, perdaHumor: null, eficienciaReposicao: null } });
   const { setor } = S.criar({ departamento: 'sofas', pavimento: 'terreo', area: { x: 4, y: 4, w: 5, h: 4 } });
   assert.equal(S.designar('v1', 'setor-9').ok, false); assert.equal(S.designar('v1', setor.id).ok, true);
-  assert.deepEqual(S.bonusSetorista('v1', 'terreo', 5, 5), { ativo: true, setorId: setor.id, negociacao: 1.2, consumoEstamina: 0.9, perdaHumor: 1, eficienciaReposicao: 1 });
+  assert.deepEqual(S.bonusSetorista('v1', 'terreo', 5, 5), { ativo: true, nivel: 'simples', setorId: setor.id, negociacao: 1.2, consumoEstamina: 0.9, perdaHumor: 1, eficienciaReposicao: 1 });
   const fora = S.bonusSetorista('v1', 'terreo', 15, 15); assert.equal(fora.ativo, false); assert.equal(fora.negociacao, 1);
   assert.equal(S.bonusSetorista('v2', 'terreo', 5, 5).ativo, false);
   assert.deepEqual(S.setoristasDe(setor.id), ['v1']); S.remover(setor.id); assert.equal(S.setorDe('v1'), null);

@@ -35,7 +35,8 @@ export function avancarNegociacao(n, dt, sortear = Math.random, visual = Math.ra
   if (n.resultado) return n.resultado;
   n.tempo += dt;
   if (n.tempo + 1e-9 >= n.duracao) {
-    const { tipo, fora, fechamento, negociacao, duracao } = n;
+    const { tipo, fora, fechamento, duracao } = n;
+    const negociacao = Math.min(10, n.negociacao * (n.fatorSetorista || 1)); // [19/12] D-704: bônus relativo do setorista no próprio setor; limite 10 preservado
     const chance = n.chanceSegunda ?? Math.min(100, Math.max(5, BASE[tipo] + 3 * Math.min(5, negociacao) + 1.5 * Math.max(0, negociacao - 5) + (n.modChance || 0) + (n.modGrupo || 0))); // 3.5: humor momentâneo; 3.8: influência do grupo (±15, uma vez; a segunda chance parte desta chance −20)
     const sucesso = sortear() < chance / 100;
     n.fala = null;
