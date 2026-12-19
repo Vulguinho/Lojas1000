@@ -68,17 +68,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(H, directory=RAIZ)) as srv, s
     # ímã: superior usa toda a faixa até 2,2×; só ao atingir o limite, aproximando, desce ao térreo
     p.evaluate('__selecionarPavimento("superior")'); p.evaluate('__definirZoom(1.4,"superior")'); N(p, 3)
     ok(p.evaluate('__selecionarPavimento && document.querySelector("#pavsel button.on").dataset.pav') == 'superior', 'botão Superior ativo')
-    for z in (1.6, 1.9, 2.1):
+    for z in (1.6, 2.5, 3.5):
         p.evaluate(f'__definirZoom({z},"superior")'); N(p, 3)
         ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior', f'sem troca antecipada em {z}×')
-    p.evaluate('__definirZoom(2.1,"superior")'); N(p, 2)
+    p.evaluate('__definirZoom(3.5,"superior")'); N(p, 2)
     for _ in range(12):  # o gesto continua aproximando (eventos a cada ~100 ms): só a 1ª transição vale, nada reentra
         cdp.send('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 420, 'y': 200, 'deltaX': 0, 'deltaY': -300}); p.wait_for_timeout(60); N(p, 2)
     N(p, 20)
     ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'terreo', 'ao atingir o limite aproximando → térreo')
     zmin = p.evaluate('__camEstado.zoomMin'); ok(abs(p.evaluate('__camEstado.zoom') - zmin) < 0.02, 'térreo chega em zoom-out máximo (ímã)')
     N(p, 10); cdp.send('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 420, 'y': 200, 'deltaX': 0, 'deltaY': 300}); p.wait_for_timeout(150); N(p, 30)
-    ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior' and abs(p.evaluate('__camEstado.zoom') - 2.19) < 0.03, 'zoom-out máximo no térreo → superior em zoom-in máximo')
+    ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior' and abs(p.evaluate('__camEstado.zoom') - 3.59) < 0.03, 'zoom-out máximo no térreo → superior em zoom-in máximo')
     p.evaluate('__selecionarPavimento("terreo")'); N(p, 3); p.evaluate('__selecionarPavimento("superior")'); N(p, 3)
     ok(p.evaluate('document.querySelector("#pavsel button.on").dataset.pav') == 'superior', 'botão manual volta ao superior')
     ok(not erros, f'sem erros JS {erros[:2]}'); p.close()

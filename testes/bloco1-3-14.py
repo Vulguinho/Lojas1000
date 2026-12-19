@@ -48,13 +48,13 @@ with sync_playwright() as pw:
         for _ in range(3): pinca(60, 300)
         z0 = E()['z']; p.locator('#pavsel button[data-pav="superior"]').click(); F(40); e = E()
         ok(e['pav'] == 'superior' and e['piso'] == 'superior' and e['mix'] == 0 and e['vs'] and not e['vt'], f'{tag} botão Superior {e}')
-        ok(abs(e['z'] - min(z0, 2.19)) < 1e-6, f'{tag} zoom do superior respeita o limite de aproximação {z0}->{e["z"]}')  # [18/12] D-683 substitui D-671 aqui
+        ok(abs(e['z'] - min(z0, 3.59)) < 1e-6, f'{tag} zoom do superior respeita o limite de aproximação {z0}->{e["z"]}')  # [18/12] D-683 substitui D-671 aqui
         ok(p.locator('#pavsel button[data-pav="superior"].on').count() == 1, f'{tag} botão ativo')
         # superior: usa a faixa toda até o limite; sem troca antecipada; só no limite, aproximando, desce ao térreo
         for _ in range(6): pinca(300, 60)
         e = E(); ok(e['pav'] == 'superior' and e['piso'] == 'superior', f'{tag} afastar no superior não troca {e}')
         for _ in range(2): pinca(60, 66)
-        e = E(); ok(e['pav'] == 'superior' and e['z'] < 2.2, f'{tag} aproximar parcialmente no superior não troca {e}')
+        e = E(); ok(e['pav'] == 'superior' and e['z'] < 3.6, f'{tag} aproximar parcialmente no superior não troca {e}')
         for _ in range(8): pinca(60, 300)
         F(60); e = E(); ok(e['pav'] == 'terreo', f'{tag} ao atingir o limite aproximando, desce ao térreo {e}')
         p.locator('#pavsel button[data-pav="superior"]').click(); F(40)

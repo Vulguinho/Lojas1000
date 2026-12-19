@@ -79,7 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             e = estado(); ok(e['piso'] == 'superior' and e['sup'] and e['z'] > 2.0, f'[18/12 D-692] pinça de fechamento no térreo em zoom-out máximo → superior em zoom-in máximo {e}')
             # 5) faixa de transição: depois de soltar, nunca descansa no meio (D-461)
             for pav, z0 in (('superior', 0), ('terreo', 99)):   # [3.14] D-671: não existe mais faixa de transição por zoom; o andar só muda pelos botões
-                for z in ((1.1, 1.2, 2.05, 2.15) if pav == 'superior' else (1.1, 1.2, 2.05, 2.15, 2.5)):  # [18/12] superior vai só até o limite de 2,2×
+                for z in ((1.1, 1.2, 2.05, 2.15, 2.5, 3.5) if pav == 'superior' else (1.1, 1.2, 2.05, 2.15, 2.5)):  # [18/12] superior vai só até o limite de 2,2×
                     p.evaluate(f'__definirZoom({z0})'); frames(5); p.evaluate(f'__definirZoom({z},"{pav}")'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(1.01)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
                     e = estado(); ok(e['piso'] == pav and 0 < e['z'] - z < 0.05 * z, f'[3.14] zoom livre em {pav}/{z}: {e}')
             # 6) pavimento superior no seu zoom máximo (1,85) e térreo no mínimo do térreo (1,25)

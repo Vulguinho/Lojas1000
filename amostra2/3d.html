@@ -176,6 +176,7 @@ const { cam, estado: camEstado, atualizar: projetarCamera } = criarCamera(
 const desenharLoja = criarFundoTerreo(renderer, scene, cam, grupoTerreo, pisos);
 // [3.12] com a câmera 40% mais próxima, a descida ao térreo acontece em zoom menor (mesmo enquadramento de antes)
 // [3.13] D-666: o superior aproxima até 2,0× antes de descer (era 1,45×) para enquadrar de perto os funcionários do andar de cima; o enquadramento do térreo não muda
+const LIMITE_ZOOM_SUPERIOR = 3.6; // [19/12] D-693: aproximação máxima do superior antes do ímã ao térreo (TESTE; antes 2,2×) — para ver os funcionários de perto
 const DESCE_INI_3D = 2.0, DESCE_FIM_3D = 2.2, ENQUADRA_FIM_3D = 1.60, ZOOM_TERREO = 1.7;
 const zoomMag = criarZoomMagnetico({
   zoomMin: camEstado.zoomMin, zoomMax: camEstado.zoomMax, zoomInicial: camEstado.zoom,
@@ -1257,16 +1258,16 @@ function iniciarTransicaoPav(destino, zIni, zFim) {
 }
 function limiteSuperiorPorZoom(aproximando) {
   if (cameraEmControleDaConstrucao() || modoFunc?.ativo() || transicaoPav) return;
-  if (zoomMag.pavimento === 'superior' && zoomMag.zoom >= DESCE_FIM_3D - 1e-6) {
-    if (aproximando) iniciarTransicaoPav('terreo', DESCE_FIM_3D, camEstado.zoomMin);
-    else { zoomMag.definirZoom(DESCE_FIM_3D); camEstado.zoom = zoomMag.zoom; }
+  if (zoomMag.pavimento === 'superior' && zoomMag.zoom >= LIMITE_ZOOM_SUPERIOR - 1e-6) {
+    if (aproximando) iniciarTransicaoPav('terreo', LIMITE_ZOOM_SUPERIOR, camEstado.zoomMin);
+    else { zoomMag.definirZoom(LIMITE_ZOOM_SUPERIOR); camEstado.zoom = zoomMag.zoom; }
   } else if (zoomMag.pavimento === 'terreo' && !aproximando && zoomMag.zoom <= camEstado.zoomMin + 1e-3) {
-    iniciarTransicaoPav('superior', camEstado.zoomMin, DESCE_FIM_3D - 0.01);
+    iniciarTransicaoPav('superior', camEstado.zoomMin, LIMITE_ZOOM_SUPERIOR - 0.01);
   }
 }
 function selecionarPavimento(nome) {
   if (cameraEmControleDaConstrucao() || modoFunc?.ativo() || zoomMag.pavimento === nome) return false;
-  zoomMag.definirZoom(nome === 'superior' ? Math.min(zoomMag.zoom, DESCE_FIM_3D - 0.01) : zoomMag.zoom, nome); // superior respeita o limite de aproximação
+  zoomMag.definirZoom(nome === 'superior' ? Math.min(zoomMag.zoom, LIMITE_ZOOM_SUPERIOR - 0.01) : zoomMag.zoom, nome); // superior respeita o limite de aproximação
   camEstado.zoom = zoomMag.zoom;
   atualizarCamera(window.innerWidth / window.innerHeight);
   return true;
