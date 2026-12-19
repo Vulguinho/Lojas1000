@@ -79,7 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ok(ev('document.querySelector("#painelGestao [data-acao=confirmar]")?.classList.contains("tl-destaque")'), f'{tag} Confirmar sem destaque')
         tocar_texto('#painelGestao button', 'Confirmar mês 1', 'confirmar mês'); tick(15)
         ok(not ev('__comercioRef.precisaConfirmar()') and ev('__comercioRef.diaAberto()') and ev('__comercioRef.dia()') == 1, f'{tag} dia 1 aberto')
-        f = fis(); ok(f['totalUnidades'] == 19 and f['totalGratuitas'] == 19 and f['totalExpostas'] == 0, f'{tag} lote inaugural {f["totalUnidades"]} {f["totalGratuitas"]}')
+        f = fis(); ok(f['totalUnidades'] == 25 and f['totalGratuitas'] == 25 and f['totalExpostas'] == 0, f'{tag} lote inaugural (19 + 6 chapinhas TESTE 3.14) {f["totalUnidades"]} {f["totalGratuitas"]}')
         ok(saldo() == s0, f'{tag} contrato inicial cobrou {s0 - saldo()}')
         ok(tut()['passoId'] == 'estoque', f'{tag} {tut()}'); foto('02-estoque')
         ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
@@ -146,7 +146,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ev('__comercioRef.fecharDia()'); r = ev('__comercioRef.abrirDia()'); ok(r['ok'] and r['dia'] == 2, f'{tag} dia 2 {r}')
         ok(pana() > 0, f'{tag} Panaflash não entregou no dia 2'); q2 = pana()
         ok(not ev('__comercioRef.abrirDia()')['ok'] or pana() == q2, f'{tag} entrega duplicada')
-        ok(fis()['totalGratuitas'] <= 19, f'{tag} lote grátis repetiu')
+        ok(fis()['totalGratuitas'] <= 25, f'{tag} lote grátis repetiu')
 
         # 9) evolução sem liquidação: Comum autorizada, unidades e preços preservados, capacidade maior, visual imediato
         ev('(()=>{for(const m of __comercioRef.propostaMes().marcas)for(const o of m.ofertas)if(m.marcaId==="inaugural"&&o.produtoId==="televisor"&&o.raridade==="comum")__comercioRef.desbloquear(o.ofertaId)})()')

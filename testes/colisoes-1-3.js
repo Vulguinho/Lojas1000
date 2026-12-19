@@ -91,19 +91,19 @@ async piso => {
   check(v.tile.y===11 && c.tile.y===8,'passagem junto à cama');
 
   // Interromper o passo já interpolado e recuperar a rota sem cruzar a peça.
-  cruzar(15,2,11); avancar(12);
-  const barreira = construir('celular',3,15);
+  cruzar(piso==='superior'?15:18,2,11); avancar(12);
+  const barreira = construir('celular',3,piso==='superior'?15:18);
   verificarGrade(); avancar(400);
   check(v.tile.x===11 && c.tile.x===2,'replanejamento durante passo');
   C.editar(barreira,piso,barreira.def); C.removerEditando();
-  cruzar(15,2,11); avancar(12);
-  const estante=construir('celular',5,15);
+  cruzar(piso==='superior'?15:18,2,11); avancar(12);
+  const estante=construir('celular',5,piso==='superior'?15:18);
   verificarGrade(); avancar(16);
-  C.editar(estante,piso,estante.def); C.girar(); posicionar(6,15,2,1);
-  verificarGrade(); check(G.livre(piso,5,15),'origem ocupada');
+  C.editar(estante,piso,estante.def); C.girar(); posicionar(6,piso==='superior'?15:18,2,1);
+  verificarGrade(); check(G.livre(piso,5,piso==='superior'?15:18),'origem ocupada');
   avancar(12);
   C.editar(estante,piso,estante.def,90); C.removerEditando();
-  check(G.livre(piso,6,15) && G.livre(piso,7,15),'remoção');
+  check(G.livre(piso,6,piso==='superior'?15:18) && G.livre(piso,7,piso==='superior'?15:18),'remoção');
   avancar(400);
   check(v.tile.x===11 && c.tile.x===2,'desvio');
   colocar(v,6,11); colocar(c,2,11);

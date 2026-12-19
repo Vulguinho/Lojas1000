@@ -1,5 +1,14 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Rodada 3.14 (continuar daqui)
+
+Ler o STATUS.md (mesma data). Branch `feat/integracao-kits-3d`; GDD D-671–D-682 na branch `gdd/d-646-horizontal` (worktree; não editar `GDD_v1.0.md`). Sem merge na main.
+- **Pontos de código:** `js3d/reposicao-fisica.js` (viagem ao estoque; `aoRepor`, `fatorSetorista`), `js3d/setores*.js` + `dados/setores.js`, `js3d/fluxo-dinamico.js` + `dados/fluxo-dinamico-teste.js`, `js3d/efeitos-3d.js`, `js3d/cenario-fluxo-teste.js` (`monitor`, `pesos`, `plano`), `js3d/clientes-loja.js` (`definirLimites`), `js3d/zoom-magnetico.js` (`livre`).
+- **Ganchos de teste:** `__setoresRef`, `__efeitosRef`, `__clientesRef`, `__sincronizarEquipe`, `__fluxoEntradasTeste` (força reputação/móveis/equipe no planejamento), `__ultimoPlanoFluxo`, `__definirZoom(z, pav)`, `__selecionarPavimento`.
+- **Testes em Playwright:** precisam de `touch favicon.ico` na raiz (não commitar). Rodar um navegador por vez (2 núcleos); lote com `/tmp/regb.sh` em background.
+- **Parâmetros indefinidos:** `PARAMETROS_SETORISTA` e `PARAMETROS_ORGANIZACAO` ficam `null`; ao definir valores no GDD, preencher só nesses arquivos (o brilho de setor passa a aparecer sozinho).
+- **Pendências:** ver STATUS.md (celular, bônus numéricos, negociação do setorista, modelos provisórios dos portáteis).
+
 ## 18/12/2026 — Rodada 3.13 (continuar daqui)
 
 Ler o STATUS.md (mesma data) para o que mudou. Para continuar numa nova conversa: clonar `Vulguinho/Lojas1000`, `git checkout feat/integracao-kits-3d`; GDD novo (D-663–D-670) na branch `gdd/d-646-horizontal`. Não mesclar na main sem validação do responsável.

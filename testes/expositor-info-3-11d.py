@@ -127,7 +127,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
                     if a['aberto']: p.evaluate('__painelGestaoRef.fechar()'); passos(1)
                 raise AssertionError(f'toque não abriu o painel de {id_}')
             def fechar(): p.evaluate('__painelGestaoRef.fechar()'); p.wait_for_timeout(60); passos(2)
-            for nome_obj, id_, prods in [('TV', idtv, ['televisor']), ('portáteis', idpt, ['cafeteira', 'aspirador']), ('sofá', idsf, ['sofa'])]:
+            for nome_obj, id_, prods in [('TV', idtv, ['televisor']), ('portáteis', idpt, ['cafeteira', 'aspirador', 'celular', 'chapinha']), ('sofá', idsf, ['sofa'])]:
                 a = tocar_objeto(id_)
                 info = p.evaluate(f'__infoPainelExpositor({id_!r})'); pc = p.evaluate(f'(()=>{{const x=__comercioRef.painel({id_!r});return {{c:x.capacidade,e:x.expostas}}}})()')
                 t = a['texto']

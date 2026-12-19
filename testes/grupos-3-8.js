@@ -16,7 +16,7 @@ async()=>{
   C.mover(p.x,p.y);ck(C.gradeAtual.x===x&&C.gradeAtual.y===y,'grade '+id);ck(C.confirmar(),'construir '+id);
  }
  for(const x of [2,7,12])construir('cama',x,7,'terreo');
- for(const x of [2,7,11])construir('sofa',x,15,'terreo');
+ for(const [x,y] of [[2,15],[11,15],[11,18]])construir('sofa',x,y,'terreo');
  for(const x of [3,7,11])construir('cama',x,9,'superior');
  F.sincronizar({equipe:[1,2,3],contratados:CARTAS_EXEMPLO.slice(0,3).map((carta,i)=>({contratadoId:i+1,carta,personagemId:carta.personagemId,raridade:carta.raridade}))});
  const vs=F.ocupantesRef().filter(v=>v.funcao==='vendedor');

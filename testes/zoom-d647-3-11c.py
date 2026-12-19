@@ -83,8 +83,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
                     p.evaluate(f'__definirZoom({z0})'); frames(5); p.evaluate(f'__definirZoom({z},"{pav}")'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(1.01)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
                     e = estado(); ok(e['piso'] == pav and 0 < e['z'] - z < 0.05 * z, f'[3.14] zoom livre em {pav}/{z}: {e}')
             # 6) pavimento superior no seu zoom máximo (1,85) e térreo no mínimo do térreo (1,25)
-            p.evaluate('__definirZoom(1.95)'); frames(30); e = estado(); ok(e['piso'] == 'superior' and e['sup'], f'superior em 1,95 {e}'); foto('superior-195')
-            p.evaluate('__definirZoom(1.7)'); frames(30); e = estado(); ok(e['piso'] == 'terreo' and e['ter'] and not e['sup'], f'terreo em 2,3 {e}')
+            p.evaluate('__definirZoom(1.95,"superior")'); frames(30); e = estado(); ok(e['piso'] == 'superior' and e['sup'], f'superior em 1,95 {e}'); foto('superior-195')
+            p.evaluate('__definirZoom(1.7,"terreo")'); frames(30); e = estado(); ok(e['piso'] == 'terreo' and e['ter'] and not e['sup'], f'terreo em 2,3 {e}')
             # 7) arraste: 1 dedo desloca a vista no zoom máximo (no piso) e gira fora dele
             p.evaluate('__definirZoom(99)'); frames(30); pan0 = estado()['pan']; az0 = estado()['az']
             toques('touchStart', [(w * 0.5, h * 0.5)]); frames(1)

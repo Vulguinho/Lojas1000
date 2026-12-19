@@ -1,5 +1,44 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 18/12/2026 — Rodada 3.14: velocidade 2×, reposição física, portáteis, setores, fluxo dinâmico, efeitos (Claude)
+
+**Branch:** `feat/integracao-kits-3d` (sem merge na main). Decisões D-671 a D-682 no GDD (`gdd/GDD_v1.1.md`, seção 17) na branch `gdd/d-646-horizontal`. Valores marcados TESTE/indefinidos não são regras definitivas.
+
+### Bloco 1 — Correções e usabilidade
+- **2×:** `alternarVelocidade` alterna 1 ↔ 2; relógio e simulação avançam o mesmo passo (`dtSim = fluxoTeste.avancar(dt)` em `3d.html`); turno segue 270 s.
+- **Reposição física (bug):** vendedores repunham direto na prateleira e nunca iam ao estoque. `reposicao-fisica.js` agora faz estoque_ida → pegando (1,5 s) → indo → repondo (3 unidades por viagem, TESTE); o estoque é a porta do andar superior (`acessos` na linha y=3). Sem `estoque` configurado, o fluxo antigo permanece. Caixa visível nas mãos (`func3d.carregar`).
+- **Câmera/andares:** sem troca por zoom; botões Térreo/Superior (`#pavsel`); `zoom-magnetico.js` ganhou modo `livre`; mesmo alcance nos dois andares.
+- **Decoração:** categoria vazia no catálogo.
+
+### Bloco 2 — Portáteis
+- Pilar central removido (`pilar: null` no térreo; `js/mundo.js` protegido continua com o legado 2D). Balcão em U (`BALCAO_PORTATEIS` em `dados-loja-3d.js`): caixa x5 y15 5×3 (~4 tiles acima da entrada), 3 postos internos (6,17) (7,17) (8,17); partes são obstáculos de navegação.
+- Expositores novos: Chapinhas, Notebooks (Comum/Premium), Caixas de som premium (só Premium, marca fictícia VIBRAX). Prateleira variada aceita celular/chapinha/cafeteira/aspirador ao mesmo tempo. Modelos, preços e capacidades: provisórios/TESTE (`provisorio:true`).
+
+### Bloco 3 — Setores
+- `js3d/setores.js` (lógica pura), `setores-3d.js` (plataforma + placa suspensa), `setores-ui.js` (botão **Setores** na HUD), dados em `dados/setores.js`.
+- Manual: escolher departamento, tocar dois cantos no piso, confirmar. Automático: 3 móveis compatíveis próximos geram sugestão com confirmação (não move móveis). Validações: limites, sobreposição, móveis de outro departamento, entrada/escada/estrutura fixa.
+- Setorista: designado no painel; bônus parametrizáveis (`PARAMETROS_SETORISTA` = tudo `null` → neutro; consumo de estamina, perda de humor e reposição já ligados; **negociação só tem a estrutura**, sem semântica definida). Patrulha prefere o próprio setor quando ocioso. Organização do setor: `PARAMETROS_ORGANIZACAO.valor = null`.
+
+### Bloco 4 — Fluxo dinâmico
+- `js3d/fluxo-dinamico.js` + `dados/fluxo-dinamico-teste.js`: Média = 16 + 12×loja + 12×móveis + 14×equipe. Loja = reputação relativa à base do protótipo (2 fixo hoje → 0 até existir o sistema); móveis = bônus de variedade D-443 / 55; equipe = (ativos−3)/7. Variação ±2→±4. Limites simultâneos 8→24 (TESTE), `clientes.definirLimites`.
+- Ondas: 14 faixas com picos em horários sorteados, calmos irregulares e pausas reais; `cenario-fluxo-teste` aceita `pesos`/`plano`, e `resumo().monitor` separa agendados/admitidos/não admitidos e bloqueios (entrada, lotação, circulação).
+- Verificado no jogo real: início 16 (14–18); fim de jogo (10 vendedores, parâmetros máximos via `__fluxoEntradasTeste`): 54 agendados, 54 admitidos, pico de 20 simultâneos.
+
+### Bloco 5 — Feedback visual
+- `js3d/efeitos-3d.js` (camada DOM): venda (+valor verde e partículas até o saldo; em outro andar, valor junto ao saldo), estrelas na negociação, coração do cliente satisfeito, reposição azul, estamina verde, brilho de setor (só com bônus real ≠ neutro), meta contratual (barra de progresso; detecta linha de contrato recém-desbloqueada). Efeitos só no andar em foco.
+
+### Testes desta rodada
+- Node: 410/410 (`node --test testes/*.test.mjs`); novos `portateis-3-14`, `setores-3-14`, `fluxo-dinamico-3-14`.
+- Navegador novos: `bloco1-3-14`, `bloco2-3-14`, `bloco3-3-14`, `bloco4-3-14`, `bloco5-3-14` (844x390; bloco1/2/3 também em 1280x800). Regressão final (844x390, 40 testes de navegador): todos OK, exceto `ondas-2-8` e `grupos-3-8`, que já falhavam antes da rodada (`grupos-3-8` falha em `grade cama` já na base 3.13; não investigado).
+- Testes antigos adaptados à nova loja (sem pilar, balcão em U em x5–9 y15–17, lote inaugural com +6 chapinhas TESTE, depósito da prateleira variada com celular/chapinha): colisoes-1-3, espontaneas-2-9, estamina-3-2, grupos-3-8, patrulha-exposicoes-2-7, partida-nova-3-11c, expositor-info-3-11d, zoom-d647-3-11c.
+- `testes/ondas-2-8.py` continua falhando (já falhava; `reading 'rotina'`).
+
+### Pendências
+- Validar no celular: FPS com ~20 clientes, botões de andar e Setores, duração da viagem de reposição (a 1ª TV chega em ~38–63 s no teste), legibilidade dos efeitos.
+- Bônus numéricos de setor/setorista, semântica da negociação do setorista, modelos finais dos portáteis e preços/cotas VIBRAX: indefinidos.
+- Sugestão automática só cobre sofás, refrigeradores e portáteis; setor não é removido sozinho se os móveis saem. Setorista só atua sobre postos que existam dentro do setor.
+- Efeitos não cobrem vendas feitas por caixas em andar diferente do foco além do valor junto ao saldo.
+
 ## 18/12/2026 — Rodada 3.13: Marcas/Gestão/tutorial, turno de 270 s, HUD, câmera (Claude)
 
 **Branch:** `feat/integracao-kits-3d` (sem merge na main). Decisões D-663 a D-670 registradas no GDD (`gdd/GDD_v1.1.md`, seção 17) na branch `gdd/d-646-horizontal` (worktree separada; o GDD desta branch ainda não traz D-646+).

@@ -16,7 +16,7 @@ async()=>{
   ck(C.confirmar(),'construir '+id);
  }
  for(const x of [2,7,12])construir('cama',x,7);
- for(const x of [2,7,11])construir('sofa',x,15);
+ for(const x of [2,7,11])construir('sofa',x,18);
  construir('celular',11,2); // Estrutura da especialidade, sem produto comercial fictício.
  F.sincronizar({equipe:[1,2,3],contratados:CARTAS_EXEMPLO.slice(0,3).map((carta,i)=>({contratadoId:i+1,carta,personagemId:carta.personagemId,raridade:carta.raridade}))});
  const vs=F.ocupantesRef().filter(v=>v.funcao==='vendedor');
