@@ -26,7 +26,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(H,directory='/tmp/ondas')) as s
     ok(p.evaluate("import('/amostra2/dados/setores.js').then(m=>m.DEPARTAMENTOS.portateis.nome)")=='Eletrônicos e Portáteis','nome do departamento')
     # bloco 3
     ok(p.evaluate('__campanhaDisponivel()')==True,'campanha disponível no início (saldo 6.000)')
-    ok(p.evaluate("document.querySelector('#barra [data-b=\"estoque\"]').classList.contains('rec-disponivel')"),'botão Gestão pulsa')
+    ok(p.evaluate("document.querySelector('#barra [data-b=\"construir\"]').classList.contains('rec-disponivel')"),'botão Gestão pulsa')
     p.screenshot(path='/tmp/r_pulso.png')
     p.evaluate("__recrUIRef?.api?.().iniciarCampanha('panfletagem')") if False else None
     p.evaluate("(()=>{const r=document.querySelector('#barra');})()")

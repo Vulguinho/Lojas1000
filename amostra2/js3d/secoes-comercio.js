@@ -291,7 +291,11 @@ export function registrarSecoesComercio({ painel, comercio, aoMudar = () => {} }
           ['Faturamento', escHtml(dinheiro(o.faturamento))], ['Custo da mercadoria', escHtml(dinheiro(o.cmv))], ['Lucro', escHtml(dinheiro(o.lucro))]]) };
       },
       estoqueFinal: ({ dia }) => {
-        const r = ler('relatorios', []).find(x => x.dia === dia), ef = r?.estoqueFinal ?? [];
+        const r = ler('relatorios', []).find(x => x.dia === dia);
+        // [19/12] D-710: só ofertas com estoque (depósito/prateleiras) ou de marcas com contrato ativo; sem listar o catálogo inteiro
+        const marcasAtivas = new Set((ler('resumo', {}).contratos ?? []).filter(c => c.estado === 'ativo').map(c => c.marcaId));
+        const marcaDe = id => (r?.porOferta ?? []).find(x => x.ofertaId === id)?.marcaId;
+        const ef = (r?.estoqueFinal ?? []).filter(o => (o.geral ?? 0) + (o.expostas ?? 0) > 0 || marcasAtivas.has(marcaDe(o.ofertaId)));
         if (!ef.length) return { titulo: `Estoque · dia ${dia}`, html: vazio('Sem dados de estoque.') };
         const nome = id => { const o = (r.porOferta ?? []).find(x => x.ofertaId === id); return o ? `${o.nomeMarca ?? o.marcaId} · ${rot(o.raridade)}` : id; };
         return { titulo: `Estoque · dia ${dia}`, html: grade(ef.map(o => card({ icone: icoProd((r.porOferta ?? []).find(x => x.ofertaId === o.ofertaId)?.produtoId), titulo: nome(o.ofertaId), sub: `Depósito ${qtd(o.geral)} · prateleiras ${qtd(o.expostas)}` }))) };

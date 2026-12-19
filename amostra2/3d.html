@@ -1173,8 +1173,23 @@ function campanhaDisponivel() {
       && (m.pagamento !== 'imediato' || economia.saldo() >= Math.round(m.custo * 100)));
   } catch { return false; }
 }
+// [19/12] D-709: anúncio quando uma campanha termina e seus candidatos ficam disponíveis para contratação
+const anunciosRec = { vistas: null, el: null };
+function verificarAnuncioRecrutamento() {
+  let st, cfg; try { const r = recrUI.api(); st = r.estado(); cfg = r.config(); } catch { return; }
+  const concl = st.campanhas.filter(c => c.estado === 'concluida');
+  if (!anunciosRec.vistas) { anunciosRec.vistas = new Set(concl.map(c => c.id)); return; } // não anuncia o que já existia ao iniciar/restaurar
+  for (const c of concl) {
+    if (anunciosRec.vistas.has(c.id)) continue; anunciosRec.vistas.add(c.id);
+    const n = st.candidatos.filter(k => k.campanhaId === c.id).length, nome = cfg.modalidades[c.modalidade]?.rotulo ?? c.modalidade;
+    let el = anunciosRec.el; if (!el) { el = anunciosRec.el = document.createElement('div'); el.id = 'anuncioRecrutamento'; el.setAttribute('role', 'status'); document.getElementById('app').appendChild(el);
+      el.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; el.hidden = true; if (a === 'ver') painelGestao.abrir('campanhas'); }); }
+    el.innerHTML = `<b>📣 Campanha concluída</b><span>${nome}: ${n} candidato(s) disponível(is) para contratação.</span><div><button type="button" data-a="ver">Ver candidatos</button><button type="button" data-a="fechar" aria-label="Fechar">×</button></div>`; el.hidden = false;
+  }
+}
+window.__verificarAnuncioRec = verificarAnuncioRecrutamento;
 function atualizarDestaqueRecrutamento() {
-  const b = document.querySelector('#barra [data-b="estoque"]'); if (!b) return;
+  const b = document.querySelector('#barra [data-b="construir"]'); if (!b) return; // 'construir' é o botão rotulado Gestão (o data-b 'estoque' é o Construir)
   const on = PARTIDA_NORMAL && !tutorialLima.estado().ativo && campanhaDisponivel();
   if (b.classList.contains('rec-disponivel') !== on) b.classList.toggle('rec-disponivel', on);
 }
@@ -1383,7 +1398,7 @@ function animar() {
   tQuadroAnterior = agora;
   const dtSim = fluxoTeste.avancar(dt); // [3.14] relógio e simulação avançam o MESMO passo (dt ≤ 50 ms × velocidade 1×/2×)
   hudStatus.quadro(); // [correção 18/12] ponteiro do relógio lê o tempo de simulação deste mesmo quadro
-  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); autoAbrirTurno(); atualizarDestaqueRecrutamento(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); window.__metasAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); autoAbrirTurno(); atualizarDestaqueRecrutamento(); verificarAnuncioRecrutamento(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); window.__metasAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();

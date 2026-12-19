@@ -93,3 +93,11 @@
 #setorInfo .si-bonus b{color:#9fe3a1}
 #setorInfo .si-estado.on{color:#9fe3a1;font-weight:700}
 #setorInfo .si-estado.off{opacity:.8}
+
+/* [19/12] D-709: anúncio de campanha concluída */
+#anuncioRecrutamento{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:9;display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100vw - 24px));padding:8px 12px;color:var(--tx);background:rgba(24,32,46,.97);border:1px solid #ffd44d;border-radius:12px;font:12px/1.35 system-ui,sans-serif;box-shadow:0 0 12px rgba(255,212,77,.35)}
+#anuncioRecrutamento[hidden]{display:none}
+#anuncioRecrutamento span{flex:1}
+#anuncioRecrutamento div{display:flex;gap:6px}
+#anuncioRecrutamento button{min-height:36px;padding:4px 10px;font:600 12px system-ui,sans-serif;color:#201400;background:var(--ac);border:1px solid var(--ac);border-radius:8px}
+#anuncioRecrutamento button[data-a=fechar]{color:var(--tx);background:rgba(45,60,84,.95);border-color:var(--borda)}
