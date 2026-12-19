@@ -3614,6 +3614,7 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-690 | 18/12/2026 | **Setoristas:** corrigida a falha que impedia designar vendedor ao setor (o painel era redesenhado a cada 0,25 s e fechava a lista). O setorista passa a reconhecer e priorizar o próprio setor (inclui os tiles de acesso aos móveis). Nenhum valor de bônus novo. | 4 | Decisão do responsável (correções de 18/12/2026). |
 | D-691 | 18/12/2026 | **Chapinhas nas prateleiras de portáteis variados:** a chapinha entra no mesmo expositor de cafeteiras, aspiradores e celulares, com modelo próprio (provisório) e descrição atualizada. | 4 | Decisão do responsável (correções de 18/12/2026). |
 | D-692 | 19/12/2026 | **Ímã entre pisos nos dois sentidos:** zoom-out máximo no térreo leva ao superior em zoom-in máximo (2,2×); zoom-in máximo no superior leva ao térreo em zoom-out máximo. Em ambos o fade de pavimento existente é usado e o zoom é atraído suavemente (≈0,45 s); durante a transição e até o fim do mesmo gesto não há nova troca. Complementa D-683. | 4 | Decisão do responsável (19/12/2026). |
+| D-693 | 19/12/2026 | **Zoom de aproximação do superior ampliado:** o limite de zoom in do andar superior antes do ímã ao térreo sobe de 2,2× para 3,6× (valor TESTE), para ver os funcionários de perto. Ímã e fade de D-692 mantidos, agora nesse limite. | 4 | Decisão do responsável (19/12/2026). |
 
 ---
 
