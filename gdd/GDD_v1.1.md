@@ -3613,6 +3613,7 @@ Histórico oficial do projeto. Linhas antigas não são apagadas. Decisões D-00
 | D-689 | 18/12/2026 | **Tutorial ensina setores primeiro:** o Sr. Lima ensina abrir o painel Setores e criar um setor (sistema existente) antes de qualquer outro móvel ser construído; o balão fica à direita da coluna Setores/Pavimentos para nunca cobrir os botões do passo. | 4 | Decisão do responsável (correções de 18/12/2026). |
 | D-690 | 18/12/2026 | **Setoristas:** corrigida a falha que impedia designar vendedor ao setor (o painel era redesenhado a cada 0,25 s e fechava a lista). O setorista passa a reconhecer e priorizar o próprio setor (inclui os tiles de acesso aos móveis). Nenhum valor de bônus novo. | 4 | Decisão do responsável (correções de 18/12/2026). |
 | D-691 | 18/12/2026 | **Chapinhas nas prateleiras de portáteis variados:** a chapinha entra no mesmo expositor de cafeteiras, aspiradores e celulares, com modelo próprio (provisório) e descrição atualizada. | 4 | Decisão do responsável (correções de 18/12/2026). |
+| D-692 | 19/12/2026 | **Ímã entre pisos nos dois sentidos:** zoom-out máximo no térreo leva ao superior em zoom-in máximo (2,2×); zoom-in máximo no superior leva ao térreo em zoom-out máximo. Em ambos o fade de pavimento existente é usado e o zoom é atraído suavemente (≈0,45 s); durante a transição e até o fim do mesmo gesto não há nova troca. Complementa D-683. | 4 | Decisão do responsável (19/12/2026). |
 
 ---
 
