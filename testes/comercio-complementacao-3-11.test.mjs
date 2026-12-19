@@ -112,7 +112,7 @@ test('multi-produto: prateleira de portáteis aceita cafeteira e aspirador; D-12
   assert.equal(c.comercial('x'), false); assert.equal(c.comercial('p1'), true); assert.equal(c.comercial('s1'), true);
   assert.equal(c.definirProdutosExpositor('p1', ['cafeteira', 'aspirador']).ok, true); // [3.14] a prateleira variada aceita mais tipos (celular, chapinha); aqui só os dois originais
   c.abrirDia();
-  assert.equal(reporTudo(c), 6 + 4 + 3); // 6 cafeteiras + 4 aspiradores + 3 sofás
+  assert.equal(reporTudo(c), 6 + 4); // 6 cafeteiras + 4 aspiradores (prateleira = reposição física); os 3 sofás do mostruário já nascem expostos sem tarefa (correção 18/12)
   const p = c.painel('p1');
   assert.deepEqual(p.produtos.sort(), ['aspirador', 'cafeteira']);
   assert.equal(p.expostas, 10); assert.equal(c.painel('s1').expostas, 3);
@@ -225,8 +225,8 @@ test('D-654: reservas acima da nova capacidade permanecem e bloqueiam reposiçã
   assert.equal(c.proximaTarefa(), null);
   assert.equal(total(c, oid('inaugural', 'sofa')), 3);
   assert.equal(c.pagar('r1', 'pp1').ok, true); assert.equal(c.pagar('r2', 'pp2').ok, true);
-  assert.equal(c.painel('a').expostas, 0); assert.equal(total(c, oid('inaugural', 'sofa')), 1);
-  assert.equal(c.proximaTarefa().quantidade, 1);
+  assert.equal(total(c, oid('inaugural', 'sofa')), 1); // [correção 18/12] mostruário: a unidade restante se expõe sozinha (sem tarefa física)
+  assert.equal(c.painel('a').expostas, 1); assert.equal(c.proximaTarefa(), null);
 });
 
 test('D-654: rebaixar expositor com unidade incompatível devolve a oferta de raridade maior (reservadas ficam)', () => {

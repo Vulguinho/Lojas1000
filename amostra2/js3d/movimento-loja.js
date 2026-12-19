@@ -18,6 +18,7 @@ export function criarMovimentoLoja({ loja, config = MOVIMENTO_LOJA, rng = Math.r
   function andavel(pav, x, y, o) {
     if (!loja.andavelEstatico(pav, x, y, o)) return false;
     if (loja.refeitorio?.(pav, x, y)) return !operadora(o) && !o?.clienteId;
+    if (o?.funcao === 'vendedor' && loja.liberadaVendedor?.(pav, x, y)) return true; // [correção 18/12] vendedor entra no estoque pela porta
     return !config.bloquearAreasProibidas || !loja.emAreaProibida(pav, x, y);
   }
   const aleatorio = (a, b) => a + rng() * (b - a);

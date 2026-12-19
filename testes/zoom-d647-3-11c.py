@@ -73,13 +73,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
             # 4) pinça real: do mínimo ao máximo (passa pela troca magnética) e de volta
             p.evaluate('__definirZoom(0)'); frames(30); ok(estado()['piso'] == 'superior', 'começa no superior')
             pinca(60, min(w * 0.9, 900), passos=60)
-            e = estado(); ok(e['z'] > ANTES_MAX and e['z'] <= MAXN + 1e-6 and e['piso'] == 'superior' and e['sup'], f'[3.14] pinça de abertura aproxima no mesmo andar (sem descer) e passa do zoom antigo {e}')
+            e = estado(); ok(e['z'] >= 2.19 and e['z'] <= MAXN + 1e-6 and e['piso'] == 'terreo' and e['ter'], f'[18/12 D-683] pinça de abertura no superior vai até o limite (2,2×) e só então desce ao térreo {e}')
             maximo_pinca = e['z']; foto('pinca-aproximada')
             pinca(min(w * 0.9, 900), 40, passos=80)
-            e = estado(); ok(e['piso'] == 'superior' and e['sup'] and e['z'] < 1.3, f'pinça de fechamento mantém o superior {e}')
+            e = estado(); ok(e['piso'] == 'terreo' and e['ter'], f'[18/12] pinça de fechamento no térreo não volta sozinha ao superior {e}')
             # 5) faixa de transição: depois de soltar, nunca descansa no meio (D-461)
             for pav, z0 in (('superior', 0), ('terreo', 99)):   # [3.14] D-671: não existe mais faixa de transição por zoom; o andar só muda pelos botões
-                for z in (1.1, 1.2, 2.05, 2.15, 2.5):
+                for z in ((1.1, 1.2, 2.05, 2.15) if pav == 'superior' else (1.1, 1.2, 2.05, 2.15, 2.5)):  # [18/12] superior vai só até o limite de 2,2×
                     p.evaluate(f'__definirZoom({z0})'); frames(5); p.evaluate(f'__definirZoom({z},"{pav}")'); p.evaluate('__iniciarGestoPinca()'); p.evaluate('__pinca(1.01)'); p.evaluate('__finalizarGestoPinca()'); frames(40)
                     e = estado(); ok(e['piso'] == pav and 0 < e['z'] - z < 0.05 * z, f'[3.14] zoom livre em {pav}/{z}: {e}')
             # 6) pavimento superior no seu zoom máximo (1,85) e térreo no mínimo do térreo (1,25)

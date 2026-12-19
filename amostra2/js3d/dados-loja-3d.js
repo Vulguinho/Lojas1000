@@ -127,6 +127,8 @@ export function lerDadosLoja() {
   const areasProibidasTerreo = [
     { id: 'frente-entrada', x: M.entrada.x, y: M.entrada.y, w: M.entrada.w, h: M.entrada.h },
   ];
+  // [correção 18/12] coluna da porta do estoque: proibida para construir/ficar parado, mas VENDEDORES podem entrar para pegar caixas (reposição física)
+  const areasLiberadasVendedorSuperior = [{ id: 'estoque-porta', x: M.estoque.porta.x, y: M.estoque.y, w: 1, h: M.estoque.h }];
   const areasProibidasSuperior = [
     { id: 'estoque-interior', x: M.estoque.x, y: M.estoque.y, w: M.estoque.w, h: M.estoque.h },
     { id: 'caixa', ...caixa },
@@ -135,7 +137,10 @@ export function lerDadosLoja() {
   // Paredes externas ficam entre células. Reserve a face interna da divisória
   // do refeitório exceto na porta, mantendo toda a passagem pública em x=0.
   const bloqueiosNavegacaoSuperior = [
-    M.estoque, caixa, ...fila,
+    // [correção 3.14] o estoque é um cômodo: a coluna da porta fica livre para o vendedor ENTRAR (as laterais seguem bloqueadas)
+    { x: M.estoque.x, y: M.estoque.y, w: M.estoque.porta.x - M.estoque.x, h: M.estoque.h },
+    { x: M.estoque.porta.x + 1, y: M.estoque.y, w: M.estoque.x + M.estoque.w - M.estoque.porta.x - 1, h: M.estoque.h },
+    caixa, ...fila,
     { x: -1, y: 0, w: 1, h: R.porta.y },
     { x: -1, y: R.porta.y + 1, w: 1, h: R.h - R.porta.y - 1 },
     { x: R.x, y: R.h, w: R.w, h: pisoSuperior.h - R.h },
@@ -162,6 +167,7 @@ export function lerDadosLoja() {
       refeitorioMoveis,
       paredes: paredesSuperior,
       areasProibidas: areasProibidasSuperior,
+      areasLiberadasVendedor: areasLiberadasVendedorSuperior,
       bloqueiosNavegacao: bloqueiosNavegacaoSuperior,
     },
   };

@@ -4,12 +4,12 @@ export const rngDiaTeste=semente=>()=>{semente=(Math.imul(1664525,semente)+10139
 // D-517: relógio TESTE; eventos adiados NÃO representam fila externa D-444.
 export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,config=C,
  iniciarOperacao=()=>{},encerrarOperacao=()=>{},clientesRestantes=()=>0,
- consolidar=()=>({}),aoVoltar=()=>{},aoAbrirLoja=()=>{},janela=JPADRAO}){
+ consolidar=()=>({}),aoVoltar=()=>{},aoAbrirLoja=()=>{},janela=JPADRAO,forcarSaidas=()=>0,gracaFinalSeg=6}){
  const J=janela;
  let estado='inativo',tempo=0,agenda=[],indice=0,pendentes=[],registros=[];
  let ultimaConfig=null,anterior=null,proximaTentativa=0,admissoesEncerradas=false,seq=0;
- let dadosInicio=null,fechamento=null,vel=1,anunciou=false,plano=null,monitor=null;
- const novoMonitor=()=>({bloqueios:{entrada:0,lotacao:0,circulacao:0},atrasoTotal:0,atrasoMax:0,picoAdiados:0,picoSimultaneos:0,porMotivo:{}});
+ let dadosInicio=null,fechamento=null,vel=1,anunciou=false,plano=null,monitor=null,esperaFinal=0;
+ const novoMonitor=()=>({saidasForcadas:0,bloqueios:{entrada:0,lotacao:0,circulacao:0},atrasoTotal:0,atrasoMax:0,picoAdiados:0,picoSimultaneos:0,porMotivo:{}});
  const classificar=m=>/entrada/i.test(m??'')?'entrada':/limite|lota/i.test(m??'')?'lotacao':'circulacao'; // [3.14] entrada ocupada · loja cheia · demais (circulação/rota)
  const podeIniciar=()=>estado==='inativo'||estado==='organizando';
  const podeVoltar=()=>estado==='organizando';
@@ -44,12 +44,19 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
  function verificarSaidas(){
   if(estado==='encerrando'&&tempo>=J.duracao-1e-7&&clientesRestantes()===0)estado='pronto_finalizar';
  }
+ // [correção 18/12] rede de segurança: zerado o relógio, a loja DEVE estar vazia. Se algum cliente ainda não saiu depois de `gracaFinalSeg`, é retirado
+ // (conta em monitor.saidasForcadas para a causa ser investigada; não é o caminho normal: a saída física segue sendo a regra).
+ function garantirLojaVazia(dt){
+  if(estado!=='encerrando'||tempo<J.duracao-1e-7||clientesRestantes()===0){esperaFinal=0;return;}
+  if((esperaFinal+=dt)<gracaFinalSeg)return;
+  esperaFinal=0;const n=forcarSaidas();if(monitor)monitor.saidasForcadas+=n||0;verificarSaidas();
+ }
  function avancar(dtReal){
   if(!Number.isFinite(dtReal)||dtReal<0)throw Error('Delta de tempo inválido');
   if(estado==='pausado')return 0;
   if(estado==='encerrando'){ // [3.13] o relógio segue até 270 s; o turno só fecha com a loja vazia
    tempo=Math.min(J.duracao,tempo+dtReal*vel);if(J.duracao-tempo<1e-7)tempo=J.duracao;
-   verificarSaidas();return dtReal*vel; // a simulação segue mesmo com o relógio em 270 s (clientes ainda saindo)
+   verificarSaidas();garantirLojaVazia(dtReal*vel);return dtReal*vel; // a simulação segue mesmo com o relógio em 270 s (clientes ainda saindo)
   }
   if(estado!=='executando')return dtReal;
   const dtSim=Math.min(dtReal*vel,J.duracao-tempo);
@@ -83,7 +90,7 @@ export function criarCenarioFluxoTeste({emitir,autoLegado,definirAutoLegado,conf
  });
  function alternarPausa(){if(estado==='executando')estado='pausado';else if(estado==='pausado')estado='executando';}
  function alternarVelocidade(){if(estado==='executando'||estado==='pausado'||estado==='encerrando')vel=vel===1?2:1;return vel;}
- return {alternarVelocidade,velocidade:()=>vel,iniciar,avancar,finalizar,verificarSaidas,podeIniciar,podeVoltar,alternarPausa,
+ return {tempoAtual:()=>estado==='inativo'||estado==='organizando'?null:{tempo,duracao:J.duracao},alternarVelocidade,velocidade:()=>vel,iniciar,avancar,finalizar,verificarSaidas,podeIniciar,podeVoltar,alternarPausa,
   pausado:()=>estado==='pausado',voltarAoLegado,resumo,selecionado:()=>estado!=='inativo',
   agenda:()=>agenda.map(e=>({...e})),registros:()=>registros.map(e=>({...e}))};
 }

@@ -7,14 +7,14 @@ export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoA
   const ponto = document.createElement('i'); ponto.className = 'st-ponto'; ponto.hidden = true; btn.appendChild(ponto);
   const painel = document.createElement('div'); painel.id = 'setores3d'; painel.hidden = true; painel.setAttribute('role', 'dialog'); painel.setAttribute('aria-label', 'Setores');
   raiz.append(btn, painel);
-  let aberto = false, demarcando = null, cantoA = null, area = null, msg = '';
+  let aberto = false, demarcando = null, cantoA = null, area = null, msg = '', ultimoHtml = '';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function validar() { if (!demarcando || !area) return { ok: false }; return setores.validarArea(demarcando.dep, demarcando.pav, area); }
   function areaDe(a, b) { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1 }; }
   function desenhar() {
     const sug = setores.sugestoes(); ponto.hidden = !sug.length;
-    if (!aberto) { painel.hidden = true; return; }
+    if (!aberto) { painel.hidden = true; ultimoHtml = ''; return; }
     painel.hidden = false;
     let h = '<header><strong>Setores</strong><button type="button" data-a="fechar" aria-label="Fechar">×</button></header>';
     if (demarcando) {
@@ -35,7 +35,11 @@ export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoA
       }
     }
     if (msg) h += `<p class="st-msg">${esc(msg)}</p>`;
-    painel.innerHTML = h;
+    // [correção 18/12] a HUD chama atualizar() a cada 0,25 s: reescrever o painel fechava o <select> aberto e apagava o toque, e a escolha
+    // do setorista ficava impossível. Só reescreve se o conteúdo mudou e nunca enquanto um campo do painel está em foco/aberto.
+    if (h === ultimoHtml) return;
+    if (painel.contains(document.activeElement) && document.activeElement?.tagName === 'SELECT') return;
+    ultimoHtml = h; painel.innerHTML = h;
   }
   const atualizar = () => desenhar();
   function abrir() { aberto = true; desenhar(); } function fechar() { aberto = false; cancelarDemarcacao(); desenhar(); }
@@ -58,7 +62,7 @@ export function criarSetoresUI({ setores, setores3d, raiz, pegarTile, pavimentoA
     const s = e.target.closest('select[data-a=setorista]'); if (!s) return;
     for (const v of vendedores()) if (setores.setoristasDe(s.dataset.s).includes(v.id) && v.id !== s.value) setores.designar(v.id, null);
     if (s.value) setores.designar(s.value, s.dataset.s);
-    aoMudar(null); desenhar();
+    aoMudar(null); ultimoHtml = ''; s.blur(); desenhar();
   });
   // toque no piso durante a demarcação (o chamador entrega o toque só quando não foi arrasto)
   function toque(cx, cy) {

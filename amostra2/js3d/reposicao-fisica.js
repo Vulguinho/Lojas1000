@@ -10,7 +10,7 @@
 // [3.14] Fluxo físico completo (GDD D-486/D-398): o vendedor vai ATÉ A PORTA DO ESTOQUE (pavimento superior), pega uma caixa
 // (`pegarSeg`, carrega até `unidadesPorViagem` unidades) e só então leva ao expositor. Sem `estoque` configurado, mantém o
 // comportamento anterior (ida direta). Valores de TESTE; nada muda no estoque até `concluirReposicao`.
-const PAD = { duracaoSeg: 2, intervaloTentativaSeg: 1, maxIdaSeg: 45, bloqueioExpositorSeg: 5, maxTarefasPorTentativa: 6, pegarSeg: 1.5, unidadesPorViagem: 3 }; // TESTE
+const PAD = { duracaoSeg: 2, intervaloTentativaSeg: 1, maxIdaSeg: 45, bloqueioExpositorSeg: 5, maxTarefasPorTentativa: 6, pegarSeg: 4, unidadesPorViagem: 3 }; // TESTE (pegarSeg = 4 s de simulação DENTRO do estoque, pedido 18/12)
 // Estruturas que geram posto de trabalho. Passe em criarPostosTrabalho({tabela}) para os expositores novos terem acesso/reposição/clientes
 // (a tabela padrão de dados/rotinas-trabalho.js só conhece setor_tv, prateleira_portateis, sofa, cama, lavadora e setor_refrigerador).
 export const POSTOS_COMPLEMENTO_3_11 = { expositor_celulares: 'portatil', expositor_ar: 'geral', expositor_chapinhas: 'portatil', expositor_notebooks: 'portatil', expositor_caixas_som: 'portatil' }; // [3.14] novos expositores de portáteis

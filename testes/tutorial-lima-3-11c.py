@@ -72,7 +72,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(raiz))
         checar(e("document.querySelector('#tutorialLima .tl-texto').offsetParent === null"), 'recolher')
         p.locator('#tutorialLima [data-tl=recolher]').tap()
         # passo bravo
-        e("__tut.flags.estoque = true; __tut.flags.expositores = true; __tut.tut.atualizar()")
+        e("__tut.flags.estoque = true; __tut.flags['setores-abrir'] = true; __tut.flags['setores-criar'] = true; __tut.flags.expositores = true; __tut.tut.atualizar()")
         checar(e('__tut.tut.estado().passoId') == 'abastecer' and e("!!document.querySelector('#tutorialLima .tl-bravo')"), 'passo bravo')
         # pular
         p.locator('#tutorialLima [data-tl=pular]').tap(); p.locator('#tutorialLima [data-tl=pular]').tap()  # D-657: sair pede confirmação (2 toques)
@@ -81,7 +81,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(raiz))
         checar(e('__tut.tut.atualizar()') is None and e('__tut.tut.iniciar()') is False, 'não reinicia após pular')
         checar(e('__tut.tut.reiniciar()') is True and e('__tut.tut.estado().indice') == 0, 'reiniciar')
         # concluir tudo por condições
-        e("for (const k of Object.keys(__tut.flags)) {}; ['equipe','contratar-menu','contratar-campanha','contrato','estoque','expositores','abastecer','sem-prateleira','contratos-pagos','primeiro-expediente'].forEach(k => __tut.flags[k] = true); __tut.tut.avancar(); __tut.tut.atualizar(); __tut.tut.avancar(); __tut.tut.atualizar()")
+        e("for (const k of Object.keys(__tut.flags)) {}; ['equipe','contratar-menu','contratar-campanha','contrato','estoque','setores-abrir','setores-criar','expositores','abastecer','sem-prateleira','contratos-pagos','primeiro-expediente'].forEach(k => __tut.flags[k] = true); for (let i = 0; i < 6; i++) { __tut.tut.avancar(); __tut.tut.atualizar(); }")
         checar(e('__tut.fim()?.pulado') is False and e('__tut.tut.estado().finalizado') is True, 'conclui todos os passos')
         checar(not erros, f'erros de página: {erros}')
         print(f'{w}x{h}: ok' if not falhas else f'{w}x{h}: com falhas'); p.close()

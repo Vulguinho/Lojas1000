@@ -9,8 +9,11 @@ export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbr
   el.innerHTML = `${iconeComFallback(urlKit15('icones', 'calendario'), '', 'hs-ico hs-ico-x')}<button type="button" class="hs-dia" aria-label="Abrir expediente"></button>
     ${iconeComFallback(urlKit15('icones', 'caixa'), '', 'hs-ico hs-ico-x')}<span class="hs-saldo" aria-label="Saldo"></span><span class="hs-equipe" aria-label="Vendedores ativos">${iconeComFallback(urlKit15('icones', 'funcionarios'), '👤', 'hs-ico')}<span class="hs-n"></span></span>
     <button type="button" class="hs-principal"></button>
-    <span class="hs-tempo" role="progressbar" aria-label="Tempo do expediente" aria-valuemin="0" aria-valuemax="100"><i></i></span>
-    <span class="hs-tempoctl" hidden><button type="button" class="hs-pausa" aria-label="Pausar"></button><span class="hs-relogio" aria-label="Tempo do turno">${iconeComFallback(urlKit15('icones', 'relogio'), '⏱', 'hs-ico')}<span class="hs-t"></span></span><button type="button" class="hs-vel" aria-label="Acelerar 2 vezes" aria-pressed="false">&raquo;</button></span>
+    <span class="hs-tempoctl" hidden>
+      <span class="hs-tempo hs-analogico" role="progressbar" aria-label="Tempo do expediente" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="hs-fill"></i><i class="hs-ponteiro"></i><i class="hs-centro"></i></span>
+      <span class="hs-t" aria-live="off"></span>
+      <span class="hs-botoes"><button type="button" class="hs-pausa" aria-label="Pausar"></button><button type="button" class="hs-vel" aria-label="Acelerar 2 vezes" aria-pressed="false">&raquo;</button></span>
+    </span>
     <span class="hs-msg" role="status" aria-live="polite"></span>`;
   raiz.appendChild(el);
   const q = s => el.querySelector(s), btn = q('.hs-principal');
@@ -32,20 +35,27 @@ export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbr
     else { texto = e.fase === 'encerrando' ? 'Encerrando…' : 'Encerrar dia'; acao = 'encerrar'; desab = true; }
     set(btn, texto); btn.disabled = desab; acaoAtual = acao;
     btn.classList.toggle('hs-alerta', acao === 'contratos');
-    const t = q('.hs-tempo'), aberto = e.fase !== 'fechado';
-    t.hidden = !aberto;
-    if (aberto) { const p = e.duracaoSeg > 0 ? Math.min(100, Math.max(0, Math.round(e.tempoSeg / e.duracaoSeg * 100))) : 0; t.firstElementChild.style.width = p + '%'; t.setAttribute('aria-valuenow', String(p)); }
+    const aberto = e.fase !== 'fechado';
     el.dataset.fase = e.fase;
     // [3.13] relógio do turno: tempo restante + fase; pausa (⏸/▶) e aceleração 2× (»)
     const ctl = q('.hs-tempoctl'); ctl.hidden = !aberto;
     if (aberto) {
       const rest = Math.max(0, Math.ceil(e.duracaoSeg - e.tempoSeg)), nomes = { preparacao: 'Preparação', aberta: 'Loja aberta', encerramento: 'Encerramento' };
-      set(q('.hs-t'), `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')} · ${nomes[e.faseTurno] || ''}`);
+      set(q('.hs-t'), `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')} · ${nomes[e.faseTurno] || ''}`); relogio(e.tempoSeg, e.duracaoSeg);
       set(q('.hs-pausa'), e.pausado ? '▶' : '⏸'); q('.hs-pausa').setAttribute('aria-label', e.pausado ? 'Retomar' : 'Pausar');
       q('.hs-pausa').disabled = e.fase !== 'aberto';
       const v = q('.hs-vel'); v.classList.toggle('on', e.velocidade > 1); v.setAttribute('aria-pressed', e.velocidade > 1 ? 'true' : 'false'); v.disabled = e.fase === 'pronto_para_encerrar';
     }
   }
+  // [correção 18/12] relógio ANALÓGICO: o ponteiro parte das 12 h e dá UMA volta no turno (270 s de simulação); a fatia percorrida fica vermelha.
+  // Lê o tempo de simulação a cada quadro (quadro()), então acompanha 2× e para na pausa sem depender do ciclo de 0,25 s da barra.
+  let grauAnterior = -1;
+  function relogio(tempo, duracao) {
+    const f = duracao > 0 ? Math.min(1, Math.max(0, tempo / duracao)) : 0, grau = Math.round(f * 3600) / 10;
+    if (grau === grauAnterior) return; grauAnterior = grau;
+    const d = q('.hs-tempo'); d.style.setProperty('--grau', grau + 'deg'); d.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+  }
+  function quadro() { const r = expediente.tempo?.(); if (r) relogio(r.tempoSeg, r.duracaoSeg); }
   el.addEventListener('click', ev => {
     if (ev.target.closest('.hs-pausa')) { expediente.alternarPausa(); atualizar(); return; }
     if (ev.target.closest('.hs-vel')) { expediente.alternarVelocidade(); atualizar(); return; }
@@ -59,5 +69,5 @@ export function criarHudStatus({ raiz, expediente, economia, recrutamento, aoAbr
   });
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel']) el.addEventListener(ev, e => e.stopPropagation());
   atualizar();
-  return { atualizar, avisar: msg };
+  return { atualizar, quadro, avisar: msg };
 }

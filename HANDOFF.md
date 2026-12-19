@@ -1,5 +1,8 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Rodada de correções (continuar daqui)
+Branch `feat/kit17-pisos-condensadora`; ler STATUS.md (mesma data). GDD D-683..D-691. Pontos de código: `3d.html` (`autoAbrirTurno`, `limiteSuperiorPorZoom`, passos de tutorial `setores-*`, `forcarSaidas`), `js3d/hud-status.js` (relógio analógico), `js3d/cenario-fluxo-teste.js` (`garantirLojaVazia`, `tempoAtual`), `js3d/comercio.js` (`reporMostruario`), `js3d/setores-ui.js` (`ultimoHtml`), `js3d/reposicao-fisica.js`. Testes: `testes/correcoes-18-12.py`; Playwright precisa de `touch favicon.ico` (não commitar). Em testes antigos o turno só abre sozinho com `?autoabrir`.
+
 ## 18/12/2026 — Kit 17 (continuar daqui)
 Branch `feat/kit17-pisos-condensadora` (a partir de `feat/integracao-kits-3d`). Ver STATUS.md. Arquivos: `js3d/pisos-kit17.js`, ganchos em `cena-loja-3d.js` (retangulosPiso/caixasPisoAntigas/ambientesVizinhos/paredesTerreo, `userData.parede`), `setores-3d.js` (`semPlataforma`, `aoSincronizar`, `recriar`) e wiring em `3d.html` (`__pisosKit17Ref`). Quantidades/posições das condensadoras são exemplo: ajustar em `posicoesNoSegmento`.
 

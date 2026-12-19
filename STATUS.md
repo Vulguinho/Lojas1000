@@ -1,5 +1,15 @@
 # STATUS.md — Estado atual do projeto (dinâmico)
 
+## 18/12/2026 — Rodada de correções (turno automático, relógio, câmera, estoque, setores, UI) (Claude)
+**Branch:** `feat/kit17-pisos-condensadora`. GDD: D-683..D-691 (`gdd/GDD_v1.1.md`, branch `gdd/d-646-horizontal`). Teste novo: `testes/correcoes-18-12.py`.
+- **Estoque:** chapinha no expositor de portáteis variados (modelo procedural provisório); vendedor entra no estoque (porta livre em `bloqueiosNavegacaoSuperior`), fica 4 s de simulação (`pegarSeg`) e sai com a caixa; mostruário (`exposicaoDireta`) é reposto sozinho por `comercio.reporMostruario()` — sem tarefa física; some só na última venda.
+- **Setores/tutorial:** passos `setores-abrir` e `setores-criar` antes de `expositores` (13 passos); causa da falha do setorista: `setores-ui.js` redesenhava o painel a cada 0,25 s e fechava o `<select>` (agora só redesenha se o HTML mudar e sem foco); setorista prioriza o setor (área +1 tile).
+- **Turno:** abre sozinho (`autoAbrirTurno`, só em partida normal; `?semtutorial&autoabrir` nos testes), fecha sozinho; contingência `garantirLojaVazia` força saída se restarem clientes 6 s após os 270 s. Medido: clientes saem por volta de 241 s sem a contingência.
+- **Relógio analógico:** `hud-status.js` (`.hs-analogico`, `--grau`), ponteiro atualizado por quadro (`hudStatus.quadro()`); pausa abaixo, » à direita.
+- **Câmera:** 1 dedo não gira (nem mouse); só torção de 2 dedos; superior usa o zoom até 2,2× e só nesse limite desce ao térreo (`limiteSuperiorPorZoom`).
+- **UI:** balão do Sr. Lima deslocado para fora da coluna Setores/Pavimentos (`tutorial3d.css`).
+- Testes atualizados: `bloco1-3-14.py` (limite do superior), `equipe-inicial-3-11c.test.mjs` (13 passos), 3 testes de mostruário. Pendente: validar no celular; `ondas-2-8` e `grupos-3-8` já falhavam antes.
+
 ## 18/12/2026 — Kit 17: pisos e condensadora externa (Issue #33) (Claude)
 - Importada a pasta `assets/models/estrutura_visual/` (branch `art/kit17-pisos-condensadora`, commit `b3c7a6c`); GLBs copiados para `amostra2/modelos/estrutura_visual/`.
 - Novo `js3d/pisos-kit17.js` (só visual): piso branco 1×1 em todo o piso/laje, piso cinza nas células dos setores (sem sobrepor o branco: nada de z-fighting), condensadoras nas paredes externas.

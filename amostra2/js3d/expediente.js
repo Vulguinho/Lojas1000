@@ -49,6 +49,8 @@ export function criarExpediente({ fluxo, comercio, recrutamento = () => null, cl
   // [3.13] controles do relógio do turno (pausa e 2×) e fechamento automático aos 270 s
   const alternarPausa = () => { if (fase() === 'aberto') fluxo.alternarPausa(); return estado().pausado; };
   const alternarVelocidade = () => fluxo.alternarVelocidade ? fluxo.alternarVelocidade() : 1;
-  const api = { estado, abrir, encerrar, alternarPausa, alternarVelocidade, autoAtivo: true, autoEncerrar: () => api.autoAtivo && fase() === 'pronto_para_encerrar' ? encerrar() : null };
+  // leitura leve (por quadro) para o relógio analógico: sem montar o estado completo do expediente
+  const tempo = () => { const r = fluxo.tempoAtual?.(); return r ? { tempoSeg: r.tempo, duracaoSeg: r.duracao } : null; };
+  const api = { tempo, estado, abrir, encerrar, alternarPausa, alternarVelocidade, autoAtivo: true, autoEncerrar: () => api.autoAtivo && fase() === 'pronto_para_encerrar' ? encerrar() : null };
   return api;
 }

@@ -339,7 +339,7 @@ const estamina = criarEstamina({ aoRestaurar: o => efeitos.estamina(posDe(o)), f
   emojiOcupado: id => func3d.falaDe(id), ocultarEmoji: id => func3d.balao(id, null) });
 const refeitorioRotina = criarRefeitorio({ loja: funcLoja, movimento: movLoja, refeitorio: dados.superior.refeitorio, moveis: dados.superior.refeitorioMoveis, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), estamina, esperando: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente)), criticos: o => clientes.ocupantesRef().some(c => c.pavimento === o.pavimento && ['aguardando_atendimento', 'ultima_tentativa', 'aguardando_abordagem', 'procurando_vendedor'].includes(c.estadoCliente) && (rotinaCli.indicador(c)?.fracao ?? 1) <= estamina.config.clienteCritico) });
 const reposicao = criarReposicao({ aoRepor: (o, t, posto) => efeitos.reposicao(posDeObjeto(posto?.objetoId) ?? posDe(o)), fatorSetorista, loja: funcLoja, movimento: movLoja, postos, comercio, vendedores: () => funcLoja.ocupantesRef().filter(o => o.funcao === 'vendedor'), balao: (id, s) => func3d.balao(id, s), config: COMERCIO_TESTE, apto: o => estamina.aptoAtender(o),
-  estoque: { pavimento: 'superior', acessos: [0, -1, 1].map(d => ({ x: dados.superior.estoque.porta.x + d, y: dados.superior.estoque.y + dados.superior.estoque.h })) } }); // [3.10] [3.14: busca a caixa na porta do estoque]
+  estoque: { pavimento: 'superior', acessos: Array.from({ length: dados.superior.estoque.h }, (_, i) => ({ x: dados.superior.estoque.porta.x, y: dados.superior.estoque.y + dados.superior.estoque.h - 1 - i })) } }); // dentro do estoque (coluna da porta), da porta para o fundo // [3.10] [3.14: busca a caixa na porta do estoque]
 const rotinas = criarRotinas({ loja: funcLoja, movimento: movLoja, postos, tilesExtras: () => rotinaCli.tilesEsperando(), espontaneas, refeitorio: refeitorioRotina, reposicao, setores });
 const rotinaCli = criarRotinaClientes({ clientes, comercio, aoPagar:(pagamento, compra) => { const r = compra?.comercial ? comercio.pagar(pagamento.clienteId, pagamento.id) : economia.registrarPagamento(pagamento, compra); if (r?.ok !== false && !r?.duplicado) efeitoVenda(pagamento, compra, r); return r; }, aoAtendimentoConcluido: (id, ok, grupo, clienteId) => { estamina.registrarAtendimento(id, ok, grupo); efeitoAtendimento(id, ok, clienteId); }, aoAtendimentoIniciado: id => estamina.iniciarAtendimento(id), modificadorVenda: id => estamina.modificadorVenda(id), aptoAtender: v => estamina.aptoAtender(v) && !refeitorioRotina.descansando(v.contratadoId), podeNegociar: v => estamina.podeNegociar(v), bonusCaixas: operadorasFixas.bonus, postosCaixa: operadorasFixas.postos, movimento: movCli, base: funcLoja, postos, tilesVendedores: rotinas.tilesReservados, vendedores: funcLoja.ocupantesRef, distancia: rotinas.distancia, movVendedores: movLoja });
 const fluxoTesteBase = criarCenarioFluxoTeste({
@@ -358,6 +358,7 @@ const fluxoTesteBase = criarCenarioFluxoTeste({
       pagamentos:rotinaCli.caixas?.pagamentos().filter(p=>!inicio.pagamentos.includes(p.id))??[],
       encerramentos:rotinaCli.encerramentos(),pendencias:['Calendário oficial','Sistema de reputação','D-443','Fila externa']};
   },
+  forcarSaidas:()=>{ let n=0; for(const c of [...clientes.ocupantesRef()]){ rotinaCli.caixas?.retirarCliente(c.clienteId); clientes.remover(c.contratadoId); n++; } return n; },
   aoVoltar:()=>rotinaCli.liberarTurnoTeste(),
   aoAbrirLoja:()=>{ hudStatus?.avisar('LOJA ABERTA', 3200); },
   emitir:()=>rotinaCli.chamar(),autoLegado:rotinaCli.automatico,definirAutoLegado:rotinaCli.definirAutomatico
@@ -796,6 +797,7 @@ criarGestos2(renderer.domElement, {
     if (cameraEmControleDaConstrucao()) { pincaNaInspecao(fatorZoom); return; }
     zoomMag.processarPinca(fatorZoom);
     camEstado.zoom = zoomMag.zoom;
+    limiteSuperiorPorZoom(fatorZoom > 1);
     atualizarCamera(window.innerWidth / window.innerHeight);
   },
   onInicioPinca() {
@@ -819,10 +821,7 @@ criarGestos2(renderer.domElement, {
   },
   onGiro1Dedo(dx) {
     if (modoFunc?.ativo()) { modoFunc.girar(dx); return; }
-    if (construcao.ativo && gestoModo !== 'camera') return;
-    if (gestoModo === 'pan') return; // [AJUSTE CÂMERA] arraste sobre o piso desloca, não gira
-    verLojaAnim = null;
-    girarCamera(dx * 0.006);
+    return; // [correção 18/12] D-684: arraste de 1 dedo NÃO gira mais a câmera (nem fora do mapa); a rotação é só pelo gesto de torção com dois dedos
   },
   onArraste1Dedo(x, y, fase) {
     if (fase === 'end') { gestoModo = null; aoSoltarConstrucao(); return; }
@@ -870,7 +869,6 @@ window.addEventListener('mouseup', e => {
 window.addEventListener('mousemove', e => {
   if (mouseEhCompatDeToque()) return;
   if (mouseArrastando) {
-    girarCamera((e.clientX - mousePrev.x) * 0.006);
     mousePrev = { x: e.clientX, y: e.clientY };
   } else if (construcao.ativo && gestoModo === 'movel' && e.buttons === 1) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -884,6 +882,7 @@ renderer.domElement.addEventListener('wheel', e => {
   modoFunc?.cancelarSaida();
   zoomMag.processarRoda(e.deltaY < 0 ? 1.08 : 0.93);
   camEstado.zoom = zoomMag.zoom;
+  limiteSuperiorPorZoom(e.deltaY < 0);
   atualizarCamera(window.innerWidth / window.innerHeight);
 }, { passive: true });
 
@@ -1128,6 +1127,13 @@ const passosLima = montarPassosLima({
   contrato: { concluido: () => !comercio.precisaConfirmar(), executar: () => painelGestao.abrir('marcas', 'confirmar'), permitir: FECHAR, rolar: ROLAR,
     destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="confirmar"]')] : [] },
   estoque: { concluido: () => visto.estoque, executar: () => { visto.estoque = true; painelGestao.abrir('estoque', 'deposito'); }, permitir: FECHAR, rolar: ROLAR },
+  // [correção 18/12] setores antes de construir: abrir o painel, depois criar um setor pela interface real
+  'setores-abrir': { concluido: () => setoresUI.aberto() || setores.lista().length > 0, executar: () => setoresUI.abrir(), permitir: [...FECHAR, '#pavsel'], rolar: ROLAR,
+    destaque: () => [...document.querySelectorAll('#btnsetores')] },
+  'setores-criar': { concluido: () => setores.lista().length > 0, permitir: ['canvas', '#btnsetores', '#setores3d', '#pavsel', ...FECHAR], rolar: ROLAR,
+    destaque: () => { const e = setoresUI.estado(); if (!setoresUI.aberto()) return [...document.querySelectorAll('#btnsetores')];
+      if (e.demarcando) return e.area && setores.validarArea(e.demarcando.dep, e.demarcando.pav, e.area).ok ? [...document.querySelectorAll('#setores3d [data-a=confirmar]')] : [];
+      return [...document.querySelectorAll('#setores3d [data-a=novo][data-d=sofas]')]; } },
   expositores: { concluido: () => lojaConstruida.lista().some(ehExpositor), executar: () => { painelGestao.fechar(); catalogoUI.abrir(); },
     permitir: PERMITIR_CONSTRUIR, rolar: ROLAR, destaque: guiaCatalogo('Expositores', 'Prateleira de TVs') },
   abastecer: { concluido: () => lojaConstruida.lista().some(o => ehExpositor(o) && (comercio.painel(o.objetoId)?.expostas ?? 0) > 0), permitir: ['canvas', ...FECHAR], rolar: ROLAR },
@@ -1138,14 +1144,25 @@ const passosLima = montarPassosLima({
     destaque: () => { if (!painelGestao.aberto()) return []; const b = [...document.querySelectorAll('#painelGestao [data-acao="avulso"]')]; if (b.length) return b;
       const c = [...document.querySelectorAll('#painelGestao .pg-card[data-ir="avulsoConfirmar"]')]; if (c.length) return c.slice(0, 1);
       return [...document.querySelectorAll('#painelGestao .pg-card[data-ir="marca"]')].filter(n => (n.dataset.params ?? '').includes('panaflash')); } }, // [3.13] seleção de marca → aba da marca
-  'primeiro-expediente': { concluido: () => expediente.estado().fase !== 'fechado', executar: () => painelGestao.abrir('expediente'),
-    permitir: FECHAR, rolar: ROLAR,
-    destaque: () => painelGestao.aberto() ? [...document.querySelectorAll('#painelGestao [data-acao="abrir"]')] : [...document.querySelectorAll('#hudStatus .hs-principal')] },
+  'primeiro-expediente': { manual: true, permitir: FECHAR, rolar: ROLAR }, // o turno abre sozinho quando o tutorial termina
 });
 // D-648: o Sr. Lima apresenta as 4 cartas prontas no painel de Funcionários (sistema de cartas existente)
 const tutorialLima = criarTutorialLima({ raiz: document.getElementById('app'), aoConcluir: () => {}, passos: passosLima });
 if (PARTIDA_NORMAL && !PARAMS.has('semtutorial')) tutorialLima.iniciar();
 window.__tutorialLimaRef = tutorialLima;
+
+// [correção 18/12] o turno começa e termina sozinho: com o tutorial concluído e nenhuma janela de decisão aberta, o relógio de 270 s dispara
+// (30 s de preparação → LOJA ABERTA → encerramento aos 30 s finais → relatório automático). Testes antigos usam ?semtutorial e seguem manuais (?autoabrir liga).
+const AUTO_TURNO = PARTIDA_NORMAL && (!PARAMS.has('semtutorial') || PARAMS.has('autoabrir'));
+let esperaAutoTurno = 0;
+function autoAbrirTurno() {
+  if (!AUTO_TURNO) return;
+  const e = expediente.estado();
+  const livre = e.fase === 'fechado' && e.podeAbrir && !tutorialLima.estado().ativo && !painelGestao.aberto() && !catalogoUI.aberto() && !construcao.ativo && !setoresUI.demarcando() && !setoresUI.aberto();
+  if (!livre) { esperaAutoTurno = 0; return; }
+  if ((esperaAutoTurno += 0.25) < 1.5) return; // pequena folga depois que a última janela fecha
+  esperaAutoTurno = 0; expediente.abrir(); window.__setoresAtualizar?.();
+}
 let acumTutorial = 0;
 let toquesSobre = 0, toquesSobreT = 0;
 painelGestao.registrar({ id: 'ajustes', titulo: 'Ajustes', icone: '⚙️', sub: () => 'Sobre o protótipo',
@@ -1225,9 +1242,17 @@ if (MODO_DEBUG) {
 }
 
 // [3.14] D-671: seleção de pavimento pela HUD (Térreo / Superior). Zoom, pan e giro se mantêm; só o andar em foco muda.
+// [correção 18/12] D-683: o superior usa TODA a faixa de zoom até o limite de aproximação atual (DESCE_FIM_3D); só ao ATINGIR esse limite, aproximando,
+// ocorre a transição magnética ao térreo (mesmo zoom, sem salto). Nenhuma troca antecipada; o térreo mantém seu zoom; botões do pavimento seguem manuais.
+function limiteSuperiorPorZoom(aproximando) {
+  if (zoomMag.pavimento !== 'superior' || zoomMag.zoom < DESCE_FIM_3D - 1e-6) return;
+  if (aproximando && !cameraEmControleDaConstrucao() && !modoFunc?.ativo()) { zoomMag.definirZoom(DESCE_FIM_3D, 'terreo'); window.__sincPavSel?.(); }
+  else zoomMag.definirZoom(DESCE_FIM_3D); // afastamento/outros: apenas não ultrapassa o limite do superior
+  camEstado.zoom = zoomMag.zoom;
+}
 function selecionarPavimento(nome) {
   if (cameraEmControleDaConstrucao() || modoFunc?.ativo() || zoomMag.pavimento === nome) return false;
-  zoomMag.definirZoom(zoomMag.zoom, nome);
+  zoomMag.definirZoom(nome === 'superior' ? Math.min(zoomMag.zoom, DESCE_FIM_3D - 0.01) : zoomMag.zoom, nome); // superior respeita o limite de aproximação
   camEstado.zoom = zoomMag.zoom;
   atualizarCamera(window.innerWidth / window.innerHeight);
   return true;
@@ -1302,7 +1327,8 @@ function animar() {
   const dt = Math.min(0.05, dtReal);
   tQuadroAnterior = agora;
   const dtSim = fluxoTeste.avancar(dt); // [3.14] relógio e simulação avançam o MESMO passo (dt ≤ 50 ms × velocidade 1×/2×)
-  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); window.__metasAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
+  hudStatus.quadro(); // [correção 18/12] ponteiro do relógio lê o tempo de simulação deste mesmo quadro
+  if ((acumHudStatus += dt) >= 0.25) { acumHudStatus = 0; expediente.autoEncerrar(); autoAbrirTurno(); hudStatus.atualizar(); window.__sincPavSel?.(); painelGestao.atualizar(); window.__setoresAtualizar?.(); window.__metasAtualizar?.(); } // [3.11] // relógio isolado de TESTE; calendário não avança.
   if(!fluxoTeste.pausado()){
     rotinas.tick(dtSim); rotinaCli.tick(dtSim); movLoja.tick(dtSim); movCli.tick(dtSim); clientes.atualizarGrupos(dtSim); estamina.tick(dtSim); if ((acumComercioVisual += dtSim) >= 0.25) { acumComercioVisual = 0; prepararDia1(); tutorialLima.atualizar(); comercio.liberarAusentes(new Set(clientes.ocupantesRef().map(c => c.clienteId))); estoqueVisual.atualizar(); marcasUI.atualizar(); estoqueUI.atualizar(); } // [3.10]
     rotinaCli.aproximar();

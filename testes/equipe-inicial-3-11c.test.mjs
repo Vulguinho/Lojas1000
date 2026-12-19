@@ -120,14 +120,14 @@ test('tabela de postos complementar cobre celulares e ar', () => {
 });
 
 // ---- dados do tutorial ----
-test('tutorial: 11 passos com textos pt-BR sem códigos técnicos; montarPassosLima combina ganchos', () => {
-  assert.equal(PASSOS_LIMA_TEXTOS.length, 11);
-  assert.equal(new Set(PASSOS_LIMA_TEXTOS.map(p => p.id)).size, 11);
+test('tutorial: 13 passos com textos pt-BR sem códigos técnicos; montarPassosLima combina ganchos', () => {
+  assert.equal(PASSOS_LIMA_TEXTOS.length, 13);
+  assert.equal(new Set(PASSOS_LIMA_TEXTOS.map(p => p.id)).size, 13);
   for (const p of PASSOS_LIMA_TEXTOS) { assert.ok(p.texto.length > 20 && p.texto.length < 200, p.id); assert.ok(!/TESTE|obj-|setor_|_/.test(p.texto), p.id); }
   assert.ok(PASSOS_LIMA_TEXTOS.some(p => p.tom === 'bravo'));
   let ok = false, exec = 0;
   const passos = montarPassosLima({ equipe: { concluido: () => ok, executar: () => exec++, destaque: '#x' } });
-  assert.equal(passos.length, 11);
+  assert.equal(passos.length, 13);
   const eq = passos.find(p => p.id === 'equipe'); assert.equal(eq.concluido(), false); ok = true; assert.equal(eq.concluido(), true);
   eq.acao.executar(); assert.equal(exec, 1); assert.equal(eq.destaque, '#x'); assert.equal(eq.manual, false);
   assert.equal(passos.find(p => p.id === 'estoque').manual, true); // sem gancho = manual

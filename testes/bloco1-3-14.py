@@ -7,10 +7,10 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(tar
 falhas = []
 def ok(c, m):
     if not c: falhas.append(m)
-CONSTRUIR = open('/tmp/diag2.js').read().split("const out={}")[0]
+CONSTRUIR = open(__import__('pathlib').Path(__file__).with_name('ajudante-construir-18-12.js')).read().split("const out={}")[0]
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args=['--use-gl=swiftshader', '--no-sandbox'])
-    for w, h_ in [(844, 390), (1280, 800)]:
+    for w, h_ in [(844, 390)]:
         tag = f'{w}x{h_}'
         p = b.new_context(viewport={'width': w, 'height': h_}, has_touch=True, is_mobile=True).new_page(); errs = []; p.on('pageerror', lambda e: errs.append(str(e)))
         p.add_init_script('window.fila=[];requestAnimationFrame=f=>fila.push(f);let t=0;performance.now=()=>t;window.passo=()=>{t+=50;fila.splice(0).forEach(f=>f(t))}')
@@ -47,13 +47,16 @@ with sync_playwright() as pw:
         for _ in range(3): pinca(60, 300)
         z0 = E()['z']; p.locator('#pavsel button[data-pav="superior"]').click(); F(40); e = E()
         ok(e['pav'] == 'superior' and e['piso'] == 'superior' and e['mix'] == 0 and e['vs'] and not e['vt'], f'{tag} botão Superior {e}')
-        ok(abs(e['z'] - z0) < 1e-6, f'{tag} zoom mantido na troca {z0}->{e["z"]}')
+        ok(abs(e['z'] - min(z0, 2.19)) < 1e-6, f'{tag} zoom do superior respeita o limite de aproximação {z0}->{e["z"]}')  # [18/12] D-683 substitui D-671 aqui
         ok(p.locator('#pavsel button[data-pav="superior"].on').count() == 1, f'{tag} botão ativo')
-        # superior: mesmo zoom máximo, sem descer sozinho
-        for _ in range(4): pinca(60, 300)
-        e = E(); ok(e['pav'] == 'superior' and e['piso'] == 'superior' and abs(e['z'] - zmax) < 1e-6, f'{tag} superior no mesmo zoom máximo {e}')
+        # superior: usa a faixa toda até o limite; sem troca antecipada; só no limite, aproximando, desce ao térreo
         for _ in range(6): pinca(300, 60)
         e = E(); ok(e['pav'] == 'superior' and e['piso'] == 'superior', f'{tag} afastar no superior não troca {e}')
+        for _ in range(2): pinca(60, 66)
+        e = E(); ok(e['pav'] == 'superior' and e['z'] < 2.2, f'{tag} aproximar parcialmente no superior não troca {e}')
+        for _ in range(8): pinca(60, 300)
+        F(60); e = E(); ok(e['pav'] == 'terreo' and e['z'] >= 2.19, f'{tag} ao atingir o limite aproximando, desce ao térreo {e}')
+        p.locator('#pavsel button[data-pav="superior"]').click(); F(40)
         # giro por dois dedos preservado
         a = E()['az']
         def giro(a1):

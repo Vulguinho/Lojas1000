@@ -20,16 +20,21 @@ export const PASSOS_LIMA_TEXTOS = [
     texto: 'A fabricante inicial já tem contrato com você. Abra os contratos e toque em Confirmar: é ele que traz as mercadorias.' },
   { id: 'estoque', animacao: 'escrevendo2', tom: 'neutro', rotuloAcao: 'Ver estoque',
     texto: 'Chegou o estoque grátis do primeiro dia. Ele fica no depósito, e só vende o que estiver exposto. Toque em Ver estoque.' },
+  // [correção 18/12] os SETORES vêm antes de qualquer construção: o jogador marca a área de um departamento antes de posicionar móveis.
+  { id: 'setores-abrir', animacao: 'escrevendo2', tom: 'neutro', rotuloAcao: 'Abrir Setores',
+    texto: 'Antes de montar qualquer móvel, defina os setores: cada departamento tem a sua área. Toque no botão Setores.' },
+  { id: 'setores-criar', animacao: 'escrevendo2', tom: 'neutro', rotuloAcao: null,
+    texto: 'Escolha um departamento, por exemplo Sofás. Toque em dois cantos do piso para marcar a área e confirme em Criar setor. Os móveis só entram depois.' },
   { id: 'expositores', animacao: 'retomando', tom: 'neutro', rotuloAcao: 'Abrir Construir',
     texto: 'Mercadoria precisa de expositor. Em Construir, abra Expositores, escolha a Prateleira de TVs, posicione e confirme. Onde ficar vermelho, não dá.' },
   { id: 'abastecer', tom: 'bravo', manual: false, rotuloAcao: null,
-    texto: 'Expositor vazio não vende nada! Os vendedores levam a mercadoria do depósito até as prateleiras. Deixe que eles trabalhem.' },
+    texto: 'Expositor vazio não vende nada! Os vendedores entram no estoque, pegam as caixas e levam até as prateleiras. Deixe que eles trabalhem.' },
   { id: 'sem-prateleira', animacao: 'retomando', tom: 'neutro', rotuloAcao: 'Abrir Construir',
-    texto: 'Sofá não usa prateleira. Em Construir, abra Salas, escolha o Sofá e reserve a área. Os vendedores colocam o sofá ali.' },
+    texto: 'Sofá não usa prateleira. Em Construir, abra Salas, escolha o Sofá e reserve a área. Móvel de mostruário fica exposto sozinho enquanto houver unidade; só some quando a última é vendida.' },
   { id: 'contratos-pagos', animacao: 'papeis', tom: 'neutro', rotuloAcao: 'Ver fabricantes',
     texto: 'Agora contrate outra fabricante. O contrato é pago na hora, uma vez só, e as mercadorias chegam no dia seguinte.' },
-  { id: 'primeiro-expediente', tom: 'neutro', rotuloAcao: 'Abrir a loja',
-    texto: 'Tudo pronto. Toque em Abrir loja para começar o primeiro expediente. Boa sorte.' },
+  { id: 'primeiro-expediente', tom: 'neutro', manual: true, rotuloAcao: null,
+    texto: 'Tudo pronto. Quando eu terminar, o relógio dispara sozinho: 30 segundos para se preparar e o expediente começa. Boa sorte.' },
 ];
 
 // Combina textos + ganchos reais. `ganchos[id] = { concluido():bool, executar?():void, destaque?:seletorCSS, manual?:bool }`.

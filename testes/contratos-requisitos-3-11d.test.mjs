@@ -167,7 +167,7 @@ test('infoPainelExpositor: nome, categoria, raridade, capacidade, depósito, exp
     requisitos: [{rotulo: 'Desbloquear uma linha Comum de TV em alguma fabricante', ok: false}]});
   c.abrirDia(); // lote do dia 1: 6 TVs, 3 sofás, 6 cafeteiras, 4 aspiradores no depósito
   i = c.infoPainelExpositor('tv1'); assert.equal(i.deposito, 6);
-  assert.equal(c.infoPainelExpositor('s1').deposito, 3); assert.equal(c.infoPainelExpositor('s1').categoria, 'Sofás'); assert.equal(c.infoPainelExpositor('s1').exposicaoDireta, true);
+  assert.equal(c.infoPainelExpositor('s1').deposito, 0); assert.equal(c.infoPainelExpositor('s1').expostas, 3); assert.equal(c.infoPainelExpositor('s1').categoria, 'Sofás'); assert.equal(c.infoPainelExpositor('s1').exposicaoDireta, true);
   assert.equal(c.infoPainelExpositor('p1').deposito, 16); // cafeteiras + aspiradores + 6 chapinhas (lote TESTE 3.14)
   reporTudo(c);
   i = c.infoPainelExpositor('tv1'); assert.deepEqual([i.expostas, i.deposito], [6, 0]); // 6 saem do depósito (D-652)

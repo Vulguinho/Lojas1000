@@ -140,7 +140,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     const r = estoque.iniciarDia({dia: d, reputacao, lotes});
     if (!r.ok) return r;
     if (d === 1) loteEntregue = true;
-    dia = d; aberto = true; entregasAtuais = r.itens;
+    dia = d; aberto = true; entregasAtuais = r.itens; reporMostruario();
     return {ok: true, dia, mes: mesDoDia(dia), entregas: copia(entregasAtuais)};
   }
 
@@ -185,6 +185,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
       if (v.escolhidos) definirProdutosExpositor(id, v.escolhidos);
     }
     for (const [id, v] of vistos) if (!expositores.has(id)) registrarNovo(id, v.estruturaId, v.raridade, v.escolhidos);
+    reporMostruario();
   }
   // D-120: o jogador escolhe quais produtos ficam na prateleira; padrão = todos os da categoria.
   function definirProdutosExpositor(objetoId, produtoIds) {
@@ -262,7 +263,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     const cmv = entrada?.ok ? cobrar({id: 'cmv-' + pagamentoId, origem: 'custo-mercadoria', centavos: rec.cmvCentavos, tipo: 'despesa'}) : {ok: false};
     if (!entrada?.ok || !cmv?.ok) console.error('[comércio] lançamento financeiro inconsistente no pagamento', pagamentoId, {entrada, cmv});
     reservasCliente.delete(clienteId);
-    retentarRemocoes();
+    retentarRemocoes(); reporMostruario();
     pagamentosFeitos.set(String(pagamentoId), {clienteId, recibo: copia(rec)});
     for (const i of rec.itens) { // 3.11d: acumulados (uma única vez por pagamento; o duplicado retorna antes)
       const pid = contratos.oferta(i.ofertaId)?.produtoId;
@@ -275,8 +276,26 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
   // ---- Reposição ----
   // `excluir`: expositores que já têm repositor a caminho. Permite vários vendedores repondo prateleiras DIFERENTES ao mesmo tempo;
   // a melhor tarefa continua vindo do estoque (D-583/584) e cada `repor` revalida (sem duplicar unidades).
+  // [correção 3.14] MOSTRUÁRIO (exposição direta: sofá, cama, lavadora, refrigerador): o móvel fica exposto enquanto houver unidade disponível;
+  // a exposição se completa sozinha, SEM tarefa de reposição física. Some apenas quando a última unidade é vendida. Prateleiras seguem físicas.
+  function reporMostruario() {
+    if (!aberto) return 0;
+    let n = 0;
+    for (const [id, reg] of expositores) {
+      if (!tabelaExpositores[reg.estruturaId]?.exposicaoDireta || remocoesPendentes.has(id)) continue;
+      for (let guarda = 0; guarda < 64; guarda++) {
+        const p = estoque.painelExpositor(id); if (!p || p.vagas <= 0) break;
+        const m = p.marcas.filter(x => !x.motivos?.length && estoque.resumoOferta(x.ofertaId).geral > 0)
+          .sort((a, b) => (b.parcelaInicial - b.expostas) - (a.parcelaInicial - a.expostas))[0];
+        if (!m || !estoque.repor({expositorId: id, ofertaId: m.ofertaId, quantidade: 1}).ok) break;
+        n++;
+      }
+    }
+    return n;
+  }
   function proximaTarefa(excluir = null) {
     if (!aberto) return null;
+    reporMostruario();
     excluir = new Set([...(excluir ?? []), ...remocoesPendentes]);
     const t = estoque.proximaReposicao();
     if (!t || !excluir.has(t.expositorId)) return t;
@@ -296,6 +315,7 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
   const concluirReposicao = t => estoque.repor(t);
   function tarefasPendentes() {
     if (!aberto) return 0;
+    reporMostruario();
     const geral = soma(ofertasComerciais().map(o => estoque.resumoOferta(o.id).geral));
     const vagas = soma([...expositores.keys()].map(id => estoque.painelExpositor(id).vagas));
     return Math.min(geral, vagas); // limite superior: unidades no geral que ainda cabem nos expositores
@@ -416,5 +436,5 @@ export function criarComercio({marcas, economia, config, expositores: tabelaExpo
     infoExpositor: id => infoExpositor(id, tabelaExpositores), custoExpositor: (id, r) => custoExpositor(id, r, tabelaExpositores),
     custoEvolucao: (id, de, para) => custoEvolucao(id, de, para, tabelaExpositores),
     sincronizarExpositores, comercial, painel, infoPainelExpositor, requisitosPlano, estatisticas, podeAtender, reservar, liberar, liberarAusentes, reservaDe, pagar,
-    proximaTarefa, concluirReposicao, tarefasPendentes, resumo, estoqueFisico});
+    proximaTarefa, concluirReposicao, tarefasPendentes, reporMostruario, resumo, estoqueFisico});
 }

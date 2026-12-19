@@ -16,9 +16,6 @@
 #hudStatus .hs-principal.hs-alerta{background:linear-gradient(#ffa03a,#ee7d12);box-shadow:0 2px 0 #a8530a;text-shadow:0 1px 0 #a8530a}
 #hudStatus .hs-principal[disabled]{opacity:.55;cursor:default}
 #hudStatus .hs-principal:active:not([disabled]){transform:translateY(1px)}
-#hudStatus .hs-tempo{position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.15)}
-#hudStatus .hs-tempo[hidden]{display:none}
-#hudStatus .hs-tempo i{display:block;height:100%;width:0;background:#58b2f2;transition:width .3s linear}
 #hudStatus .hs-msg{position:absolute;left:0;right:0;top:100%;margin-top:46px;text-align:center;pointer-events:none;opacity:0;font-size:12px;background:#2d2316;color:#fff;border-radius:10px;padding:6px 8px}
 #hudStatus .hs-msg.on{opacity:1}
 #hudStatus button:focus-visible{outline:3px solid #ffd44d;outline-offset:1px}
@@ -40,3 +37,15 @@
 #hudStatus .hs-tempoctl{pointer-events:none}
 #hudStatus .hs-pausa,#hudStatus .hs-vel{pointer-events:auto}
 @media (max-width:900px){#hudStatus .hs-ico-x{display:none}} /* [3.13] sem espaço entre #selo e #marca: só o ícone da equipe (como antes) */
+
+/* [correção 18/12] relógio analógico do turno: mostrador branco com a fatia consumida em vermelho; pausa embaixo e >> à direita da pausa */
+#hudStatus .hs-tempoctl{flex-direction:column;gap:3px;padding:5px 8px 6px}
+#hudStatus .hs-analogico{position:relative;display:block;width:56px;height:56px;border-radius:50%;background:#fff;border:3px solid #1f4f9c;box-shadow:0 2px 0 #0e2a58,inset 0 0 0 1px #c9d4e6;--grau:0deg;box-sizing:border-box;overflow:hidden}
+#hudStatus .hs-analogico::before{content:"";position:absolute;inset:0;border-radius:50%;background:
+  linear-gradient(#22304a,#22304a) 50% 1px/2px 5px no-repeat,linear-gradient(#22304a,#22304a) 50% calc(100% - 1px)/2px 5px no-repeat,
+  linear-gradient(#22304a,#22304a) 1px 50%/5px 2px no-repeat,linear-gradient(#22304a,#22304a) calc(100% - 1px) 50%/5px 2px no-repeat;z-index:3}
+#hudStatus .hs-fill{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(214,38,38,.9) var(--grau),transparent 0)}
+#hudStatus .hs-ponteiro{position:absolute;left:calc(50% - 1.5px);bottom:50%;width:3px;height:calc(50% - 4px);background:#22304a;border-radius:2px;transform-origin:50% 100%;transform:rotate(var(--grau));z-index:2}
+#hudStatus .hs-centro{position:absolute;left:calc(50% - 4px);top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:#22304a;z-index:4}
+#hudStatus .hs-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* tempo restante só para leitores de tela/testes */
+#hudStatus .hs-botoes{display:flex;gap:6px;align-items:center}

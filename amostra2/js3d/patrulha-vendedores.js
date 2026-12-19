@@ -26,7 +26,7 @@ export function criarPatrulha({loja,movimento,postos,tilesExtras,rng=Math.random
   }
   // [3.14] setorista: ocioso volta de preferência ao próprio setor (sem excluir os demais; incursões e atendimento fora seguem livres)
   const meu=setores?.setorDe(o.contratadoId);
-  const noMeu=meu?candidatos.filter(c=>c.t.pav===meu.pavimento&&c.t.x>=meu.area.x&&c.t.y>=meu.area.y&&c.t.x<meu.area.x+meu.area.w&&c.t.y<meu.area.y+meu.area.h):[];
+  const noMeu=meu?candidatos.filter(c=>c.t.pav===meu.pavimento&&c.t.x>=meu.area.x-1&&c.t.y>=meu.area.y-1&&c.t.x<meu.area.x+meu.area.w+1&&c.t.y<meu.area.y+meu.area.h+1):[];
   const preferidos=noMeu.length&&!incursao?noMeu:candidatos.filter(c=>incursao?!c.comp:c.comp);
   const base=preferidos.length?preferidos:candidatos;
   const variados=base.filter(c=>!s.ultimosPostos.includes(c.postoId));

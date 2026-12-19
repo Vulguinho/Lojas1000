@@ -27,6 +27,10 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
   function emAreaProibida(pav, x, y) {
     const p = pisos[pav]; return !!p && (p.areasProibidas || []).some(a => sobrepoe({ x, y, w: 1, h: 1 }, a));
   }
+  // [correção 18/12] áreas proibidas em que o VENDEDOR pode circular (porta do estoque)
+  function liberadaVendedor(pav, x, y) {
+    const p = pisos[pav]; return !!p && (p.areasLiberadasVendedor || []).some(a => sobrepoe({ x, y, w: 1, h: 1 }, a));
+  }
   function refeitorio(pav, x, y) {
     return pav === 'superior' && (pisos[pav].areasProibidas || []).some(a =>
       a.id === 'refeitorio-interior' && sobrepoe({ x, y, w: 1, h: 1 }, a));
@@ -87,7 +91,7 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
       if (o.proximo && !andavelEstatico(o.pavimento, o.proximo.x, o.proximo.y)) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, o.tile); }
       const { x, y } = o.tile;
       const permitido = !emAreaProibida(o.pavimento, x, y) ||
-        (o.funcao === 'vendedor' && refeitorio(o.pavimento, x, y));
+        (o.funcao === 'vendedor' && (refeitorio(o.pavimento, x, y) || liberadaVendedor(o.pavimento, x, y)));
       if (permitido && andavelEstatico(o.pavimento, x, y)) continue;
       const novo = escolherTile(o.pavimento, o.contratadoId);
       if (novo) { o.proximo = null; o.progresso = 0; o.caminho = []; poe(o, novo); mov.push(o); }
@@ -98,5 +102,5 @@ export function criarFuncionariosLoja({ pisos, outros = () => [], config = FUNCI
   }
   const poses = () => ocupantes.map(o => ({ contratadoId: o.contratadoId, pavimento: o.pavimento, transito: o.transito || null, x: o.posicao.x, y: o.posicao.y, dx: o.direcao.dx, dy: o.direcao.dy }));
   return { sincronizar, revalidar, ocupantes: () => structuredClone(ocupantes), ocupantesRef: () => ocupantes, poses, tileLivre,
-    andavelEstatico, emAreaProibida, refeitorio, semTileUltimaRevalidacao: () => [...ultimosSemTile], pisoDe: pav => pisos[pav].piso, config: () => config };
+    andavelEstatico, emAreaProibida, liberadaVendedor, refeitorio, semTileUltimaRevalidacao: () => [...ultimosSemTile], pisoDe: pav => pisos[pav].piso, config: () => config };
 }

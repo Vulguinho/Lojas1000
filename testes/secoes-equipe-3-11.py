@@ -80,7 +80,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         verifica(p, tag, 'expediente-aberto')
         p.tap('#painelGestao .pg-fechar'); assert not p.evaluate('ctl.painel.aberto()')
         assert not p.evaluate(JS_BARRA), (tag, p.evaluate(JS_BARRA))
-        assert p.is_visible('#hudStatus .hs-tempo') and p.evaluate("document.querySelector('#hudStatus .hs-tempo i').style.width") == '50%'
+        assert p.is_visible('#hudStatus .hs-tempo') and p.evaluate("document.querySelector('#hudStatus .hs-tempo').style.getPropertyValue('--grau')") == '180deg'
         assert p.locator('#hudStatus .hs-principal').is_disabled()
         p.screenshot(path=str(saidas / f'{tag}-barra-aberta.png'))
         # pronto para encerrar → encerrar pela barra

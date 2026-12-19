@@ -57,7 +57,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         fis = lambda: ev('__comercioRef.estoqueFisico()')
 
         # 1) partida nova: tutorial, equipe inicial, saldo
-        tick(); t = tut(); ok(t['ativo'] and t['passoId'] == 'apresentacao' and t['total'] == 11, f'{tag} tutorial {t}')
+        tick(); t = tut(); ok(t['ativo'] and t['passoId'] == 'apresentacao' and t['total'] == 13, f'{tag} tutorial {t}')
         r = ev('(()=>{const s=__recrUIRef.api().estado();return {c:s.contratados.map(x=>[x.inicial,x.salario,x.taxa]),eq:s.equipe.length,flag:__recrUIRef.api().equipeInicialConcedida()}})()')
         ok(len(r['c']) == 3 and all(x == [True, 300, 0] for x in r['c']) and r['eq'] == 3 and r['flag'], f'{tag} equipe inicial {r}')
         ok(ev('__recrUIRef.api().concederEquipeInicial().criou') is False and ev('__recrUIRef.api().estado().contratados.length') == 3, f'{tag} equipe duplicou')
@@ -83,7 +83,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         ok(saldo() == s0, f'{tag} contrato inicial cobrou {s0 - saldo()}')
         ok(tut()['passoId'] == 'estoque', f'{tag} {tut()}'); foto('02-estoque')
         ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
-        tocar_sel('#tutorialLima .tl-acao', 'Ver estoque'); tick(); ok(tut()['passoId'] == 'expositores', f'{tag} {tut()}')
+        tocar_sel('#tutorialLima .tl-acao', 'Ver estoque'); tick(); ok(tut()['passoId'] == 'setores-abrir', f'{tag} {tut()}')
+        ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
+        # [18/12] setores antes de construir: abre o painel pelo botão real e cria um setor (sistema existente)
+        tocar_sel('#btnsetores', 'Setores'); tick(); ok(tut()['passoId'] == 'setores-criar', f'{tag} {tut()}')
+        a = ev("(()=>{const S=__setoresRef.setores;for(let y=1;y<14;y++)for(let x=1;x<14;x++){const a={x,y,w:3,h:3};if(S.validarArea('sofas','terreo',a).ok)return a}return null})()")
+        ev(f"__setoresRef.setores.criar({{departamento:'sofas',pavimento:'terreo',area:{__import__('json').dumps(a)}}})"); tick(); ok(tut()['passoId'] == 'expositores', f'{tag} {tut()}')
+        ev("__setoresRef.ui.fechar()")
         ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 3) comprar e posicionar prateleira de TV (cobrança real do catálogo)
@@ -136,8 +142,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(arquiv
         tick(); ok(tut()['passoId'] == 'primeiro-expediente', f'{tag} {tut()}'); ev('__painelGestaoRef.fechar()'); p.wait_for_timeout(200)
 
         # 7) abrir o primeiro expediente pelo Sr. Lima
-        tocar_sel('#tutorialLima .tl-acao', 'ação expediente'); p.wait_for_timeout(500)
-        tocar_texto('#painelGestao button', 'Abrir loja', 'Abrir loja'); tick()
+        tocar_sel('#tutorialLima .tl-ok', 'Entendi (primeiro expediente)'); tick(120)  # [18/12] o turno abre sozinho após o tutorial
         ok(ev('__expedienteRef.estado().fase') != 'fechado', f'{tag} expediente não abriu')
         t = tut(); ok(t['finalizado'] and not t['pulado'], f'{tag} tutorial não concluiu {t}')
         ok(ev('document.querySelector("#tutorialLima").hidden'), f'{tag} balão ficou visível'); foto('04-expediente')

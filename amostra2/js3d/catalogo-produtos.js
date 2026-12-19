@@ -71,7 +71,7 @@ export const PRODUTOS_POR_CATEGORIA = {
   // dados/balanceamento-teste.js (EXPOSITORES). `estruturaId` liga a entrada à estrutura construída.
   expositores: [
     { id: 'expositor-tv', nome: 'Prateleira de TVs', expositor: true, estruturaId: 'setor_tv', descricao: 'Expõe televisores. Ocupa 1×2.' },
-    { id: 'expositor-portateis', nome: 'Prateleira de portáteis', expositor: true, estruturaId: 'prateleira_portateis', descricao: 'Expõe cafeteiras e aspiradores. Ocupa 1×2; você escolhe quais produtos ficam nela.' },
+    { id: 'expositor-portateis', nome: 'Prateleira de portáteis', expositor: true, estruturaId: 'prateleira_portateis', descricao: 'Expõe portáteis variados: cafeteiras, aspiradores, celulares e chapinhas. Ocupa 1×2; você escolhe quais produtos ficam nela.' },
     { id: 'expositor-celulares', nome: 'Expositor de celulares', expositor: true, estruturaId: 'expositor_celulares', descricao: 'Expõe celulares. Ocupa 1×1.' },
     { id: 'expositor-chapinhas', nome: 'Expositor de chapinhas', expositor: true, estruturaId: 'expositor_chapinhas', descricao: 'Expõe chapinhas. Ocupa 1×1. Modelo 3D provisório.' }, // [3.14] D-674
     { id: 'expositor-notebooks', nome: 'Expositor de notebooks', expositor: true, estruturaId: 'expositor_notebooks', descricao: 'Expõe notebooks. Ocupa 1×2. Só nas versões Comum e Premium. Modelo 3D provisório.' },

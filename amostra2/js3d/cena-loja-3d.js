@@ -359,7 +359,7 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
     // acompanhar a elevação do inflar/desinflar), piso, áreas proibidas e obstáculos fixos reais.
     pisos: {
       terreo: { nome: 'terreo', reservasConstrucao: [{ x: esc.x, y: esc.baseY, w: esc.w, h: 1 }], y: 0, piso: T.piso, areasProibidas: T.areasProibidas, objetos: objetosTerreo },
-      superior: { nome: 'superior', reservasConstrucao: S.reservasConstrucao, y: baseSup, piso: S.piso, areasProibidas: S.areasProibidas, objetos: objetosSuperior },
+      superior: { nome: 'superior', reservasConstrucao: S.reservasConstrucao, y: baseSup, piso: S.piso, areasProibidas: S.areasProibidas, areasLiberadasVendedor: S.areasLiberadasVendedor, objetos: objetosSuperior },
     },
   };
 }

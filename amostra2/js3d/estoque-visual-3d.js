@@ -32,6 +32,14 @@ import { nomeExpositorTV, nomeTelevisor, nomeModeloEstrutura, MODELO_DE_PRODUTO 
 
 const ESTAGIOS = 6; // TESTE: quantidade máxima de TVs desenhadas por prateleira (placeholder; com GLB vale o nº de slots do modelo)
 const COR_UNIDADE = { cafeteira: 0x2a2f3a, aspirador: 0x3f82cc, celular: 0x7c6be0, 'ar-condicionado': 0xf4f6f8, chapinha: 0xd2477a, notebook: 0x8d98a8, 'caixa-som': 0x111318 }; // [3.14] chapinha/notebook/caixa-som: unidades provisórias
+
+// [3.14 correção] chapinha sem GLB no kit: forma procedural (duas placas escuras com cabo rosa), do tamanho de uma abertura de prateleira
+function criarChapinha(escala = 1) {
+  const g = new THREE.Group(), esc = new THREE.MeshLambertMaterial({ color: 0x2b2f38 }), rosa = new THREE.MeshLambertMaterial({ color: 0xd2477a });
+  for (const y of [0.025, 0.075]) { const placa = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.035, 0.07), esc); placa.position.set(0.04, y, 0); g.add(placa); }
+  const cabo = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.075), rosa); cabo.position.set(-0.19, 0.05, 0); g.add(cabo);
+  g.scale.setScalar(escala); g.userData.chapinha = true; return g;
+}
 const COR_FAIXA = { comum: 0xc0c7d0, premium: 0xe3b23c }; // faixa de versão (visual provisório)
 const FRENTE_LOCAL = { sofa: [0, 1], cama: [0, 1] }; // [x, z] no espaço local da malha; padrão [1, 0]
 export const frenteLocalDe = estruturaId => FRENTE_LOCAL[estruturaId] ?? [1, 0];
@@ -296,6 +304,7 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
           // Aberturas de 0,49 e 0,61 unidades; folga evita interseções com a prateleira de cima.
           const glb = MODELO_DE_PRODUTO[prod] && modelos?.pronto(MODELO_DE_PRODUTO[prod]) ? modelos.encaixar(MODELO_DE_PRODUTO[prod], 0.54 * escala, 0.49 * escala, { frente: [1, 0], piso, escalaMax: 1, alturaMax: 0.43 * escala }) : null;
           if (glb) { glb.userData.glb = true; glb.userData.slot = apoio.nome; glb.position.copy(pos); u.grupo.add(glb); }
+          else if (prod === 'chapinha') { const m = criarChapinha(Math.min(1, escala)); m.position.copy(pos); m.userData.slot = apoio.nome; u.grupo.add(m); }
           else { const m = new THREE.Mesh(geoUnidade, new THREE.MeshLambertMaterial({ color: cor })); m.scale.setScalar(Math.min(1, escala)); m.position.copy(pos); m.position.y += 0.13 * Math.min(1, escala); m.userData.slot = apoio.nome; u.grupo.add(m); }
         }
         return;
@@ -309,6 +318,7 @@ export function criarEstoqueVisual3D({ pisos, comercio, modelos = null, emEdicao
       const topo = reg.mesh.getObjectByName('modelo-expositor')?.userData.encaixe?.final[1]; // com o GLB do expositor, as unidades pousam no topo dele
       const glbUn = MODELO_DE_PRODUTO[prod] && modelos?.pronto(MODELO_DE_PRODUTO[prod]) ? modelos.encaixar(MODELO_DE_PRODUTO[prod], Math.min(1, larg / colunas * 0.85), Math.min(1, prof / linhas * 0.85), { frente: [1, 0], piso, escalaMax: 1 }) : null;
       if (glbUn) { glbUn.userData.glb = true; glbUn.position.set(px, -alt / 2 + (topo ?? alt), pz); u.grupo.add(glbUn); continue; }
+      if (prod === 'chapinha') { const ch = criarChapinha(Math.min(1, larg / colunas * 1.4)); ch.position.set(px, topo != null ? -alt / 2 + topo : alt / 2, pz); u.grupo.add(ch); continue; }
       const m = new THREE.Mesh(geoUnidade, new THREE.MeshLambertMaterial({ color: cor }));
       m.position.set(px, topo != null ? -alt / 2 + topo + 0.13 : alt / 2 + 0.13, pz);
       u.grupo.add(m);
