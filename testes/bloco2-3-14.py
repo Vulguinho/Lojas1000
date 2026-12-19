@@ -32,24 +32,9 @@ with sync_playwright() as pw:
         # pilastra
         r = p.evaluate("""(()=>{const f=__amostra2_3d.funcLoja,d=__amostra2_3d.dados.terreo;return {pilar:d.pilar,livre:[[7,11],[8,12],[7,12],[8,11]].map(t=>f.andavelEstatico('terreo',t[0],t[1]))}})()""")
         ok(r['pilar'] is None and all(r['livre']), f'{tag} pilastra removida {r}')
-        # balcão em U
-        r = p.evaluate("""(()=>{const f=__amostra2_3d.funcLoja,d=__amostra2_3d.dados.terreo.balcaoPortateis;const a=(x,y)=>f.andavelEstatico('terreo',x,y);
-         return {partes:d.partes.map(q=>{let n=0;for(let i=0;i<q.w;i++)for(let j=0;j<q.h;j++)if(!a(q.x+i,q.y+j))n++;return n===q.w*q.h}),interior:d.postos.map(t=>a(t.x,t.y)),corredor:[18,19,20,21].map(y=>a(7,y))}})()""")
-        ok(all(r['partes']), f'{tag} partes do balcão são obstáculos {r}'); ok(all(r['interior']), f'{tag} postos internos livres {r}'); ok(all(r['corredor']), f'{tag} corredor até a entrada {r}')
-        # três vendedores entram no balcão e chegam aos postos
-        res = p.evaluate("""(()=>{const f=__amostra2_3d.funcLoja,M=__amostra2_3d.movLoja,d=__amostra2_3d.dados.terreo.balcaoPortateis;
-         const vs=f.ocupantesRef().filter(o=>o.funcao==='vendedor');const r=vs.map((v,i)=>M.ordenar(v.contratadoId,{x:d.postos[i].x,y:d.postos[i].y,pav:'terreo'}).ok);return r})()""")
-        ok(len(res) == 3 and all(res), f'{tag} ordens aos postos do balcão {res}')
-        chegou = [False] * 3
-        for _ in range(80):
-            F(8)
-            c = p.evaluate("""(()=>{const f=__amostra2_3d.funcLoja,d=__amostra2_3d.dados.terreo.balcaoPortateis;return f.ocupantesRef().filter(o=>o.funcao==='vendedor').map((o,i)=>o.tile.x===d.postos[i].x&&o.tile.y===d.postos[i].y)})()""")
-            chegou = [a or b for a, b in zip(chegou, c)]
-            if all(chegou): break
-        ok(all(chegou), f'{tag} os três vendedores chegaram aos postos do balcão {chegou}')
-        # captura do balcão
-        p.evaluate("__definirZoom(3.2,'terreo')"); F(40); p.evaluate("(()=>{const d=__amostra2_3d.dados.terreo.balcaoPortateis;__panCamera.set(d.caixa.x+2.5-7.5,0,d.caixa.y+1.5-12)})()"); F(30)
-        p.screenshot(path=f'/tmp/b2-shots/balcao-{tag}.png')
+        # balcão de portáteis removido a pedido (18/12): nada no meio da loja, área livre
+        r = p.evaluate("""(()=>{const f=__amostra2_3d.funcLoja,d=__amostra2_3d.dados.terreo;const a=(x,y)=>f.andavelEstatico('terreo',x,y);return {balcao:d.balcaoPortateis,livre:[5,6,7,8,9].flatMap(x=>[15,16,17].map(y=>a(x,y)))}})()""")
+        ok(r['balcao'] is None and all(r['livre']), f'{tag} sem balcão no meio da loja {r}')
         # catálogo: 7 expositores, notebooks sem Simples, caixas só Premium
         p.evaluate('__catalogoUIRef.abrir()'); F(10); p.locator('.cat-card[data-cat="expositores"]').click(); F(20)
         nomes = p.evaluate("[...document.querySelectorAll('.cat-produto .cat-nome')].map(e=>e.textContent)")

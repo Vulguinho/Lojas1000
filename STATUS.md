@@ -5,6 +5,7 @@
 - Novo `js3d/pisos-kit17.js` (só visual): piso branco 1×1 em todo o piso/laje, piso cinza nas células dos setores (sem sobrepor o branco: nada de z-fighting), condensadoras nas paredes externas.
 - Piso cinza substitui a plataforma elevada dos setores (altura do piso inalterada); friso e placa seguem. Caixas de piso antigas ficam ocultas só após o carregamento (fallback preservado).
 - Condensadoras: pivô na face externa, frente +Z girada para a normal exterior, altura 1,15 (parede visual = 2), 1 por segmento de parede ≥3 (2 se ≥9), longe das pontas; fora da fachada frontal do térreo e da face oeste do superior (encostada no refeitório). Sem colisão/tile/toque; herdam a opacidade da parede.
+- Pedido posterior (18/12): balcão em U de portáteis removido do meio do térreo (`balcaoPortateis: null`; sem obstáculo nem render; `BALCAO_PORTATEIS` fica só como dado). Teste `bloco2-3-14` adaptado.
 - Teste: `testes/kit17-pisos-condensadora.py`. Pendente: avaliação no celular (brilho do branco sob a luz da cena, posições/quantidade das condensadoras). Sem merge na main.
 
 ## 18/12/2026 — Rodada 3.14: velocidade 2×, reposição física, portáteis, setores, fluxo dinâmico, efeitos (Claude)

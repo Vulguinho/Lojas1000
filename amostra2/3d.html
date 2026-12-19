@@ -313,7 +313,7 @@ const setores = criarSetores({
   objetos: () => lojaConstruida.lista(),
   limites: pav => { const p = pisos[pav]?.piso; return p ? { w: p.x + p.w, h: p.y + p.h } : null; },
   bloqueado: (pav, x, y) => { const t = { x, y, w: 1, h: 1 }, p = pisos[pav]; return !p || x < p.piso.x || y < p.piso.y || (p.areasProibidas || []).some(a => sobrepoeRet(t, a)) || (p.objetos || []).some(o => !o.objetoId && o.grade && sobrepoeRet(t, o.grade)); },
-  fixosDoDepartamento: (dep, pav) => dep === 'portateis' && pav === 'terreo' ? [BALCAO_PORTATEIS.caixa] : [],
+  fixosDoDepartamento: () => [], // balcão de portáteis removido
 });
 const fatorSetorista = (o, chave) => setores.bonusSetorista(o.contratadoId, o.pavimento, o.tile?.x, o.tile?.y)[chave] ?? 1;
 

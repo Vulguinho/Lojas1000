@@ -146,7 +146,7 @@ export function lerDadosLoja() {
       piso: pisoTerreo,
       escada,
       pilar: null, // [3.14] D-673: a pilastra central foi removida do térreo (o 2D legado em js/mundo.js, protegido, continua com ela)
-      balcaoPortateis: BALCAO_PORTATEIS,
+      balcaoPortateis: null, // removido a pedido (18/12): sem balcão no meio da loja; BALCAO_PORTATEIS segue exportado só como dado
       entrada: M.entrada,
       tapete: M.tapete,
       paredes: paredesTerreo,
