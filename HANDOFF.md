@@ -1,5 +1,8 @@
 # HANDOFF.md — Transferência de contexto técnico
 
+## 18/12/2026 — Kit 17 (continuar daqui)
+Branch `feat/kit17-pisos-condensadora` (a partir de `feat/integracao-kits-3d`). Ver STATUS.md. Arquivos: `js3d/pisos-kit17.js`, ganchos em `cena-loja-3d.js` (retangulosPiso/caixasPisoAntigas/ambientesVizinhos/paredesTerreo, `userData.parede`), `setores-3d.js` (`semPlataforma`, `aoSincronizar`, `recriar`) e wiring em `3d.html` (`__pisosKit17Ref`). Quantidades/posições das condensadoras são exemplo: ajustar em `posicoesNoSegmento`.
+
 ## 18/12/2026 — Rodada 3.14 (continuar daqui)
 
 Ler o STATUS.md (mesma data). Branch `feat/integracao-kits-3d`; GDD D-671–D-682 na branch `gdd/d-646-horizontal` (worktree; não editar `GDD_v1.0.md`). Sem merge na main.

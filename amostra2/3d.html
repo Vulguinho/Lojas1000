@@ -96,6 +96,7 @@ import { criarEfeitos } from './js3d/efeitos-3d.js';
 import { planejarDia as planejarDiaFluxo } from './js3d/fluxo-dinamico.js';
 import { sementeDadoTeste } from './js3d/fluxo-diario-teste.js';
 import { criarSetores3D } from './js3d/setores-3d.js';
+import { criarPisosKit17 } from './js3d/pisos-kit17.js';
 import { criarSetoresUI } from './js3d/setores-ui.js';
 import { BALCAO_PORTATEIS } from './js3d/dados-loja-3d.js';
 import { criarEstoqueVisual3D } from './js3d/estoque-visual-3d.js';
@@ -1242,7 +1243,15 @@ function selecionarPavimento(nome) {
 window.__selecionarPavimento = selecionarPavimento;
 
 // [3.14 b3] setores: visual (plataforma + placa suspensa), painel da HUD e demarcação manual por dois toques no piso
-const setores3d = criarSetores3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior }, baseY: pav => pisos[pav].y });
+// [Kit 17] piso branco (áreas comuns) / cinza (células de setor) em GLB + condensadoras decorativas nas paredes externas; só visual
+const pisosKit17 = criarPisosKit17({ kits: cenaLoja.kitsGLB, grupos: { terreo: grupoTerreo, superior: grupoSuperior },
+  retangulos: cenaLoja.retangulosPiso, caixasAntigas: cenaLoja.caixasPisoAntigas, ocupados: cenaLoja.ambientesVizinhos,
+  paredes: [...cenaLoja.paredesTerreo.map(mesh => ({ mesh, pav: 'terreo' })), ...paredesSuperior.map(mesh => ({ mesh, pav: 'superior' }))],
+  aoPronto: () => { pisosKit17.definirSetores(setores.lista()); setores3d.recriar(setores.lista()); } });
+pisosKit17.ligarFade(scene); pisosKit17.iniciar();
+window.__pisosKit17Ref = pisosKit17;
+const setores3d = criarSetores3D({ grupos: { terreo: grupoTerreo, superior: grupoSuperior }, baseY: pav => pisos[pav].y,
+  semPlataforma: () => pisosKit17.pronto(), aoSincronizar: lista => pisosKit17.definirSetores(lista) });
 const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2();
 function tileNoPiso(cx, cy, pav) {
   const r = renderer.domElement.getBoundingClientRect(); _v2.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);

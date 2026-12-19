@@ -101,7 +101,7 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
         mesh.userData.normalFora = new THREE.Vector3(p.normalForaX, 0, 0);
         mesh.userData.centro = new THREE.Vector3(p.x, baseY + p.alt / 2, (p.y0 + p.y1) / 2);
       }
-      mesh.userData.isParede = true;
+      mesh.userData.isParede = true; mesh.userData.parede = p; // [Kit 17] dados da parede (ids/normal) para as condensadoras externas
       // parede translúcida não grava profundidade: senão apaga o piso/móveis que ficam atrás dela (manchas brancas)
       mesh.material.depthWrite = false;
       out.push(mesh);
@@ -193,10 +193,11 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
   // Lajes adjacentes, sem sobreposição nem desnível.
   function laje({ x, y, w, h }, cor) {
     const m = caixa(grupoSuperior, x, y, w, h, baseSup - 0.1, baseSup, cor, { transparente: true, azulejo: true });
+    (lajesSup ||= []).push(m); retLajes.push({ x, y, w, h });
     lajeRef ||= m; // referência do fade do pavimento superior (3d.html aplica a opacidade a todas as lajes)
     return m;
   }
-  let lajeRef = null;
+  let lajeRef = null, lajesSup = null; const retLajes = [];
   laje(S.refeitorio, 0xb4d3c3);
   laje({ x: 0, y: 0, w: S.piso.w, h: S.comercial.y }, PALETA.pisoSuperior);
   laje({ x: 0, y: S.comercial.y, w: vao.w, h: vao.y - S.comercial.y }, PALETA.pisoSuperior);
@@ -343,6 +344,11 @@ export function criarCenaLoja3D({ kits = criarKitsCena() } = {}) {
     kitsGLB: kits, refeitorioKit, operacaoKit,
     scene, dados, grupoTerreo, grupoSuperior, atualizarPorta,
     todasParedes: [...paredesTerreo, ...paredesSuperior],
+    paredesTerreo,
+    // [Kit 17] retângulos de piso (células que recebem o GLB branco/cinza), caixas antigas (fallback) e ambientes vizinhos
+    retangulosPiso: { terreo: [{ x: T.piso.x, y: T.piso.y, w: T.piso.w, h: T.piso.h }], superior: retLajes },
+    caixasPisoAntigas: { terreo: [pisoTerreoMesh], superior: lajesSup },
+    ambientesVizinhos: { terreo: [], superior: [{ x: S.refeitorio.x, y: S.refeitorio.y, w: S.refeitorio.w, h: S.refeitorio.h }] },
     paredesSuperior,
     // expostos para o esmaecimento/destaque do térreo durante a transição de zoom (replica
     // amostra2/js/camera.js: REF.tile e REF.pilarT, igual em espírito ao Estudo 3D aprovado).

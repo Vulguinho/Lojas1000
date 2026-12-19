@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         ls = p.evaluate('__setoresRef.setores.lista()'); ok(len(ls) == 1 and ls[0]['origem'] == 'manual' and ls[0]['departamento'] == 'sofas', f'{tag} setor manual criado {ls}')
         ok(p.evaluate('__setoresRef.setores3d.quantidade()') == 1, f'{tag} meshes do setor')
         info = p.evaluate("""()=>{const g=__setoresRef.setores3d.grupoDe('setor-1');let n=0,placa=false;g.traverse(o=>{if(o.isMesh)n++;if(o.name==='placa')placa=true});return {n,placa,pai:g.parent===__amostra2_3d.cenaLoja.grupoTerreo}}""")
-        ok(info['placa'] and info['n'] >= 4 and info['pai'], f'{tag} plataforma + placa no térreo {info}')
+        ok(info['placa'] and info['n'] >= 3 and info['pai'], f'{tag} placa (2 hastes + painel) no térreo; piso cinza é do Kit 17 {info}')
         # visibilidade por pavimento: grupo superior oculto no térreo? (o grupo do setor pertence ao térreo)
         # área inválida: sobre a escada/entrada
         p.locator('[data-a=novo][data-d=refrigeradores]').click(); F(3)

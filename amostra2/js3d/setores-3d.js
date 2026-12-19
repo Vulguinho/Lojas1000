@@ -12,13 +12,17 @@ function texturaPlaca(texto, cor) {
 }
 const caixa = (w, h, d, cor, op = 1) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: cor, transparent: op < 1, opacity: op }));
 
-export function criarSetores3D({ grupos, baseY }) { // grupos: {terreo, superior}; baseY(pav) → altura do piso no grupo
+export function criarSetores3D({ grupos, baseY, semPlataforma = () => false, aoSincronizar = null }) { // grupos: {terreo, superior}; baseY(pav) → altura do piso no grupo
   const porId = new Map(); let previa = null;
   function montar(s) {
     const dep = DEPARTAMENTOS[s.departamento], g = new THREE.Group(), { x, y, w, h } = s.area, b = baseY(s.pavimento);
     g.name = 'setor-' + s.id; g.userData.setorId = s.id;
     const cx = x + w / 2, cz = y + h / 2;
-    if (dep.plataforma === 'cinza-comercial') {           // sofás: plataforma cinza comercial
+    const piso17 = semPlataforma();      // Kit 17: o piso cinza em GLB (no nível do piso) substitui a plataforma elevada; friso e placa seguem
+    if (piso17) {
+      if (dep.plataforma === 'retangular-elevada') { const f = caixa(w - 0.2, 0.012, h - 0.2, 0xdfe4e8); f.position.set(cx, b + 0.012, cz); g.add(f); }
+      else if (dep.plataforma !== 'cinza-comercial') { const f = caixa(w - 0.12, 0.012, 0.12, dep.placa); f.position.set(cx, b + 0.012, y + h - 0.06); g.add(f); }
+    } else if (dep.plataforma === 'cinza-comercial') {           // sofás: plataforma cinza comercial
       const p = caixa(w, ALTURA_PLATAFORMA, h, dep.cor); p.position.set(cx, b + ALTURA_PLATAFORMA / 2, cz); g.add(p);
     } else if (dep.plataforma === 'retangular-elevada') { // refrigeradores: retangular, um pouco mais alta, com friso
       const p = caixa(w, ALTURA_PLATAFORMA * 1.6, h, dep.cor); p.position.set(cx, b + ALTURA_PLATAFORMA * 0.8, cz); g.add(p);
@@ -39,7 +43,9 @@ export function criarSetores3D({ grupos, baseY }) { // grupos: {terreo, superior
     const ids = new Set(lista.map(s => s.id));
     for (const id of [...porId.keys()]) if (!ids.has(id)) limpar(id);
     for (const s of lista) if (!porId.has(s.id)) montar(s);
+    aoSincronizar?.(lista);
   }
+  function recriar(lista) { for (const id of [...porId.keys()]) limpar(id); sincronizar(lista); }
   // prévia da demarcação manual (verde = válido, vermelho = inválido)
   function mostrarPrevia(pav, area, valido) {
     ocultarPrevia(); if (!area) return;
@@ -57,5 +63,5 @@ export function criarSetores3D({ grupos, baseY }) { // grupos: {terreo, superior
   function atualizar(dt) {
     for (let i = brilhos.length - 1; i >= 0; i--) { const b = brilhos[i]; b.t += dt; const k = b.t / b.dur; if (k >= 1) { b.m.parent?.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); brilhos.splice(i, 1); } else b.m.material.opacity = 0.55 * Math.sin(Math.PI * k); }
   }
-  return { sincronizar, mostrarPrevia, ocultarPrevia, brilhar, atualizar, quantidade: () => porId.size, existe: id => porId.has(id), brilhosAtivos: () => brilhos.length, grupoDe: id => porId.get(id)?.g ?? null };
+  return { sincronizar, recriar, mostrarPrevia, ocultarPrevia, brilhar, atualizar, quantidade: () => porId.size, existe: id => porId.has(id), brilhosAtivos: () => brilhos.length, grupoDe: id => porId.get(id)?.g ?? null };
 }
